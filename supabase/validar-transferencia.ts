@@ -3,9 +3,11 @@
 // 2) Se consulta a Banxico (CEP) si esa transferencia de verdad llegó a la cuenta del negocio.
 // 3) Se guarda en la tabla "transferencias" (sql/041) y se regresa el resultado al sistema.
 // Acciones: { accion:'validar', archivo:<base64>, tipo:<mime>, monto_esperado? }  |  { accion:'revisar' }
+//           { accion:'liga_ver', token } | { accion:'liga_pagar', token, archivo, tipo }  (públicas: liga de pago del cliente)
 //           { accion:'ticket', archivos:[{archivo,tipo}], insumos:[{id,nombre,unidad}], tiendas:[nombre] }  (solo directora: lee un ticket de compra;
 //             varias fotos = partes del MISMO ticket)
 // Secrets necesarios en Supabase: ANTHROPIC_API_KEY, CLABE_DEPOSITOS (la CLABE donde se reciben las transferencias).
+// Opcional: NOMBRE_CUENTA (a nombre de quién está la cuenta; se muestra en la liga de pago).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -159,10 +161,170 @@ async function revisarUna(admin: any, t: Record<string, any>) {
   } catch { return t; }
 }
 
+// ---------- Validar un comprobante (lo usa el sistema y la liga de pago) ----------
+// deno-lint-ignore no-explicit-any
+async function procesarComprobante(admin: any, archivo: string, tipo: string, subidoPor: string | null, ligaId: number | null): Promise<Record<string, any>> {
+
+  // 1) Leer
+  let L: Record<string, unknown>;
+  try { L = await leerComprobante(archivo, tipo); }
+  catch (e) { return { estado: "manual", detalle: "No se pudo leer el comprobante: " + String((e as Error).message || e) + ". Revísalo a mano." }; }
+
+  const guardar = async (fila: Record<string, unknown>) => {
+    const { data, error } = await admin.from("transferencias").insert([{ subido_por: subidoPor, liga_id: ligaId, lectura: L, ...fila }]).select().single();
+    if (error) return { error: "No se pudo guardar: " + error.message };
+    return data as Record<string, any>;
+  };
+
+  if (L.es_comprobante === false) return { estado: "manual", detalle: "Eso no parece un comprobante de transferencia." };
+  const clave = String(L.clave_rastreo || "").replace(/\s+/g, "");
+  const fecha = String(L.fecha || "");
+  const monto = Number(L.monto) || 0;
+  const base = { clave_rastreo: clave || null, fecha: /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null, monto: monto || null,
+    banco_emisor_nombre: L.banco_origen || null, ordenante: L.nombre_ordenante || null, concepto: L.concepto || null };
+
+  // ¿Es a la cuenta del negocio?
+  const ult = String(L.cuenta_destino_ultimos || "").replace(/\D/g, "");
+  if (ult.length >= 3 && !CLABE.endsWith(ult.slice(-4))) {
+    return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${ult.slice(-4)}), no a la del negocio.` });
+  }
+
+  // ¿Ya se usó este comprobante?
+  if (clave) {
+    const { data: previa } = await admin.from("transferencias").select("*").eq("clave_rastreo", clave).neq("estado", "otra_cuenta").limit(1);
+    if (previa && previa.length) {
+      const t = previa[0];
+      // Ya está ligado a un pedido o venta: es un comprobante repetido
+      if (t.pedido_id || t.venta_id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
+      // Se subió pero no se guardó el pago (ej. se reintentó): se vuelve a revisar ese mismo
+      return await revisarUna(admin, t);
+    }
+  }
+
+  const emisor = await claveBanco(String(L.banco_origen || ""), base.fecha || "");
+  if (emisor && emisor === RECEPTOR) return guardar({ ...base, banco_emisor: emisor, estado: "manual", detalle: "Es del mismo banco que tu cuenta: no pasa por Banxico. Revísala a mano en la app del banco." });
+  if (!clave || !base.fecha || !monto || !emisor) {
+    const falta = [!clave && "clave de rastreo", !base.fecha && "fecha", !monto && "monto", !emisor && "banco de origen"].filter(Boolean).join(", ");
+    return guardar({ ...base, banco_emisor: emisor || null, estado: "manual", detalle: `No se leyó: ${falta}. Revísala a mano.` });
+  }
+
+  // 2) Banxico
+  try {
+    const b = await consultarBanxico({ fecha: base.fecha, clave, emisor, monto });
+    if (b.encontrada) {
+      return guardar({ ...base, banco_emisor: emisor, estado: "liquidada", revisado_at: new Date().toISOString(),
+        ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
+        detalle: "Banxico confirma que sí llegó." });
+    }
+    return guardar({ ...base, banco_emisor: emisor, estado: "no_encontrada", revisado_at: new Date().toISOString(),
+      detalle: "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." });
+  } catch (e) {
+    return guardar({ ...base, banco_emisor: emisor, estado: "no_encontrada", detalle: "No se pudo consultar a Banxico en este momento (" + String((e as Error).message || e) + "). Se volverá a revisar." });
+  }
+}
+
+// ---------- Liga de pago (página pública: el cliente ve su pedido y sube su comprobante) ----------
+const n = (v: unknown) => Number(v) || 0;
+// deno-lint-ignore no-explicit-any
+const pagadoDe = (p: any) => n(p.anticipo) + n(p.pago_entrega) + n(p.descuento_entrega) + (Array.isArray(p.pagos) ? p.pagos.reduce((a: number, x: any) => a + n(x?.monto), 0) : 0);
+const mayus = (t: string) => String(t || "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+// deno-lint-ignore no-explicit-any
+function descripcion(p: any) {
+  if (p.categoria === "pastel") return `Pastel ${mayus(p.tamano_o_sabor)}${p.sabor ? " de " + mayus(p.sabor).toLowerCase() : ""}`;
+  const tipo = ({ cupcake: "Cupcakes", individual: "Cuchareables", panque: "Panqués" } as Record<string, string>)[p.categoria] || mayus(p.categoria);
+  return `${tipo}${p.sabor ? ": " + p.sabor : ""}`;
+}
+// deno-lint-ignore no-explicit-any
+async function datosLiga(admin: any, token: string) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
+  const { data: liga } = await admin.from("pago_ligas").select("*").eq("token", token).maybeSingle();
+  if (!liga) return null;
+  const { data: peds } = await admin.from("pedidos")
+    .select("id,folio,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos")
+    .eq("folio", liga.folio).order("id");
+  if (!peds || !peds.length) return null;
+  // deno-lint-ignore no-explicit-any
+  const total = peds.reduce((a: number, p: any) => a + n(p.precio), 0);
+  // deno-lint-ignore no-explicit-any
+  const pagado = peds.reduce((a: number, p: any) => a + pagadoDe(p), 0);
+  return {
+    liga, peds,
+    resumen: {
+      folio: "P-" + liga.folio,
+      cliente: String(peds[0].nombre_cliente || "").trim().split(/\s+/)[0] || "",
+      // deno-lint-ignore no-explicit-any
+      productos: peds.map((p: any) => ({ descripcion: descripcion(p), precio: n(p.precio) })),
+      fecha_entrega: peds[0].fecha_entrega, entrega: peds[0].entrega,
+      total, pagado, falta: Math.max(0, total - pagado),
+      clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || null,
+    },
+  };
+}
+const fmt = (v: number) => "$" + v.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+// deno-lint-ignore no-explicit-any
+async function avisar(admin: any, para: string | null, aviso: Record<string, unknown>) {
+  if (!para) return;
+  if (aviso.transferencia_id) {
+    const { data: ya } = await admin.from("avisos").select("id").eq("transferencia_id", aviso.transferencia_id).eq("para", para).limit(1);
+    if (ya && ya.length) return;
+  }
+  await admin.from("avisos").insert([{ para, ...aviso }]);
+}
+// deno-lint-ignore no-explicit-any
+async function accionLiga(admin: any, body: Record<string, unknown>) {
+  const d = await datosLiga(admin, String(body.token || ""));
+  if (!d) return { error: "Esta liga ya no es válida. Pídenos una nueva por WhatsApp." };
+  if (!d.liga.activa && d.resumen.falta > 0) return { error: "Esta liga ya no es válida. Pídenos una nueva por WhatsApp." };
+  if (body.accion === "liga_ver") return d.resumen;
+  if (d.resumen.falta <= 0) return { ...d.resumen, resultado: { estado: "ok", texto: "Este pedido ya está pagado. ¡Gracias!" } };
+  if (d.liga.intentos >= 15) return { ...d.resumen, resultado: { estado: "mal", texto: "Se alcanzó el límite de intentos con esta liga. Escríbenos por WhatsApp." } };
+  const archivo = String(body.archivo || ""), tipo = String(body.tipo || "image/jpeg");
+  if (!archivo || archivo.length > 21_000_000) return { ...d.resumen, resultado: { estado: "mal", texto: "Sube la foto o el PDF de tu comprobante (máximo 15 MB)." } };
+  await admin.from("pago_ligas").update({ intentos: d.liga.intentos + 1 }).eq("id", d.liga.id);
+
+  const r = await procesarComprobante(admin, archivo, tipo, null, d.liga.id);
+  const quien = `${d.resumen.cliente || "Cliente"} · ${d.resumen.folio}`;
+  let res: { estado: string; texto: string };
+  if (r.error) res = { estado: "mal", texto: "No pudimos revisar tu comprobante en este momento. Intenta de nuevo en unos minutos." };
+  else if (r.duplicada) res = { estado: "mal", texto: "Este comprobante ya se usó en otro pago. Si crees que es un error, escríbenos por WhatsApp." };
+  else if (r.estado === "otra_cuenta") res = { estado: "mal", texto: "Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba." };
+  else if (r.estado === "liquidada" && n(r.monto) > 0) {
+    const { error } = await admin.rpc("registrar_pago_folio", { p_folio: d.liga.folio, p_monto: n(r.monto), p_transferencia: r.id });
+    if (error) {
+      res = /un_solo_uso|ya se us/i.test(error.message) ? { estado: "mal", texto: "Este comprobante ya se usó en otro pago." } : { estado: "mal", texto: "No pudimos registrar tu pago. Escríbenos por WhatsApp." };
+    } else {
+      const falta = Math.max(0, d.resumen.falta - n(r.monto));
+      await avisar(admin, d.liga.creada_por, { tipo: "info", folio: d.liga.folio, transferencia_id: r.id,
+        texto: `Pago recibido por la liga: ${quien} · ${fmt(n(r.monto))} (Banxico lo confirmó).${falta > 0 ? " Falta " + fmt(falta) + "." : " Ya quedó pagado."}` });
+      if (falta <= 0) await admin.from("pago_ligas").update({ activa: false }).eq("id", d.liga.id);
+      res = { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(n(r.monto))}.` + (falta > 0 ? ` Te faltan ${fmt(falta)}.` : " Tu pedido ya está pagado.") };
+    }
+  } else if (r.estado === "manual") {
+    if (r.id) {
+      await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
+        texto: `Revisa en la app del banco: ${quien} subió un comprobante${r.monto ? " de " + fmt(n(r.monto)) : ""}${r.ordenante ? " a nombre de " + r.ordenante : ""}. ${r.detalle || ""}` });
+      res = { estado: "revision", texto: "Recibimos tu comprobante. Lo confirmamos en un momento y te avisamos." };
+    } else res = { estado: "mal", texto: "No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco." };
+  } else res = { estado: "espera", texto: "Tu transferencia todavía no aparece en Banxico. Si la acabas de hacer, espera 2 o 3 minutos y vuelve a subir el comprobante." };
+
+  const nuevo = await datosLiga(admin, String(body.token || ""));
+  return { ...(nuevo ? nuevo.resumen : { ...d.resumen, falta: 0 }), resultado: res };
+}
+
 // ---------- Servidor ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  if (CLABE.length !== 18) return json({ error: "Falta el secret CLABE_DEPOSITOS en Supabase." }, 500);
+
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { return json({ error: "Solicitud vacía." }, 400); }
+
+  // ---- Liga de pago: la usa el cliente sin cuenta; solo sirve con un token válido de su pedido
+  if (body.accion === "liga_ver" || body.accion === "liga_pagar") {
+    try { return json(await accionLiga(admin, body)); }
+    catch (e) { return json({ error: "No se pudo cargar: " + String((e as Error).message || e) }, 500); }
+  }
 
   // Solo directora y colaborador
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -170,11 +332,6 @@ Deno.serve(async (req) => {
   if (!u?.user) return json({ error: "Inicia sesión otra vez." }, 401);
   const { data: perfil } = await admin.from("perfiles").select("rol").eq("user_id", u.user.id).maybeSingle();
   if (!perfil || !["director", "colaborador"].includes(perfil.rol)) return json({ error: "Sin permiso." }, 403);
-  if (CLABE.length !== 18) return json({ error: "Falta el secret CLABE_DEPOSITOS en Supabase." }, 500);
-
-  let body: Record<string, unknown> = {};
-  try { body = await req.json(); } catch { return json({ error: "Solicitud vacía." }, 400); }
-
   // ---- Leer un ticket de compra (solo directora): regresa lo leído; el sistema lo guarda después de revisarlo
   if (body.accion === "ticket") {
     if (perfil.rol !== "director") return json({ error: "Sin permiso." }, 403);
@@ -223,61 +380,6 @@ Deno.serve(async (req) => {
   if (body.accion !== "validar") return json({ error: "Acción no válida." }, 400);
   const archivo = String(body.archivo || ""), tipo = String(body.tipo || "image/jpeg");
   if (!archivo) return json({ error: "Falta el comprobante." }, 400);
-
-  // 1) Leer
-  let L: Record<string, unknown>;
-  try { L = await leerComprobante(archivo, tipo); }
-  catch (e) { return json({ estado: "manual", detalle: "No se pudo leer el comprobante: " + String((e as Error).message || e) + ". Revísalo a mano." }); }
-
-  const guardar = async (fila: Record<string, unknown>) => {
-    const { data, error } = await admin.from("transferencias").insert([{ subido_por: u.user!.id, lectura: L, ...fila }]).select().single();
-    if (error) return json({ error: "No se pudo guardar: " + error.message }, 500);
-    return json(data);
-  };
-
-  if (L.es_comprobante === false) return json({ estado: "manual", detalle: "Eso no parece un comprobante de transferencia." });
-  const clave = String(L.clave_rastreo || "").replace(/\s+/g, "");
-  const fecha = String(L.fecha || "");
-  const monto = Number(L.monto) || 0;
-  const base = { clave_rastreo: clave || null, fecha: /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null, monto: monto || null,
-    banco_emisor_nombre: L.banco_origen || null, ordenante: L.nombre_ordenante || null, concepto: L.concepto || null };
-
-  // ¿Es a la cuenta del negocio?
-  const ult = String(L.cuenta_destino_ultimos || "").replace(/\D/g, "");
-  if (ult.length >= 3 && !CLABE.endsWith(ult.slice(-4))) {
-    return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${ult.slice(-4)}), no a la del negocio.` });
-  }
-
-  // ¿Ya se usó este comprobante?
-  if (clave) {
-    const { data: previa } = await admin.from("transferencias").select("*").eq("clave_rastreo", clave).neq("estado", "otra_cuenta").limit(1);
-    if (previa && previa.length) {
-      const t = previa[0];
-      // Ya está ligado a un pedido o venta: es un comprobante repetido
-      if (t.pedido_id || t.venta_id) return json({ ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." });
-      // Se subió pero no se guardó el pago (ej. se reintentó): se vuelve a revisar ese mismo
-      return json(await revisarUna(admin, t));
-    }
-  }
-
-  const emisor = await claveBanco(String(L.banco_origen || ""), base.fecha || "");
-  if (emisor && emisor === RECEPTOR) return guardar({ ...base, banco_emisor: emisor, estado: "manual", detalle: "Es del mismo banco que tu cuenta: no pasa por Banxico. Revísala a mano en la app del banco." });
-  if (!clave || !base.fecha || !monto || !emisor) {
-    const falta = [!clave && "clave de rastreo", !base.fecha && "fecha", !monto && "monto", !emisor && "banco de origen"].filter(Boolean).join(", ");
-    return guardar({ ...base, banco_emisor: emisor || null, estado: "manual", detalle: `No se leyó: ${falta}. Revísala a mano.` });
-  }
-
-  // 2) Banxico
-  try {
-    const b = await consultarBanxico({ fecha: base.fecha, clave, emisor, monto });
-    if (b.encontrada) {
-      return guardar({ ...base, banco_emisor: emisor, estado: "liquidada", revisado_at: new Date().toISOString(),
-        ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
-        detalle: "Banxico confirma que sí llegó." });
-    }
-    return guardar({ ...base, banco_emisor: emisor, estado: "no_encontrada", revisado_at: new Date().toISOString(),
-      detalle: "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." });
-  } catch (e) {
-    return guardar({ ...base, banco_emisor: emisor, estado: "no_encontrada", detalle: "No se pudo consultar a Banxico en este momento (" + String((e as Error).message || e) + "). Se volverá a revisar." });
-  }
+  const r = await procesarComprobante(admin, archivo, tipo, u.user.id, null);
+  return json(r, r.error ? 500 : 200);
 });

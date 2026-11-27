@@ -146,6 +146,10 @@ async function paso(page, huella, nombre, fn){
     await paso(page, huella, 'pedidos imprimir dia', ()=> page.click('#view-lista button:has-text("Imprimir") >> nth=0'));
     await paso(page, huella, 'pedidos editar', ()=> page.click('#view-lista button:has-text("Editar") >> nth=0'));
     await paso(page, huella, 'pedidos ingresar pago', ()=> ev(()=> accionRegistrarPago()));
+    await paso(page, huella, 'pedidos liga de pago', async()=>{ await ev(()=> cerrarModal('pg')); await ev(()=>{ pedidoAccion.folio = 12; accionLigaPago(); }); await page.waitForTimeout(300); });
+    await paso(page, huella, 'pedidos liga de pago reusar', async()=>{ await ev(()=> cerrarModal('lp')); await ev(()=> accionLigaPago()); await page.waitForTimeout(300); });
+    await paso(page, huella, 'avisos entendido', async()=>{ await ev(()=> cerrarModal('lp')); await page.click('#avisos-barra .aviso-item:not(.revisar) button'); await page.waitForTimeout(300); });
+    await paso(page, huella, 'avisos si llego', async()=>{ await page.click('#avisos-barra .aviso-item.revisar button:has-text("Sí llegó")'); await page.waitForTimeout(300); });
     await paso(page, huella, 'pedidos eliminados', async()=>{ await ev(()=> cerrarModal('pg')); await ev(()=> abrirEliminados()); });
     await paso(page, huella, 'varios productos: pastel', async()=>{ await ev(()=> switchView('nuevo')); await page.fill('#cliente-busqueda','ana'); await page.waitForTimeout(400); await page.click('.resultado-cliente >> nth=0');
       await page.click('#categoria-chips [data-cat=pastel]'); await page.selectOption('#sel-tamano','chico'); await page.selectOption('#sel-sabor-pastel','chocolate'); await page.click('#corona-si-no-chips [data-corona=no]'); });

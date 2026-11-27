@@ -27,7 +27,7 @@
              {tipo:'cheesecake', nombre:'cc_frutos_rojos', cantidad:1, precio:280, tamano:'cheesecake', corona:null}]},
       {id:8, created_at:'2026-10-28T09:00:00Z', nombre:'Luis', telefono:'6670000000', fecha_deseada:'2026-11-02', entrega:'recoger', total:450, estado:'nueva', items:[{tipo:'pastel', nombre:'chocolate', cantidad:1, precio:450, tamano:'mini', corona:null, base:'dorada'}]}],
     insumos: (window.__FIN || {}).insumos || [],
-    insumos_historial: [], compras_tiendas: [], compras_articulos: [], compras_presentaciones: [], compras_listas: [], compras_lista_items: [], compras_movimientos: [], compras_tickets: [], compras_ticket_items: [], compras_equivalencias: [],
+    insumos_historial: [], compras_tiendas: [], compras_articulos: [], compras_presentaciones: [], compras_listas: [], compras_lista_items: [], compras_movimientos: [], compras_tickets: [], compras_ticket_items: [], compras_equivalencias: [], pago_ligas: [], avisos: [{ id: 1, para: 'yo', tipo: 'info', texto: 'Pago recibido por la liga: Ana · P-12 · $500 (Banxico lo confirmó). Falta $150.', folio: 12, visto: false }, { id: 2, para: 'yo', tipo: 'revisar', texto: 'Revisa en la app del banco: Luis · P-14 subió un comprobante de $650.', folio: 14, transferencia_id: 9, visto: false }],
     fin_recetas: (window.__FIN || {}).fin_recetas || [],
     fin_receta_partes: (window.__FIN || {}).fin_receta_partes || [],
     fin_costos_fijos: (window.__FIN || {}).fin_costos_fijos || [],
@@ -60,6 +60,7 @@
   let folioSim = 100;
   const rpcs = {
     folio_nuevo_pedido: () => ++folioSim,
+    confirmar_aviso_transferencia: (a) => { const x = tablas.avisos.find(v=> v.id === a.p_aviso); if(x) x.visto = true; return 'ok'; },
     crear_solicitud: (a) => { const f = ++folioSim; tablas.solicitudes.push({ ...a.p, id: 50 + tablas.solicitudes.length, estado:'nueva', folio: f }); return f; },
     pedidos_entrega_hoy: () => tablas.pedidos.filter(p=> (p.fecha_entrega||'').slice(0,10) <= dia(0) && p.fecha_entrega >= ts(0,'00:00') && ['local','recoger',null,undefined].includes(p.entrega)),
     buscar_pedidos_pos: (a) => tablas.pedidos.filter(p=> !p.entregado && (p.nombre_cliente||'').toLowerCase().includes(String(a.q||'').toLowerCase())),
@@ -96,7 +97,7 @@
         if(accion === 'delete'){ log('delete', tabla, r.map(x=>x.id)); }
         if(accion === 'insert'){ r = Array.isArray(datos) ? datos : [datos];
           if(tabla === 'fotos_catalogo'){ r = r.map(x=> ({ id: 100 + tablas.fotos_catalogo.length, ...x })); tablas.fotos_catalogo.push(...r); } }
-        const generica = tabla === 'insumos' || tabla.startsWith('fin_') || tabla.startsWith('compras_');
+        const generica = tabla === 'insumos' || tabla.startsWith('fin_') || tabla.startsWith('compras_') || tabla === 'pago_ligas' || tabla === 'avisos';
         if(accion === 'insert' && generica){ r = r.map((x, k)=> ({ ...x, id: 1000 + tablas[tabla].length + k })); tablas[tabla].push(...r); }
         if(accion === 'delete' && generica){ tablas[tabla] = tablas[tabla].filter(x=> !r.includes(x)); }
         if(accion === 'upsert' && tabla === 'fin_config'){ (Array.isArray(datos) ? datos : [datos]).forEach(x=>{ const y = tablas.fin_config.find(c=> c.clave === x.clave); if(y) Object.assign(y, x); else tablas.fin_config.push({ ...x }); }); }

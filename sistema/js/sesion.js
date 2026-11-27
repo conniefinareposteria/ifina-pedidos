@@ -124,6 +124,7 @@ async function cargarSesion(){
   document.body.classList.toggle('rol-director', rolActual === 'director');
   document.body.classList.toggle('rol-colaborador', rolActual === 'colaborador');
   permisos.entrar();
+  if(['director','colaborador'].includes(rolActual)) iniciarAvisos();
 
   catalogosListos = cargarCatalogos();
 }

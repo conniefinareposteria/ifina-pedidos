@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Tu pedido · Connie Repostería Fina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{ --yeso:#D9CEBB; --char:#3D3A2F; --cream:#F7F2EA; --paper:#FFFDF8; --soft:#6A665E; --line:#E2DACB; --ok:#2F6B45; --ok-bg:#E3EEE5; --mal:#9A3B2E; --mal-bg:#F5E1DC; --esp:#9A5D0A; --esp-bg:#F6E7CF; }
+*{box-sizing:border-box;}
+body{margin:0; background:var(--cream); color:var(--char); font:16px/1.5 'Mulish',Arial,sans-serif;}
+header{background:var(--yeso); text-align:center; padding:22px 16px 18px;}
+.marca{font-family:'Cormorant Garamond',Georgia,serif; font-size:34px; font-weight:600; letter-spacing:.02em; line-height:1;}
+.sub{font-size:10px; letter-spacing:.42em; text-transform:uppercase; margin-top:6px; padding-left:.42em;}
+main{max-width:520px; margin:0 auto; padding:22px 16px 48px;}
+h1{font-family:'Cormorant Garamond',Georgia,serif; font-weight:600; font-size:28px; margin:0 0 4px;}
+.caja{background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:18px; margin:16px 0;}
+.caja h2{font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin:0 0 10px; color:var(--soft);}
+.linea{display:flex; justify-content:space-between; gap:12px; padding:5px 0;}
+.linea b{white-space:nowrap;}
+.total{border-top:1px solid var(--line); margin-top:8px; padding-top:10px;}
+.falta{font-size:20px;}
+.dato{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line);}
+.dato:last-child{border-bottom:none;}
+.dato small{display:block; color:var(--soft); font-size:12px;}
+.dato span{font-weight:700; word-break:break-all;}
+button,.boton{font:700 15px 'Mulish',Arial,sans-serif; border-radius:999px; cursor:pointer;}
+.copiar{flex:none; border:1px solid var(--char); background:#fff; color:var(--char); padding:8px 14px; font-size:13px;}
+.boton{display:block; width:100%; text-align:center; background:var(--char); color:var(--cream); border:none; padding:16px;}
+.boton.sec{background:#fff; color:var(--char); border:1px solid var(--char); margin-top:10px;}
+.nota{color:var(--soft); font-size:14px;}
+.res{border-radius:16px; padding:16px; margin:16px 0; font-weight:600;}
+.res.ok{background:var(--ok-bg); color:var(--ok);} .res.mal{background:var(--mal-bg); color:var(--mal);}
+.res.espera,.res.revision{background:var(--esp-bg); color:var(--esp);}
+.res b{display:block; font-size:18px; margin-bottom:4px;}
+.cargando{text-align:center; padding:40px 0; color:var(--soft);}
+.pagado{text-align:center;}
+</style>
+</head>
+<body>
+<header><div class="marca">Connie</div><div class="sub">Repostería fina</div></header>
+<main id="app"><div class="cargando">Cargando tu pedido…</div></main>
+<script>
+const sb = supabase.createClient("https://cmdiowwxpectngfidpuc.supabase.co", "sb_publishable_Maj56l0lrEIGoIhKtAcJnw_HpkWaHIL");
+const token = new URLSearchParams(location.search).get('t') || '';
+const app = document.getElementById('app');
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const dinero = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+let datos = null, resultado = null, subiendo = false;
+
+async function llamar(body){
+  const { data, error } = await sb.functions.invoke('bright-task', { body });
+  if(error && !data) throw new Error('No se pudo conectar. Revisa tu internet e intenta de nuevo.');
+  if(data && data.error && !data.folio) throw new Error(data.error);
+  return data;
+}
+async function cargar(){
+  try { datos = await llamar({ accion: 'liga_ver', token }); pintar(); }
+  catch(e){ app.innerHTML = `<div class="res mal"><b>No se pudo abrir</b>${esc(e.message)}</div>`; }
+}
+function pintar(){
+  const d = datos;
+  const fecha = d.fecha_entrega ? new Date(d.fecha_entrega).toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' }) : '';
+  const entrega = { local:'Recoges en el local', casa:'Recoges en casa', domicilio:'Entrega a domicilio' }[d.entrega] || '';
+  const res = resultado ? `<div class="res ${esc(resultado.estado)}"><b>${{ ok:'Pago recibido', mal:'No se pudo validar', espera:'Todavía no aparece', revision:'Comprobante recibido' }[resultado.estado] || ''}</b>${esc(resultado.texto)}</div>` : '';
+  let html = `<h1>Hola${d.cliente ? ' ' + esc(d.cliente) : ''}</h1><div class="nota">Este es el resumen de tu pedido ${esc(d.folio)}.</div>${res}
+    <div class="caja"><h2>Tu pedido</h2>
+      ${d.productos.map(p=> `<div class="linea"><span>${esc(p.descripcion)}</span><b>${dinero(p.precio)}</b></div>`).join('')}
+      ${fecha ? `<div class="nota" style="margin-top:6px;">Para el ${esc(fecha)}${entrega ? ' · ' + esc(entrega) : ''}</div>` : ''}
+      <div class="linea total"><span>Total</span><b>${dinero(d.total)}</b></div>
+      ${d.pagado > 0 ? `<div class="linea"><span>Ya pagaste</span><b>${dinero(d.pagado)}</b></div>` : ''}
+      <div class="linea falta"><span>${d.falta > 0 ? 'Falta por pagar' : 'Pagado'}</span><b>${d.falta > 0 ? dinero(d.falta) : '✓'}</b></div>
+    </div>`;
+  if(d.falta <= 0){
+    app.innerHTML = html + `<div class="caja pagado"><b>Tu pedido ya está pagado.</b><div class="nota">¡Gracias por tu compra!</div></div>`;
+    return;
+  }
+  html += `<div class="caja"><h2>Datos para tu transferencia</h2>
+      <div class="dato"><div><small>Banco</small><span>${esc(d.banco)}</span></div></div>
+      <div class="dato"><div><small>CLABE</small><span id="clabe">${esc(d.clabe)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.clabe)}', this)">Copiar</button></div>
+      ${d.titular ? `<div class="dato"><div><small>A nombre de</small><span>${esc(d.titular)}</span></div></div>` : ''}
+      <div class="dato"><div><small>Concepto</small><span>${esc(d.folio)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.folio)}', this)">Copiar</button></div>
+      <div class="nota" style="margin-top:10px;">Puedes pagar todo o una parte (anticipo).</div>
+    </div>
+    <div class="caja"><h2>Ya transferí</h2>
+      <div class="nota" style="margin-bottom:12px;">Sube la captura o el PDF de tu comprobante. Lo revisamos con Banxico al momento.</div>
+      ${subiendo ? '<div class="cargando" style="padding:14px 0;">Revisando tu comprobante… (puede tardar unos segundos)</div>'
+        : `<label class="boton">Subir comprobante<input type="file" accept="image/*,application/pdf" style="display:none;" onchange="subir(this)"></label>`}
+    </div>`;
+  app.innerHTML = html;
+}
+async function copiar(t, btn){
+  try { await navigator.clipboard.writeText(t); btn.textContent = '✓ Copiado'; }
+  catch(e){ btn.textContent = 'Mantén presionado para copiar'; }
+  setTimeout(()=> btn.textContent = 'Copiar', 2500);
+}
+// Imagen → JPEG más chico; PDF tal cual
+function leerArchivo(f){
+  return new Promise((ok, mal)=>{
+    if(f.size > 15 * 1024 * 1024) return mal(new Error('El archivo pesa más de 15 MB.'));
+    const fr = new FileReader();
+    fr.onerror = ()=> mal(new Error('No se pudo leer el archivo.'));
+    if(/pdf/i.test(f.type)){ fr.onload = ()=> ok({ base64: String(fr.result).split(',')[1], tipo: 'application/pdf' }); fr.readAsDataURL(f); return; }
+    fr.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok({ base64: c.toDataURL('image/jpeg', 0.85).split(',')[1], tipo: 'image/jpeg' });
+      };
+      img.onerror = ()=> mal(new Error('No se pudo abrir la imagen. Intenta con una captura de pantalla.'));
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  });
+}
+async function subir(input){
+  const f = input.files && input.files[0]; input.value = '';
+  if(!f) return;
+  subiendo = true; resultado = null; pintar();
+  try {
+    const a = await leerArchivo(f);
+    const r = await llamar({ accion: 'liga_pagar', token, archivo: a.base64, tipo: a.tipo });
+    resultado = r.resultado || null;
+    datos = r.folio ? r : datos;
+  } catch(e){ resultado = { estado: 'mal', texto: e.message || String(e) }; }
+  subiendo = false;
+  pintar();
+  window.scrollTo(0, 0);
+}
+if(!token) app.innerHTML = '<div class="res mal"><b>Liga incompleta</b>Abre la liga completa que te mandamos por WhatsApp.</div>';
+else cargar();
+</script>
+</body>
+</html>

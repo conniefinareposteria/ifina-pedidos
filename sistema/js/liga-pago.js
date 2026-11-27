@@ -1,0 +1,75 @@
+// Liga de pago por WhatsApp y avisos.
+// · Desde un pedido: "Mandar liga de pago" crea (o reusa) una liga única para su folio y abre WhatsApp con el mensaje.
+//   El cliente abre conniereposteria.com/pago.html?t=…, ve su pedido y sube su comprobante; se valida con Banxico
+//   (función bright-task) y el pago se registra solo. Una transferencia solo se puede usar una vez (sql/045).
+// · Avisos: a quien mandó la liga le aparece "Pago recibido…" o "Revisa en la app del banco…" arriba de la pantalla.
+const URL_PAGO = 'https://conniereposteria.com/pago.html?t=';
+let ligaActual = null;
+
+function tokenLiga(){
+  const b = new Uint8Array(18); crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function telWhats(t){ let d = String(t || '').replace(/\D/g, ''); if(d.length === 10) d = '52' + d; return d; }
+
+async function accionLigaPago(){
+  const p = pedidoAccion; if(!p) return;
+  cerrarModal('acc');
+  const msg = document.getElementById('lp-msg'); msg.className = 'msg'; msg.textContent = '';
+  document.getElementById('lp-titulo').textContent = 'Liga de pago — ' + (p.nombre_cliente || 'Pedido');
+  document.getElementById('lp-cuerpo').innerHTML = '<div class="loading">Preparando la liga…</div>';
+  abrirModal('lp');
+  if(!p.folio){ document.getElementById('lp-cuerpo').innerHTML = '<div class="empty">Este pedido no tiene folio.</div>'; return; }
+  // Reusar la liga activa del folio, o crear una nueva
+  let { data: ligas, error } = await sb.from('pago_ligas').select('*').eq('folio', p.folio).eq('activa', true).order('id', { ascending: false }).limit(1);
+  if(error){ document.getElementById('lp-cuerpo').innerHTML = `<div class="empty">No se pudo crear la liga: ${escHtml(error.message)}. ¿Ya se corrió el SQL 045?</div>`; return; }
+  let liga = (ligas || [])[0];
+  if(!liga){
+    const r = await sb.from('pago_ligas').insert([{ token: tokenLiga(), folio: p.folio, activa: true }]).select().single();
+    if(r.error){ document.getElementById('lp-cuerpo').innerHTML = `<div class="empty">No se pudo crear la liga: ${escHtml(r.error.message)}</div>`; return; }
+    liga = r.data;
+  }
+  ligaActual = liga;
+  const nombre = String(p.nombre_cliente || '').trim().split(/\s+/)[0] || '';
+  const url = URL_PAGO + liga.token;
+  const texto = `Hola${nombre ? ' ' + nombre : ''}, aquí está el resumen de tu pedido ${folioPed(p.folio)} de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\n${url}`;
+  const tel = telWhats(p.telefono);
+  document.getElementById('lp-cuerpo').innerHTML = `
+    <div class="lp-texto">${escHtml(texto).replace(/\n/g, '<br>')}</div>
+    ${tel ? `<a class="primary lp-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Abrir WhatsApp de ${escHtml(p.telefono)}</a>` : '<div class="hint">Este pedido no tiene teléfono: copia el mensaje y mándalo tú.</div>'}
+    <button type="button" class="btn-secundario" style="width:100%; margin-top:10px;" onclick="copiarRepartidor(${escHtml(JSON.stringify(texto))}, this)">Copiar mensaje</button>
+    <div class="hint" style="margin-top:12px;">Cuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.</div>`;
+}
+
+// ---------- Avisos ----------
+let avisosTimer = null;
+async function cargarAvisos(){
+  const caja = document.getElementById('avisos-barra'); if(!caja) return;
+  const { data, error } = await sb.from('avisos').select('*').eq('visto', false).order('id');
+  if(error){ caja.innerHTML = ''; return; }
+  const previos = caja.dataset.ids || '';
+  const ids = (data || []).map(a=> a.id).join(',');
+  caja.dataset.ids = ids;
+  caja.innerHTML = (data || []).map(a=> `<div class="aviso-item ${a.tipo === 'revisar' ? 'revisar' : ''}">
+      <div><b>${a.tipo === 'revisar' ? 'Revisar pago' : 'Pago recibido'}</b> ${escHtml(a.texto)}</div>
+      <div class="aviso-botones">${a.tipo === 'revisar' && a.transferencia_id
+        ? `<button type="button" onclick="confirmarAviso(${a.id}, true, this)">Sí llegó, registrar</button><button type="button" class="no" onclick="confirmarAviso(${a.id}, false, this)">No llegó</button>`
+        : `<button type="button" onclick="avisoVisto(${a.id})">Entendido</button>`}</div></div>`).join('');
+  // Llegó un aviso nuevo: refrescar lo que se está viendo (el pago ya quedó en el pedido)
+  if(ids && ids !== previos && previos !== '' && typeof refrescarVistaActual === 'function') refrescarVistaActual();
+}
+async function avisoVisto(id){ await sb.from('avisos').update({ visto: true }).eq('id', id); cargarAvisos(); }
+async function confirmarAviso(id, llego, btn){
+  if(llego && !confirm('¿Ya revisaste en la app del banco que el dinero está disponible? Se registra el pago en el pedido.')) return;
+  btn.disabled = true;
+  const { error } = await sb.rpc('confirmar_aviso_transferencia', { p_aviso: id, p_llego: llego });
+  if(error){ btn.disabled = false; alert('No se pudo: ' + error.message); return; }
+  await cargarAvisos();
+  if(typeof refrescarVistaActual === 'function') refrescarVistaActual();
+}
+function iniciarAvisos(){
+  cargarAvisos();
+  clearInterval(avisosTimer);
+  avisosTimer = setInterval(()=>{ if(!document.hidden) cargarAvisos(); }, 60000);
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && avisosTimer) cargarAvisos(); });

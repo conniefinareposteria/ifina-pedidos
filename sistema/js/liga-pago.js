@@ -10,7 +10,17 @@ function tokenLiga(){
   const b = new Uint8Array(18); crypto.getRandomValues(b);
   return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-function telWhats(t){ let d = String(t || '').replace(/\D/g, ''); if(d.length === 10) d = '52' + d; return d; }
+// Número para WhatsApp: siempre con lada de país 52 una sola vez, venga como venga guardado
+// (6671234567 · +52 667 123 4567 · 52 1 667… · 0052… · 044 667…). Si es de otro país (+1…), se deja igual.
+function telWhats(t){
+  let d = String(t || '').replace(/\D/g, '');
+  if(d.startsWith('00')) d = d.slice(2);
+  if(d.length === 13 && (d.startsWith('044') || d.startsWith('045'))) d = d.slice(3);
+  if(d.length === 13 && d.startsWith('521')) d = '52' + d.slice(3);
+  if(d.length === 10) d = '52' + d;
+  return d.length >= 11 ? d : '';
+}
+function telBonito(d){ return d.startsWith('52') && d.length === 12 ? `+52 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : '+' + d; }
 
 async function accionLigaPago(){
   const p = pedidoAccion; if(!p) return;
@@ -36,8 +46,9 @@ async function accionLigaPago(){
   const tel = telWhats(p.telefono);
   document.getElementById('lp-cuerpo').innerHTML = `
     <div class="lp-texto">${escHtml(texto).replace(/\n/g, '<br>')}</div>
-    ${tel ? `<a class="primary lp-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Abrir WhatsApp de ${escHtml(p.telefono)}</a>` : '<div class="hint">Este pedido no tiene teléfono: copia el mensaje y mándalo tú.</div>'}
+    ${tel ? `<a class="primary lp-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Mandar a ${escHtml(telBonito(tel))} (el teléfono del pedido)</a>` : '<div class="hint">Este pedido no tiene teléfono: copia el mensaje y mándalo tú.</div>'}
     <button type="button" class="btn-secundario" style="width:100%; margin-top:10px;" onclick="copiarRepartidor(${escHtml(JSON.stringify(texto))}, this)">Copiar mensaje</button>
+    <div class="hint" style="margin-top:6px;">Si quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.</div>
     <div class="hint" style="margin-top:12px;">Cuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.</div>`;
 }
 

@@ -110,7 +110,11 @@ async function paso(page, huella, nombre, fn){
     await paso(page, huella, 'pos entregar pedido', async()=>{ await page.click('#pos-metodos .pos-chip[data-m=efectivo]'); await page.click('#pos-cobrar'); });
     await paso(page, huella, 'pos no ticket', ()=> ev(()=> responderTicket(false)));
     await paso(page, huella, 'pos buscar pedido', async()=>{ await page.fill('#pos-buscar','diego'); await page.waitForTimeout(500); });
-    await paso(page, huella, 'pos anticipo', async()=>{ await page.click('#pos-contenido .pos-prow >> nth=0'); await ev(()=>{ window.__respuestaPrompt = '200'; }); await page.click('#pos-btn-anticipo'); await page.click('#pos-metodos .pos-chip[data-m=transferencia]');
+    await paso(page, huella, 'pos liga al cliente', async()=>{ await page.click('#pos-contenido .pos-prow >> nth=0'); await page.click('#pos-metodos .pos-chip[data-m=transferencia]'); await page.waitForTimeout(200);
+      await page.click('#pos-comprobante .tr-liga-btn'); await page.fill('#pos-comprobante .tr-tel', '667 100 0000'); await page.click('#pos-comprobante .tr-enviar'); await page.waitForTimeout(300); });
+    await paso(page, huella, 'pos liga pagada', async()=>{ await ev(()=>{ const l = window.__tablasSim ? null : null; }); await ev(async()=>{ const t = fechaHoyStr(); const L = (await sb.from('pago_ligas').select('*')).data.slice(-1)[0]; const tr = (await sb.from('transferencias').insert([{ estado:'liquidada', monto: L.monto, fecha: t, ordenante:'CLIENTE CAJA', clave_rastreo:'CAJAX', liga_id: L.id }]).select().single()).data; await sb.from('pago_ligas').update({ estado:'pagada', transferencia_id: tr.id }).eq('id', L.id); }); await page.waitForTimeout(4500); });
+    await paso(page, huella, 'pos liga vaciar', async()=>{ await ev(()=> vaciarVenta()); await page.waitForTimeout(300); });
+    await paso(page, huella, 'pos anticipo', async()=>{ await page.click('#pos-contenido .pos-prow >> nth=0'); await ev(()=>{ window.__respuestaPrompt = '200'; window.__TR = { monto: 200, fecha: fechaHoyStr() }; }); await page.click('#pos-btn-anticipo'); await page.click('#pos-metodos .pos-chip[data-m=transferencia]');
       // Transferencia: el comprobante es obligatorio (la función de validar está simulada)
       require('fs').writeFileSync('/tmp/comprobante-prueba.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64'));
       await page.setInputFiles('#pos-comprobante input[type=file]', '/tmp/comprobante-prueba.png'); await page.waitForTimeout(150); });

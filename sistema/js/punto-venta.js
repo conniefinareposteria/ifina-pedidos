@@ -4,7 +4,10 @@ let posTab = 'cupcakes';
 let posVenta = [];          // [{tipo:'local', cat, clave, tam, nombre, precio, cantidad} | {tipo:'pedido', pedido_id, nombre, detalle, total, falta}]
 let posMetodo = null;
 // Comprobante obligatorio cuando se cobra (todo o una parte) por transferencia (transferencias.js)
-const compPOS = crearComprobante('pos-comprobante', ()=> montoTransferenciaPOS());
+const compPOS = crearComprobante('pos-comprobante', ()=> montoTransferenciaPOS(), { estricto: true,
+  liga: ()=> posVenta.map(x=> x.tipo === 'pedido'
+    ? { descripcion: 'Pedido de ' + (x.nombre || '') + (x.detalle ? ' (' + x.detalle + ')' : ''), precio: Number(x.abono != null ? x.abono : x.falta) || 0 }
+    : { descripcion: (x.cantidad > 1 ? x.cantidad + ' × ' : '') + (x.nombre || ''), precio: (Number(x.precio) || 0) * (Number(x.cantidad) || 1) }) });
 let posStock = {};          // posStock[cat][clave|tam] = disponibles (sin contar la venta actual)
 let posHayCierre = false;
 let posPedidos = [];

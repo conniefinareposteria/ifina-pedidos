@@ -196,6 +196,11 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
       const t = previa[0];
       // Ya está ligado a un pedido o venta: es un comprobante repetido
       if (t.pedido_id || t.venta_id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
+      // Ya lo usó otra liga de cobro (ej. en caja, antes de que se guardara la venta)
+      if (t.liga_id && t.liga_id !== ligaId) {
+        const { data: otra } = await admin.from("pago_ligas").select("transferencia_id").eq("id", t.liga_id).maybeSingle();
+        if (otra && otra.transferencia_id === t.id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
+      }
       // Se subió pero no se guardó el pago (ej. se reintentó): se vuelve a revisar ese mismo
       return await revisarUna(admin, t);
     }
@@ -239,17 +244,29 @@ async function datosLiga(admin: any, token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const { data: liga } = await admin.from("pago_ligas").select("*").eq("token", token).maybeSingle();
   if (!liga) return null;
+  if (liga.tipo === "venta") {
+    const pagada = liga.estado === "pagada";
+    return { liga, peds: [], fechaPedido: "", nombreCompleto: "",
+      resumen: { tipo: "venta", folio: "Compra en mostrador", cliente: "", productos: Array.isArray(liga.detalle) ? liga.detalle : [],
+        total: n(liga.monto), pagado: pagada ? n(liga.monto) : 0, falta: pagada ? 0 : n(liga.monto), exacto: true,
+        estado: liga.estado, clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || null } };
+  }
   const { data: peds } = await admin.from("pedidos")
-    .select("id,folio,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos")
+    .select("id,folio,created_at,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos")
     .eq("folio", liga.folio).order("id");
   if (!peds || !peds.length) return null;
   // deno-lint-ignore no-explicit-any
   const total = peds.reduce((a: number, p: any) => a + n(p.precio), 0);
   // deno-lint-ignore no-explicit-any
   const pagado = peds.reduce((a: number, p: any) => a + pagadoDe(p), 0);
+  // Día (hora de Culiacán) en que se capturó el pedido: una transferencia anterior no se acepta sola
+  // deno-lint-ignore no-explicit-any
+  const capturado = peds.map((p: any) => p.created_at).filter(Boolean).sort()[0];
+  const fechaPedido = capturado ? new Date(capturado).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" }) : "";
   return {
-    liga, peds,
+    liga, peds, fechaPedido, nombreCompleto: String(peds[0].nombre_cliente || "").trim(),
     resumen: {
+      tipo: "pedido",
       folio: "P-" + liga.folio,
       cliente: String(peds[0].nombre_cliente || "").trim().split(/\s+/)[0] || "",
       // deno-lint-ignore no-explicit-any
@@ -261,15 +278,26 @@ async function datosLiga(admin: any, token: string) {
   };
 }
 const fmt = (v: number) => "$" + v.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+// Aviso a quien mandó la liga; los de "revisar" también a la directora
 // deno-lint-ignore no-explicit-any
 async function avisar(admin: any, para: string | null, aviso: Record<string, unknown>) {
-  if (!para) return;
-  if (aviso.transferencia_id) {
-    const { data: ya } = await admin.from("avisos").select("id").eq("transferencia_id", aviso.transferencia_id).eq("para", para).limit(1);
-    if (ya && ya.length) return;
+  const destinos = new Set<string>(para ? [para] : []);
+  if (aviso.tipo === "revisar" || !para) {
+    const { data: dirs } = await admin.from("perfiles").select("user_id").eq("rol", "director");
+    // deno-lint-ignore no-explicit-any
+    (dirs || []).forEach((d: any) => destinos.add(d.user_id));
   }
-  await admin.from("avisos").insert([{ para, ...aviso }]);
+  for (const u of destinos) {
+    if (aviso.transferencia_id) {
+      const { data: ya } = await admin.from("avisos").select("id").eq("transferencia_id", aviso.transferencia_id).eq("para", u).limit(1);
+      if (ya && ya.length) continue;
+    }
+    await admin.from("avisos").insert([{ para: u, ...aviso }]);
+  }
 }
+// ¿El nombre de quien pagó (según Banxico) se parece al del cliente? (al menos una palabra en común)
+const palabras = (t: string) => norm(t).split(" ").filter((w) => w.length >= 3);
+function mismoNombre(a: string, b: string) { const pa = palabras(a), pb = new Set(palabras(b)); return !pa.length || !pb.size || pa.some((w) => pb.has(w)); }
 // deno-lint-ignore no-explicit-any
 async function accionLiga(admin: any, body: Record<string, unknown>) {
   const d = await datosLiga(admin, String(body.token || ""));
@@ -283,32 +311,64 @@ async function accionLiga(admin: any, body: Record<string, unknown>) {
   await admin.from("pago_ligas").update({ intentos: d.liga.intentos + 1 }).eq("id", d.liga.id);
 
   const r = await procesarComprobante(admin, archivo, tipo, null, d.liga.id);
+  if (d.liga.tipo === "venta") return { ...d.resumen, ...(await cobroCaja(admin, d, r)) };
   const quien = `${d.resumen.cliente || "Cliente"} · ${d.resumen.folio}`;
   let res: { estado: string; texto: string };
   if (r.error) res = { estado: "mal", texto: "No pudimos revisar tu comprobante en este momento. Intenta de nuevo en unos minutos." };
   else if (r.duplicada) res = { estado: "mal", texto: "Este comprobante ya se usó en otro pago. Si crees que es un error, escríbenos por WhatsApp." };
   else if (r.estado === "otra_cuenta") res = { estado: "mal", texto: "Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba." };
+  else if (r.estado === "liquidada" && n(r.monto) > 0 && r.fecha && d.fechaPedido && String(r.fecha) < d.fechaPedido) {
+    // Transferencia de antes de que se capturara el pedido: puede ser un comprobante viejo → la revisa una persona
+    await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
+      texto: `Ojo, transferencia ANTERIOR al pedido: ${quien} subió una de ${fmt(n(r.monto))} del ${r.fecha}, y el pedido se capturó el ${d.fechaPedido}. Puede ser un comprobante viejo. Pagó: ${r.ordenante || "sin nombre"}.` });
+    res = { estado: "revision", texto: "Recibimos tu comprobante. Lo confirmamos en un momento y te avisamos." };
+  }
   else if (r.estado === "liquidada" && n(r.monto) > 0) {
     const { error } = await admin.rpc("registrar_pago_folio", { p_folio: d.liga.folio, p_monto: n(r.monto), p_transferencia: r.id });
     if (error) {
       res = /un_solo_uso|ya se us/i.test(error.message) ? { estado: "mal", texto: "Este comprobante ya se usó en otro pago." } : { estado: "mal", texto: "No pudimos registrar tu pago. Escríbenos por WhatsApp." };
     } else {
-      const falta = Math.max(0, d.resumen.falta - n(r.monto));
+      const falta = Math.max(0, d.resumen.falta - n(r.monto)), demas = Math.max(0, n(r.monto) - d.resumen.falta);
+      const otroNombre = r.ordenante && !mismoNombre(String(r.ordenante), d.nombreCompleto);
       await avisar(admin, d.liga.creada_por, { tipo: "info", folio: d.liga.folio, transferencia_id: r.id,
-        texto: `Pago recibido por la liga: ${quien} · ${fmt(n(r.monto))} (Banxico lo confirmó).${falta > 0 ? " Falta " + fmt(falta) + "." : " Ya quedó pagado."}` });
+        texto: `Pago recibido por la liga: ${quien} · ${fmt(n(r.monto))} (Banxico lo confirmó). Pagó: ${r.ordenante || "sin nombre"}${otroNombre ? " (no coincide con el cliente, revisa que sea correcto)" : ""}.`
+          + (demas > 0 ? ` Pagó ${fmt(demas)} de más: si se devuelve, solo a la misma cuenta de donde vino.` : falta > 0 ? " Falta " + fmt(falta) + "." : " Ya quedó pagado.") });
       if (falta <= 0) await admin.from("pago_ligas").update({ activa: false }).eq("id", d.liga.id);
-      res = { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(n(r.monto))}.` + (falta > 0 ? ` Te faltan ${fmt(falta)}.` : " Tu pedido ya está pagado.") };
+      res = { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(n(r.monto))}.` + (demas > 0 ? ` Pagaste ${fmt(demas)} de más; te contactamos para regresártelo.` : falta > 0 ? ` Te faltan ${fmt(falta)}.` : " Tu pedido ya está pagado.") };
     }
   } else if (r.estado === "manual") {
     if (r.id) {
       await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
-        texto: `Revisa en la app del banco: ${quien} subió un comprobante${r.monto ? " de " + fmt(n(r.monto)) : ""}${r.ordenante ? " a nombre de " + r.ordenante : ""}. ${r.detalle || ""}` });
+        texto: `Revisa en la app del banco que el dinero esté DISPONIBLE (no retenido): ${quien} subió un comprobante${r.monto ? " de " + fmt(n(r.monto)) : ""}${r.fecha ? " del " + r.fecha : ""}${r.ordenante ? ", pagó " + r.ordenante : ""}.${r.fecha && d.fechaPedido && String(r.fecha) < d.fechaPedido ? " Ojo: es de antes de que se capturara el pedido (" + d.fechaPedido + ")." : ""} ${r.detalle || ""}` });
       res = { estado: "revision", texto: "Recibimos tu comprobante. Lo confirmamos en un momento y te avisamos." };
     } else res = { estado: "mal", texto: "No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco." };
   } else res = { estado: "espera", texto: "Tu transferencia todavía no aparece en Banxico. Si la acabas de hacer, espera 2 o 3 minutos y vuelve a subir el comprobante." };
 
   const nuevo = await datosLiga(admin, String(body.token || ""));
   return { ...(nuevo ? nuevo.resumen : { ...d.resumen, falta: 0 }), resultado: res };
+}
+
+// Cobro en caja: tiene que ser de HOY y por el monto EXACTO; la caja lo ve solo (sin avisos)
+// deno-lint-ignore no-explicit-any
+async function cobroCaja(admin: any, d: any, r: Record<string, any>) {
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
+  const monto = n(d.liga.monto);
+  const mal = (texto: string) => ({ resultado: { estado: "mal", texto } });
+  if (r.error) return mal("No pudimos revisar tu comprobante en este momento. Intenta de nuevo o pide ayuda en caja.");
+  if (r.duplicada) return mal("Este comprobante ya se usó en otro pago.");
+  if (r.estado === "otra_cuenta") return mal("Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba.");
+  if (r.fecha && String(r.fecha) !== hoy) return mal("La transferencia no es de hoy. Haz una transferencia nueva por el monto exacto.");
+  if (r.monto && Math.abs(n(r.monto) - monto) > 0.009) return mal(`Tu transferencia es por ${fmt(n(r.monto))} y el monto a pagar es ${fmt(monto)}. Tienen que ser iguales; pide ayuda en caja.`);
+  if (r.estado === "liquidada") {
+    await admin.from("pago_ligas").update({ estado: "pagada", transferencia_id: r.id, activa: false }).eq("id", d.liga.id);
+    return { pagado: monto, falta: 0, estado: "pagada", resultado: { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(monto)}.` } };
+  }
+  if (r.estado === "manual" && r.id) {
+    await admin.from("pago_ligas").update({ estado: "revisar", transferencia_id: r.id }).eq("id", d.liga.id);
+    return { resultado: { estado: "revision", texto: "Recibimos tu comprobante. En caja lo confirman en un momento." } };
+  }
+  if (r.estado === "manual") return mal("No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco.");
+  return { resultado: { estado: "espera", texto: "Tu transferencia todavía no aparece en Banxico. Espera 1 o 2 minutos y vuelve a subir el comprobante." } };
 }
 
 // ---------- Servidor ----------

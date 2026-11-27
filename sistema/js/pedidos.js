@@ -301,7 +301,7 @@ document.querySelectorAll('#pg-metodos .chip').forEach(c=> c.addEventListener('c
   compPG.mostrar(pgMetodo === 'transferencia');
 }));
 // Comprobante obligatorio para pagos por transferencia (transferencias.js)
-const compPG = crearComprobante('pg-comprobante', ()=> leerNum('pg-monto'));
+const compPG = crearComprobante('pg-comprobante', ()=> leerNum('pg-monto'), { fechaMinima: ()=> pedidoAccion && pedidoAccion.created_at ? fechaStrDesdeDate(new Date(pedidoAccion.created_at)) : '' });
 async function guardarPagoPedido(){
   const p = pedidoAccion; if(!p) return;
   const msg = document.getElementById('pg-msg'); msg.className = 'msg';

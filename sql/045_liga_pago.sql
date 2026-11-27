@@ -5,14 +5,24 @@
 -- Se puede volver a correr sin riesgo.
 
 -- 1) Ligas de pago
+--    tipo 'pedido': la liga de un folio (el cliente puede pagar todo o una parte).
+--    tipo 'venta':  cobro en caja; el cliente paga el monto EXACTO, de hoy; la caja ve "Sí llegó" sin recargar.
 create table if not exists pago_ligas (
   id bigint generated always as identity primary key,
   created_at timestamptz default now(),
   token text not null unique,
-  folio bigint not null,
+  tipo text not null default 'pedido' check (tipo in ('pedido','venta')),
+  folio bigint,                             -- tipo pedido
+  monto numeric check (monto is null or monto > 0),   -- tipo venta: lo que tiene que pagar
+  detalle jsonb,                            -- tipo venta: lo que está comprando [{descripcion, precio}]
+  telefono text,
   creada_por uuid default auth.uid() references auth.users(id),
   intentos int not null default 0,          -- comprobantes subidos con esta liga (tope para evitar abuso)
-  activa boolean not null default true
+  activa boolean not null default true,
+  estado text not null default 'pendiente' check (estado in ('pendiente','pagada','revisar')),
+  transferencia_id bigint,                  -- la transferencia con la que se pagó (tipo venta)
+  check (tipo <> 'pedido' or folio is not null),
+  check (tipo <> 'venta' or monto is not null)
 );
 create index if not exists pago_ligas_folio on pago_ligas (folio);
 alter table pago_ligas enable row level security;
@@ -22,6 +32,9 @@ create policy "pago ligas equipo" on pago_ligas for all to authenticated
   with check (exists (select 1 from perfiles where user_id = auth.uid() and rol in ('director','colaborador')));
 
 alter table transferencias add column if not exists liga_id bigint references pago_ligas(id) on delete set null;
+do $$ begin
+  alter table pago_ligas add constraint pago_ligas_transferencia_fk foreign key (transferencia_id) references transferencias(id) on delete set null;
+exception when duplicate_object then null; end $$;
 
 -- 2) Avisos para quien mandó la liga
 create table if not exists avisos (
@@ -96,7 +109,8 @@ end $$;
 revoke execute on function registrar_pago_folio(bigint, numeric, bigint) from public, anon, authenticated;
 grant execute on function registrar_pago_folio(bigint, numeric, bigint) to service_role;
 
--- 5) Confirmar a mano una transferencia que llegó por liga y no pasa por Banxico (ej. Banorte a Banorte)
+-- 5) Confirmar a mano una transferencia que llegó por liga y quedó en "Revisar" (Banorte a Banorte, o de antes del pedido)
+--    El aviso le llega a quien mandó la liga y a la directora; el primero que decide lo cierra para los dos.
 create or replace function confirmar_aviso_transferencia(p_aviso bigint, p_llego boolean)
 returns text language plpgsql security definer set search_path = public as $$
 declare a avisos; t transferencias;
@@ -105,14 +119,19 @@ begin
   if a.id is null then raise exception 'Aviso no encontrado'; end if;
   if a.tipo = 'revisar' and a.transferencia_id is not null then
     select * into t from transferencias where id = a.transferencia_id;
+    if t.pedido_id is not null or t.venta_id is not null then
+      -- Ya lo resolvió otra persona (o ya se usó): solo se cierran los avisos
+      update avisos set visto = true where transferencia_id = t.id;
+      return 'ya';
+    end if;
     if p_llego then
-      if t.pedido_id is not null or t.venta_id is not null then raise exception 'Este comprobante ya se usó en otro pago'; end if;
       if t.monto is null or t.monto <= 0 then raise exception 'El comprobante no tiene monto; regístralo con Ingresar monto pagado'; end if;
       perform registrar_pago_folio(a.folio, t.monto, t.id);
-      update transferencias set estado = 'liquidada', detalle = 'Confirmada a mano en la app del banco.', revisado_at = now() where id = t.id;
+      update transferencias set estado = 'liquidada', detalle = 'Confirmada a mano.', revisado_at = now() where id = t.id;
     else
-      update transferencias set detalle = 'Se revisó a mano: no llegó.', revisado_at = now() where id = t.id;
+      update transferencias set detalle = 'Se revisó a mano: no se aceptó.', revisado_at = now() where id = t.id;
     end if;
+    update avisos set visto = true where transferencia_id = t.id;
   end if;
   update avisos set visto = true where id = p_aviso;
   return 'ok';

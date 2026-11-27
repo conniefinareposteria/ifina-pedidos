@@ -68,27 +68,31 @@ function pintar(){
   const fecha = d.fecha_entrega ? new Date(d.fecha_entrega).toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' }) : '';
   const entrega = { local:'Recoges en el local', casa:'Recoges en casa', domicilio:'Entrega a domicilio' }[d.entrega] || '';
   const res = resultado ? `<div class="res ${esc(resultado.estado)}"><b>${{ ok:'Pago recibido', mal:'No se pudo validar', espera:'Todavía no aparece', revision:'Comprobante recibido' }[resultado.estado] || ''}</b>${esc(resultado.texto)}</div>` : '';
-  let html = `<h1>Hola${d.cliente ? ' ' + esc(d.cliente) : ''}</h1><div class="nota">Este es el resumen de tu pedido ${esc(d.folio)}.</div>${res}
-    <div class="caja"><h2>Tu pedido</h2>
+  const venta = d.tipo === 'venta';
+  let html = (venta ? `<h1>Pago de tu compra</h1><div class="nota">Transfiere el monto exacto y sube tu comprobante.</div>`
+      : `<h1>Hola${d.cliente ? ' ' + esc(d.cliente) : ''}</h1><div class="nota">Este es el resumen de tu pedido ${esc(d.folio)}.</div>`) + `${res}
+    <div class="caja"><h2>${venta ? 'Tu compra' : 'Tu pedido'}</h2>
       ${d.productos.map(p=> `<div class="linea"><span>${esc(p.descripcion)}</span><b>${dinero(p.precio)}</b></div>`).join('')}
       ${fecha ? `<div class="nota" style="margin-top:6px;">Para el ${esc(fecha)}${entrega ? ' · ' + esc(entrega) : ''}</div>` : ''}
       <div class="linea total"><span>Total</span><b>${dinero(d.total)}</b></div>
       ${d.pagado > 0 ? `<div class="linea"><span>Ya pagaste</span><b>${dinero(d.pagado)}</b></div>` : ''}
-      <div class="linea falta"><span>${d.falta > 0 ? 'Falta por pagar' : 'Pagado'}</span><b>${d.falta > 0 ? dinero(d.falta) : '✓'}</b></div>
+      <div class="linea falta"><span>${d.falta > 0 ? (venta ? 'Monto a transferir (exacto)' : 'Falta por pagar') : 'Pagado'}</span><b>${d.falta > 0 ? dinero(d.falta) : '✓'}</b></div>
     </div>`;
   if(d.falta <= 0){
-    app.innerHTML = html + `<div class="caja pagado"><b>Tu pedido ya está pagado.</b><div class="nota">¡Gracias por tu compra!</div></div>`;
+    app.innerHTML = html + `<div class="caja pagado"><b>${venta ? 'Tu compra ya está pagada.' : 'Tu pedido ya está pagado.'}</b><div class="nota">¡Gracias por tu compra!</div></div>`;
     return;
   }
   html += `<div class="caja"><h2>Datos para tu transferencia</h2>
       <div class="dato"><div><small>Banco</small><span>${esc(d.banco)}</span></div></div>
       <div class="dato"><div><small>CLABE</small><span id="clabe">${esc(d.clabe)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.clabe)}', this)">Copiar</button></div>
       ${d.titular ? `<div class="dato"><div><small>A nombre de</small><span>${esc(d.titular)}</span></div></div>` : ''}
-      <div class="dato"><div><small>Concepto</small><span>${esc(d.folio)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.folio)}', this)">Copiar</button></div>
-      <div class="nota" style="margin-top:10px;">Puedes pagar todo o una parte (anticipo).</div>
+      ${venta ? `<div class="dato"><div><small>Monto exacto</small><span>${dinero(d.falta)}</span></div><button type="button" class="copiar" onclick="copiar('${Number(d.falta).toFixed(2)}', this)">Copiar</button></div>`
+        : `<div class="dato"><div><small>Concepto</small><span>${esc(d.folio)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.folio)}', this)">Copiar</button></div>
+      <div class="nota" style="margin-top:10px;">Puedes pagar todo o una parte (anticipo).</div>`}
     </div>
     <div class="caja"><h2>Ya transferí</h2>
       <div class="nota" style="margin-bottom:12px;">Sube la captura o el PDF de tu comprobante. Lo revisamos con Banxico al momento.</div>
+      ${d.estado === 'revision' || d.estado === 'revisar' ? '<div class="nota" style="margin-bottom:12px;"><b>Ya recibimos tu comprobante; lo están confirmando.</b></div>' : ''}
       ${subiendo ? '<div class="cargando" style="padding:14px 0;">Revisando tu comprobante… (puede tardar unos segundos)</div>'
         : `<label class="boton">Subir comprobante<input type="file" accept="image/*,application/pdf" style="display:none;" onchange="subir(this)"></label>`}
     </div>`;

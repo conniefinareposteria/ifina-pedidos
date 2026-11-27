@@ -1,6 +1,10 @@
 // Comprobante de transferencia: cuando el pago es por transferencia hay que subir la foto o PDF del comprobante.
 // La función de Supabase "validar-transferencia" lo lee con IA y le pregunta a Banxico si de verdad llegó (sql/041).
-// Uso: const c = crearComprobante('id-del-contenedor', ()=> montoEsperado);  c.mostrar(true/false);
+// Uso: const c = crearComprobante('id-del-contenedor', ()=> montoEsperado, opciones);  c.mostrar(true/false);
+//   opciones.estricto (caja): solo transferencias de HOY, que Banxico ya confirme y por el monto EXACTO; sin excepciones.
+//   opciones.fechaMinima: ()=> 'AAAA-MM-DD' — si la transferencia es de antes (ej. de antes de capturar el pedido), se avisa.
+//   opciones.liga: ()=> [{descripcion, precio}] — agrega "Mandar liga al cliente": el cliente paga y sube su comprobante
+//     desde su celular (pago.html) y aquí se ve "Sí llegó" solo, sin recargar (sql/045, tipo 'venta').
 //      antes de guardar: const r = await c.revisarAntesDeGuardar(); if(!r) return;   después: c.vincular({ pedido_id | folio | venta_id })
 
 const TR_TEXTO = {
@@ -10,11 +14,12 @@ const TR_TEXTO = {
   otra_cuenta:   { icono:'✕', titulo:'No es a la cuenta del negocio', clase:'mal' },
 };
 
-function crearComprobante(contId, montoEsperado){
+function crearComprobante(contId, montoEsperado, opc = {}){
   const cont = document.getElementById(contId);
   const c = { registro:null, leyendo:false };
   cont.className = 'tr-box';
   cont.innerHTML = `<div class="tr-tit">Comprobante de la transferencia <span>(obligatorio)</span></div>
+    ${opc.liga ? '<button type="button" class="tr-liga-btn">Mandar liga al cliente (WhatsApp)</button><div class="tr-liga"></div><div class="tr-o">o sube tú el comprobante:</div>' : ''}
     <label class="tr-subir"><input type="file" accept="image/*,application/pdf"><span>Subir foto o PDF del comprobante</span></label>
     <div class="tr-res"></div>`;
   const input = cont.querySelector('input'), res = cont.querySelector('.tr-res'), etiqueta = cont.querySelector('.tr-subir span');
@@ -33,13 +38,23 @@ function crearComprobante(contId, montoEsperado){
     res.innerHTML = `<div class="tr-card ${t.clase}">
       <b>${t.icono} ${t.titulo}</b>${datos ? `<div>${escHtml(datos)}</div>` : ''}
       <div class="hint" style="margin:4px 0 0;">${escHtml(r.detalle || '')}${r.clave_rastreo ? ' · Clave: ' + escHtml(r.clave_rastreo) : ''}</div>
-      ${difMonto ? `<div class="tr-dif">Ojo: el comprobante es por ${fmtDinero(r.monto)} y aquí se está registrando ${fmtDinero(esperado)}.</div>` : ''}
+      ${difMonto ? `<div class="tr-dif">Ojo: el comprobante es por ${fmtDinero(r.monto)} y aquí se está registrando ${fmtDinero(esperado)}.${opc.estricto ? ' Tienen que ser iguales.' : ''}</div>` : ''}
+      ${avisoFecha(r) ? `<div class="tr-dif">${escHtml(avisoFecha(r))}</div>` : ''}
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
     </div>`;
     const re = res.querySelector('.tr-re');
     if(re) re.onclick = ()=> llamar({ accion:'reintentar', id: r.id });
   }
 
+  // La fecha de la transferencia: en caja tiene que ser de hoy; en pedidos, no de antes de capturarlo
+  function avisoFecha(r){
+    if(!r || !r.fecha || r.duplicada) return '';
+    const f = new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-MX', { day:'numeric', month:'long' });
+    if(opc.estricto && r.fecha !== fechaHoyStr()) return `Ojo: la transferencia es del ${f}, no de hoy. En caja solo se aceptan transferencias de hoy.`;
+    const min = opc.fechaMinima ? opc.fechaMinima() : '';
+    if(min && r.fecha < min) return `Ojo: la transferencia es del ${f}, de antes de que se capturara el pedido. Puede ser un comprobante viejo.`;
+    return '';
+  }
   async function llamar(body){
     c.leyendo = true; pintar();
     try{
@@ -62,17 +77,86 @@ function crearComprobante(contId, montoEsperado){
     }catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
   });
 
+  // ---------- Liga al cliente (caja) ----------
+  const cajaLiga = cont.querySelector('.tr-liga');
+  function pintarLiga(){
+    if(!cajaLiga) return;
+    const L = c.liga;
+    if(!L){ cajaLiga.innerHTML = ''; return; }
+    if(L.paso === 'tel'){
+      cajaLiga.innerHTML = `<div class="tr-liga-form"><label>Celular del cliente</label><input type="tel" inputmode="tel" class="tr-tel" placeholder="10 dígitos" value="${escHtml(L.tel || '')}">
+        <div class="tr-liga-bts"><button type="button" class="primary tr-enviar" style="margin:0;">Crear liga por ${fmtDinero(montoEsperado())}</button><button type="button" class="btn-secundario tr-cancelar">Cancelar</button></div></div>`;
+      const inp = cajaLiga.querySelector('.tr-tel'); inp.focus();
+      inp.oninput = ()=> L.tel = inp.value;
+      cajaLiga.querySelector('.tr-enviar').onclick = crearLiga;
+      cajaLiga.querySelector('.tr-cancelar').onclick = cancelarLiga;
+      return;
+    }
+    if(c.registro && L.estado === 'pagada'){ cajaLiga.innerHTML = '<div class="tr-espera" style="margin:0 0 8px;">El cliente ya pagó por la liga.</div>'; return; }
+    const tel = telWhats(L.tel);
+    const cambio = Math.abs((Number(montoEsperado()) || 0) - L.monto) > 0.009 && !c.registro;
+    cajaLiga.innerHTML = `<div class="tr-liga-form">
+      ${tel ? `<a class="lp-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(L.texto)}" target="_blank" rel="noopener">Abrir WhatsApp de ${escHtml(telBonito(tel))}</a>` : ''}
+      <button type="button" class="btn-secundario tr-copiar" style="width:100%; margin-top:8px;">Copiar mensaje</button>
+      <div class="tr-espera">${c.registro ? '' : L.estado === 'revisar' ? 'El cliente subió su comprobante: revísalo abajo.' : 'Esperando a que el cliente pague y suba su comprobante… (se actualiza solo)'}</div>
+      ${cambio ? `<div class="tr-dif">El monto cambió (la liga es por ${fmtDinero(L.monto)}). Cancela y manda otra liga.</div>` : ''}
+      ${c.registro ? '' : '<button type="button" class="btn-secundario tr-cancelar" style="margin-top:8px;">Cancelar liga</button>'}</div>`;
+    cajaLiga.querySelector('.tr-copiar').onclick = function(){ copiarRepartidor(L.texto, this); };
+    const can = cajaLiga.querySelector('.tr-cancelar'); if(can) can.onclick = cancelarLiga;
+  }
+  async function crearLiga(){
+    const L = c.liga, monto = Number(montoEsperado()) || 0;
+    if(!(monto > 0)){ alert('Primero pon el monto de la transferencia.'); return; }
+    if(L.tel && !telWhats(L.tel)){ alert('Revisa el número: tiene que ser de 10 dígitos.'); return; }
+    const btn = cajaLiga.querySelector('.tr-enviar'); btn.disabled = true; btn.textContent = 'Creando…';
+    const { data, error } = await sb.from('pago_ligas').insert([{ token: tokenLiga(), tipo: 'venta', monto, detalle: opc.liga(), telefono: L.tel || null, activa: true, estado: 'pendiente' }]).select().single();
+    if(error){ btn.disabled = false; btn.textContent = 'Crear liga'; alert('No se pudo crear la liga: ' + error.message); return; }
+    Object.assign(L, { paso: 'esperando', id: data.id, monto, estado: 'pendiente',
+      texto: `Hola, aquí puedes pagar tu compra en Connie Repostería Fina por ${fmtDinero(monto)}. Transfiere el monto exacto y sube tu comprobante en esta liga:
+${URL_PAGO}${data.token}` });
+    pintarLiga();
+    clearInterval(c.timer); c.timer = setInterval(revisarLiga, 4000);
+  }
+  async function revisarLiga(){
+    const L = c.liga; if(!L || !L.id) return;
+    const { data } = await sb.from('pago_ligas').select('estado,transferencia_id').eq('id', L.id).maybeSingle();
+    if(!data || !c.liga || c.liga.id !== L.id || !data.transferencia_id) return;
+    const { data: t } = await sb.from('transferencias').select('*').eq('id', data.transferencia_id).maybeSingle();
+    if(!t) return;
+    L.estado = data.estado;
+    c.registro = t;
+    if(data.estado === 'pagada') clearInterval(c.timer);
+    pintar(); pintarLiga();
+  }
+  async function cancelarLiga(){
+    const L = c.liga; clearInterval(c.timer); c.liga = null;
+    if(L && L.id && !c.registro) await sb.from('pago_ligas').update({ activa: false }).eq('id', L.id);
+    pintarLiga();
+  }
+  if(cajaLiga) cont.querySelector('.tr-liga-btn').onclick = ()=>{ if(c.liga) return; c.liga = { paso: 'tel', tel: '' }; pintarLiga(); };
+
   c.mostrar = on => { cont.style.display = on ? 'block' : 'none'; };
-  c.reset = ()=>{ c.registro = null; c.leyendo = false; pintar(); };
+  c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.leyendo = false; pintar(); };
   // Antes de guardar el pago: true si se puede seguir
   c.revisarAntesDeGuardar = async ()=>{
     const r = c.registro;
     if(c.leyendo){ alert('Espera a que termine de revisar el comprobante.'); return false; }
     if(!r){ alert('Sube el comprobante de la transferencia.'); return false; }
-    if(r.error){ return confirm('No se pudo revisar el comprobante (' + r.error + ').\n¿Guardar el pago de todas formas? Revísalo a mano en el banco.'); }
     if(r.duplicada){ alert('Ese comprobante ya se usó en otro pago. No se puede usar dos veces.'); return false; }
     if(r.estado === 'otra_cuenta'){ alert('El comprobante es a otra cuenta, no a la del negocio.'); return false; }
     const esperado = Number(montoEsperado ? montoEsperado() : 0) || 0;
+    // Caja: sin excepciones (la venta no se guarda hasta que la transferencia esté confirmada)
+    if(opc.estricto){
+      if(r.error){ alert('No se pudo revisar el comprobante (' + r.error + ').\nIntenta de nuevo o cobra con otro método.'); return false; }
+      if(r.estado === 'no_encontrada'){ alert('Banxico todavía no encuentra esta transferencia.\nEspera unos minutos y toca "Volver a revisar". No se puede cobrar hasta que diga "Sí llegó".'); return false; }
+      if(r.fecha && r.fecha !== fechaHoyStr()){ alert('La transferencia no es de hoy. En caja solo se aceptan transferencias de hoy.'); return false; }
+      if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009){ alert(`El comprobante es por ${fmtDinero(r.monto)} y la parte de transferencia de la venta es ${fmtDinero(esperado)}.\nTienen que ser iguales: corrige el monto de transferencia.`); return false; }
+      if(r.estado === 'manual') return confirm('Esta transferencia no se puede revisar con Banxico (ej. Banorte a Banorte).\nRevisa en la app del banco que el dinero esté DISPONIBLE (no retenido). ¿Ya lo revisaste?');
+      return true;
+    }
+    if(r.error){ return confirm('No se pudo revisar el comprobante (' + r.error + ').\n¿Guardar el pago de todas formas? Revísalo a mano en el banco.'); }
+    const min = opc.fechaMinima ? opc.fechaMinima() : '';
+    if(r.fecha && min && r.fecha < min && !confirm('Ojo: la transferencia es de antes de que se capturara el pedido.\nPuede ser un comprobante viejo que ya se usó para otra cosa. ¿Seguro que es de este pedido?')) return false;
     if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009 &&
        !confirm(`El comprobante es por ${fmtDinero(r.monto)} y se está registrando ${fmtDinero(esperado)}. ¿Seguir así?`)) return false;
     if(r.estado === 'no_encontrada') return confirm('Banxico todavía no encuentra esta transferencia.\n¿Guardar el pago de todas formas? Quedará pendiente y se puede volver a revisar.');

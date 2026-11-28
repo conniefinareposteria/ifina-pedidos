@@ -42,6 +42,13 @@ const BANCOS: Record<string, string> = {
   "AFIRME": "40062", "BANORTE": "40072", "AZTECA": "40127", "BANCOPPEL": "40137", "STP": "90646", "NU": "90638",
   "MERCADO PAGO": "90722",
 };
+// Banco emisor por el formato de la clave de rastreo (cuando el comprobante no dice el banco)
+function emisorPorClave(clave: string) {
+  const c = clave.toUpperCase();
+  if (/^MBAN/.test(c)) return "40012";          // BBVA (app)
+  if (/TRANSBPI/.test(c)) return "40137";       // BanCoppel
+  return "";
+}
 const norm = (s: string) => (s || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 // ---------- 1) Leer el comprobante con la IA ----------
@@ -52,11 +59,11 @@ async function leerComprobante(base64: string, tipo: string) {
     : { type: "image", source: { type: "base64", media_type: tipo || "image/jpeg", data: base64 } };
   const pide = `Es el comprobante de una transferencia bancaria en México. Responde SOLO un JSON (sin texto extra) con:
 {"es_comprobante": true/false,
- "clave_rastreo": "clave de rastreo tal cual (sin espacios); si no hay, la referencia numérica; si no hay ninguna, null",
+ "clave_rastreo": "clave de rastreo completa tal cual, sin espacios (puede venir partida en dos renglones: júntala); si no hay, la referencia numérica; si no hay ninguna, null",
  "es_clave_rastreo": true si el dato anterior es la clave de rastreo, false si es referencia,
  "fecha": "YYYY-MM-DD de la operación",
  "monto": número sin comas,
- "banco_origen": "banco o app desde donde se ENVIÓ (ej. BBVA, BanCoppel, Nu, Santander)",
+ "banco_origen": "banco o app desde donde se ENVIÓ (ej. BBVA, BanCoppel, Nu, Santander). Si no está escrito, dedúcelo del logo o diseño del comprobante (ej. azul marino con 'Transferir' y clave que empieza con MBAN = BBVA); si no se puede, null",
  "banco_destino": "banco que RECIBE",
  "cuenta_destino_ultimos": "últimos dígitos visibles de la cuenta, CLABE o tarjeta destino (ej. *7997 → 7997), solo números",
  "nombre_ordenante": "quien envía, si aparece",
@@ -237,11 +244,26 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
     }
   }
 
-  const emisor = await claveBanco(String(L.banco_origen || ""), base.fecha || "");
+  let emisor = await claveBanco(String(L.banco_origen || ""), base.fecha || "");
+  if (!emisor && clave) emisor = emisorPorClave(clave);
   // Del mismo banco que la cuenta destino no pasa por Banxico (SPEI): se revisa a mano
   const porSpei = candidatas.filter((c) => !emisor || receptorDe(c) !== emisor);
   if (emisor && !porSpei.length) return guardar({ ...base, banco_emisor: emisor, cuenta_destino: candidatas.length === 1 ? candidatas[0] : null, estado: "manual",
     detalle: "Es del mismo banco que la cuenta del negocio: no pasa por Banxico. Revísala a mano en la app del banco." });
+  // Si no se sabe de qué banco salió, se prueba con los bancos más comunes (Banxico confirma cuál es)
+  if (!emisor && clave && base.fecha && monto) {
+    const comunes = [...new Set(Object.values(BANCOS))].filter((e) => porSpei.some((c) => receptorDe(c) !== e));
+    for (const e of comunes) {
+      for (const c of porSpei.filter((x) => receptorDe(x) !== e).slice(0, 2)) {
+        try {
+          const b = await consultarBanxico({ fecha: base.fecha, clave, emisor: e, monto, cuenta: c });
+          if (b.encontrada) return guardar({ ...base, banco_emisor: e, cuenta_destino: c, estado: "liquidada", revisado_at: new Date().toISOString(),
+            ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
+            detalle: "Banxico confirma que sí llegó." });
+        } catch { /* se sigue con el siguiente */ }
+      }
+    }
+  }
   if (!clave || !base.fecha || !monto || !emisor) {
     const falta = [!clave && "clave de rastreo", !base.fecha && "fecha", !monto && "monto", !emisor && "banco de origen"].filter(Boolean).join(", ");
     return guardar({ ...base, banco_emisor: emisor || null, estado: "manual", detalle: `No se leyó: ${falta}. Revísala a mano.` });

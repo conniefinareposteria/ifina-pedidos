@@ -50,8 +50,11 @@ function crearComprobante(contId, montoEsperado, opc = {}){
   function avisoFecha(r){
     if(!r || !r.fecha || r.duplicada) return '';
     const f = new Date(r.fecha + 'T12:00:00').toLocaleDateString('es-MX', { day:'numeric', month:'long' });
-    if(opc.estricto && r.fecha !== fechaHoyStr()) return `Ojo: la transferencia es del ${f}, no de hoy. En caja solo se aceptan transferencias de hoy.`;
     const min = opc.fechaMinima ? opc.fechaMinima() : '';
+    // Caja: de hoy; si se está cobrando un pedido, desde el día en que se capturó
+    if(opc.estricto && r.fecha < (min || fechaHoyStr())) return min && min < fechaHoyStr()
+      ? `Ojo: la transferencia es del ${f}, de antes de que se capturara el pedido. No se puede usar.`
+      : `Ojo: la transferencia es del ${f}, no de hoy. En caja solo se aceptan transferencias de hoy.`;
     if(min && r.fecha < min) return `Ojo: la transferencia es del ${f}, de antes de que se capturara el pedido. Puede ser un comprobante viejo.`;
     return '';
   }
@@ -149,7 +152,8 @@ ${URL_PAGO}${data.token}` });
     if(opc.estricto){
       if(r.error){ alert('No se pudo revisar el comprobante (' + r.error + ').\nIntenta de nuevo o cobra con otro método.'); return false; }
       if(r.estado === 'no_encontrada'){ alert('Banxico todavía no encuentra esta transferencia.\nEspera unos minutos y toca "Volver a revisar". No se puede cobrar hasta que diga "Sí llegó".'); return false; }
-      if(r.fecha && r.fecha !== fechaHoyStr()){ alert('La transferencia no es de hoy. En caja solo se aceptan transferencias de hoy.'); return false; }
+      const minCaja = (opc.fechaMinima && opc.fechaMinima()) || fechaHoyStr();
+      if(r.fecha && r.fecha < minCaja){ alert(minCaja < fechaHoyStr() ? 'La transferencia es de antes de que se capturara el pedido. No se puede usar.' : 'La transferencia no es de hoy. En caja solo se aceptan transferencias de hoy.'); return false; }
       if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009){ alert(`El comprobante es por ${fmtDinero(r.monto)} y la parte de transferencia de la venta es ${fmtDinero(esperado)}.\nTienen que ser iguales: corrige el monto de transferencia.`); return false; }
       if(r.estado === 'manual') return confirm('Esta transferencia no se puede revisar con Banxico (ej. Banorte a Banorte).\nRevisa en la app del banco que el dinero esté DISPONIBLE (no retenido). ¿Ya lo revisaste?');
       return true;

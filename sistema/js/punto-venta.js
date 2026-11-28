@@ -4,7 +4,14 @@ let posTab = 'cupcakes';
 let posVenta = [];          // [{tipo:'local', cat, clave, tam, nombre, precio, cantidad} | {tipo:'pedido', pedido_id, nombre, detalle, total, falta}]
 let posMetodo = null;
 // Comprobante obligatorio cuando se cobra (todo o una parte) por transferencia (transferencias.js)
-const compPOS = crearComprobante('pos-comprobante', ()=> montoTransferenciaPOS(), { estricto: true,
+// En caja la transferencia tiene que ser de hoy; si se cobra un pedido, puede ser desde el día en que se capturó
+function fechaMinimaPOS(){
+  const peds = posVenta.filter(x=> x.tipo === 'pedido');
+  if(!peds.length) return fechaHoyStr();
+  const f = peds.map(x=> x.creado ? fechaStrDesdeDate(new Date(x.creado)) : '2000-01-01').sort()[0];
+  return f;
+}
+const compPOS = crearComprobante('pos-comprobante', ()=> montoTransferenciaPOS(), { estricto: true, fechaMinima: fechaMinimaPOS,
   liga: ()=> posVenta.map(x=> x.tipo === 'pedido'
     ? { descripcion: 'Pedido de ' + (x.nombre || '') + (x.detalle ? ' (' + x.detalle + ')' : ''), precio: Number(x.abono != null ? x.abono : x.falta) || 0 }
     : { descripcion: (x.cantidad > 1 ? x.cantidad + ' × ' : '') + (x.nombre || ''), precio: (Number(x.precio) || 0) * (Number(x.cantidad) || 1) }) });
@@ -396,7 +403,7 @@ function agregarPedidoAVenta(p){
   const esLocal = esEntregaLocal(p);
   // Domicilio o casa: solo se cobra, nunca se entrega desde el punto de venta
   const entregar = esLocal && (!p.fecha_entrega || new Date(p.fecha_entrega) <= finHoy);
-  posVenta.push({ tipo:'pedido', pedido_id:p.id, nombre:p.nombre_cliente || 'Sin nombre', detalle:detallePedidoPOS(p),
+  posVenta.push({ tipo:'pedido', pedido_id:p.id, creado:p.created_at || null, nombre:p.nombre_cliente || 'Sin nombre', detalle:detallePedidoPOS(p),
     total:tot, anticipo:Number(p.anticipo)||0, falta:Math.max(0, tot - pagadoDe(p)), entregar, esLocal,
     pagadoAntes: pagadoDe(p), lineasTicket: lineasTicketPedido(p), entregaTxt: entregaTxtPedido(p),
     tipoEntrega: p.entrega === 'domicilio' ? 'Domicilio' : p.entrega === 'casa' ? 'Recoger en casa' : '',

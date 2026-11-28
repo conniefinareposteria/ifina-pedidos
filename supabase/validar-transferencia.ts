@@ -7,7 +7,7 @@
 //           { accion:'ticket', archivos:[{archivo,tipo}], insumos:[{id,nombre,unidad}], tiendas:[nombre] }  (solo directora: lee un ticket de compra;
 //             varias fotos = partes del MISMO ticket)
 // Secrets necesarios en Supabase: ANTHROPIC_API_KEY, CLABE_DEPOSITOS (la CLABE principal donde se reciben las transferencias).
-// Opcional: CLABES_EXTRA (otras CLABEs del negocio que también reciben transferencias, separadas por coma).
+// Opcional: CLABES_EXTRA (otras CLABEs o números de TARJETA de débito del negocio que también reciben transferencias, separadas por coma).
 // Opcional: NOMBRE_CUENTA (a nombre de quién está la cuenta; se muestra en la liga de pago).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -20,10 +20,18 @@ const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const CLABE = (Deno.env.get("CLABE_DEPOSITOS") || "").replace(/\D/g, "");
-// Todas las cuentas del negocio: la principal (la que se muestra en la liga de pago) y las extra
+// Todas las cuentas del negocio: la principal (la que se muestra en la liga de pago) y las extra.
+// Pueden ser CLABE (18 dígitos) o tarjeta de débito (16 dígitos). De la CLABE sale el banco (072 → 40072 Banorte,
+// 012 → 40012 BBVA, 002 → 40002 Banamex); de una tarjeta no, así que se usa el banco destino del comprobante
+// o se prueban los bancos de las CLABEs. Internamente una tarjeta con su banco se guarda como "tarjeta@40002".
 const CUENTAS = [CLABE, ...(Deno.env.get("CLABES_EXTRA") || "").split(/[,;\s]+/).map((c) => c.replace(/\D/g, ""))]
-  .filter((c, i, a) => c.length === 18 && a.indexOf(c) === i);
-const receptorDe = (clabe: string) => "40" + clabe.slice(0, 3);   // 072 → 40072 (Banorte), 012 → 40012 (BBVA)…
+  .filter((c, i, a) => (c.length === 18 || c.length === 16) && a.indexOf(c) === i);
+const BANCOS_CLABE = [...new Set(CUENTAS.filter((c) => c.length === 18).map((c) => "40" + c.slice(0, 3)))];
+const cuentaDe = (c: string) => c.split("@")[0];
+const receptorDe = (c: string) => c.includes("@") ? c.split("@")[1] : "40" + c.slice(0, 3);
+// Cada cuenta con su banco: una tarjeta se prueba con el banco destino (si se sabe) o con los de las CLABEs
+const conBanco = (cs: string[], bancoDestino = "") => cs.flatMap((c) => c.length === 16 && !c.includes("@")
+  ? (bancoDestino ? [bancoDestino] : BANCOS_CLABE).map((r) => c + "@" + r) : [c]);
 const MODELO = "claude-haiku-5-5";
 
 // Claves Banxico de los bancos más comunes (por si no se puede bajar la lista de Banxico)
@@ -49,7 +57,7 @@ async function leerComprobante(base64: string, tipo: string) {
  "monto": número sin comas,
  "banco_origen": "banco o app desde donde se ENVIÓ (ej. BBVA, BanCoppel, Nu, Santander)",
  "banco_destino": "banco que RECIBE",
- "cuenta_destino_ultimos": "últimos dígitos visibles de la cuenta/CLABE destino, solo números",
+ "cuenta_destino_ultimos": "últimos dígitos visibles de la cuenta, CLABE o tarjeta destino (ej. *7997 → 7997), solo números",
  "nombre_ordenante": "quien envía, si aparece",
  "nombre_beneficiario": "a quien se le envía, si aparece",
  "concepto": "concepto si aparece"}`;
@@ -130,7 +138,7 @@ async function consultarBanxico(p: { fecha: string; clave: string; emisor: strin
   const cuenta = p.cuenta || CLABE;
   const datos = new URLSearchParams({
     tipoCriterio: "T", fecha: fechaBanxico(p.fecha), criterio: p.clave, emisor: p.emisor, receptor: receptorDe(cuenta),
-    cuenta, receptorParticipante: "0", monto: p.monto.toFixed(2), captcha: "c", tipoConsulta: "1",
+    cuenta: cuentaDe(cuenta), receptorParticipante: "0", monto: p.monto.toFixed(2), captcha: "c", tipoConsulta: "1",
   });
   const r1 = await fetch("https://www.banxico.org.mx/cep/valida.do", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" }, body: datos,
@@ -158,7 +166,7 @@ async function revisarUna(admin: any, t: Record<string, any>) {
   if (!t.clave_rastreo || !t.banco_emisor || !t.monto || !t.fecha || t.estado === "manual" || t.estado === "otra_cuenta") return t;
   try {
     // Si no se sabe a cuál cuenta fue, se prueba en todas las del negocio (las de otro banco que el emisor)
-    const cuentas = t.cuenta_destino ? [t.cuenta_destino] : CUENTAS.filter((c) => receptorDe(c) !== t.banco_emisor);
+    const cuentas = t.cuenta_destino ? [t.cuenta_destino] : conBanco(CUENTAS).filter((c) => receptorDe(c) !== t.banco_emisor);
     let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false }, cuenta: string | null = null;
     for (const c of cuentas) { b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto), cuenta: c }); if (b.encontrada) { cuenta = c; break; } }
     const upd: Record<string, unknown> = { revisado_at: new Date().toISOString(), estado: b.encontrada ? "liquidada" : "no_encontrada",
@@ -194,7 +202,8 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
 
   // ¿Es a alguna de las cuentas del negocio? (si no se ven los últimos dígitos, se prueban todas)
   const ult = String(L.cuenta_destino_ultimos || "").replace(/\D/g, "");
-  const candidatas = ult.length >= 3 ? CUENTAS.filter((c) => c.endsWith(ult.slice(-4))) : CUENTAS;
+  const bancoDestino = L.banco_destino ? await claveBanco(String(L.banco_destino), String(L.fecha || "")) : "";
+  const candidatas = conBanco(ult.length >= 3 ? CUENTAS.filter((c) => c.endsWith(ult.slice(-4))) : CUENTAS, bancoDestino);
   if (!candidatas.length) {
     return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${ult.slice(-4)}), no a las del negocio.` });
   }
@@ -429,7 +438,7 @@ Deno.serve(async (req) => {
     for (const t of filas || []) {
       if (!t.clave_rastreo || !t.banco_emisor || !t.monto) continue;
       try {
-        const cuentas = t.cuenta_destino ? [t.cuenta_destino] : t.estado === "liquidada" ? [CLABE] : CUENTAS.filter((c) => receptorDe(c) !== t.banco_emisor);
+        const cuentas = t.cuenta_destino ? [t.cuenta_destino] : t.estado === "liquidada" ? [CLABE] : conBanco(CUENTAS).filter((c) => receptorDe(c) !== t.banco_emisor);
         let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false };
         for (const c of cuentas) { b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto), cuenta: c }); if (b.encontrada) { if (!t.cuenta_destino) t.cuenta_destino_nueva = c; break; } }
         const nuevo = b.encontrada ? "liquidada" : "no_encontrada";

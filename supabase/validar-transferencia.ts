@@ -6,7 +6,8 @@
 //           { accion:'liga_ver', token } | { accion:'liga_pagar', token, archivo, tipo }  (públicas: liga de pago del cliente)
 //           { accion:'ticket', archivos:[{archivo,tipo}], insumos:[{id,nombre,unidad}], tiendas:[nombre] }  (solo directora: lee un ticket de compra;
 //             varias fotos = partes del MISMO ticket)
-// Secrets necesarios en Supabase: ANTHROPIC_API_KEY, CLABE_DEPOSITOS (la CLABE donde se reciben las transferencias).
+// Secrets necesarios en Supabase: ANTHROPIC_API_KEY, CLABE_DEPOSITOS (la CLABE principal donde se reciben las transferencias).
+// Opcional: CLABES_EXTRA (otras CLABEs del negocio que también reciben transferencias, separadas por coma).
 // Opcional: NOMBRE_CUENTA (a nombre de quién está la cuenta; se muestra en la liga de pago).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -19,7 +20,10 @@ const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const CLABE = (Deno.env.get("CLABE_DEPOSITOS") || "").replace(/\D/g, "");
-const RECEPTOR = CLABE.length === 18 ? "40" + CLABE.slice(0, 3) : "";   // 072 → 40072 (Banorte)
+// Todas las cuentas del negocio: la principal (la que se muestra en la liga de pago) y las extra
+const CUENTAS = [CLABE, ...(Deno.env.get("CLABES_EXTRA") || "").split(/[,;\s]+/).map((c) => c.replace(/\D/g, ""))]
+  .filter((c, i, a) => c.length === 18 && a.indexOf(c) === i);
+const receptorDe = (clabe: string) => "40" + clabe.slice(0, 3);   // 072 → 40072 (Banorte), 012 → 40012 (BBVA)…
 const MODELO = "claude-haiku-5-5";
 
 // Claves Banxico de los bancos más comunes (por si no se puede bajar la lista de Banxico)
@@ -122,10 +126,11 @@ async function claveBanco(nombre: string, fechaIso: string): Promise<string> {
   return "";
 }
 
-async function consultarBanxico(p: { fecha: string; clave: string; emisor: string; monto: number }) {
+async function consultarBanxico(p: { fecha: string; clave: string; emisor: string; monto: number; cuenta?: string }) {
+  const cuenta = p.cuenta || CLABE;
   const datos = new URLSearchParams({
-    tipoCriterio: "T", fecha: fechaBanxico(p.fecha), criterio: p.clave, emisor: p.emisor, receptor: RECEPTOR,
-    cuenta: CLABE, receptorParticipante: "0", monto: p.monto.toFixed(2), captcha: "c", tipoConsulta: "1",
+    tipoCriterio: "T", fecha: fechaBanxico(p.fecha), criterio: p.clave, emisor: p.emisor, receptor: receptorDe(cuenta),
+    cuenta, receptorParticipante: "0", monto: p.monto.toFixed(2), captcha: "c", tipoConsulta: "1",
   });
   const r1 = await fetch("https://www.banxico.org.mx/cep/valida.do", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" }, body: datos,
@@ -152,10 +157,14 @@ async function consultarBanxico(p: { fecha: string; clave: string; emisor: strin
 async function revisarUna(admin: any, t: Record<string, any>) {
   if (!t.clave_rastreo || !t.banco_emisor || !t.monto || !t.fecha || t.estado === "manual" || t.estado === "otra_cuenta") return t;
   try {
-    const b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto) });
+    // Si no se sabe a cuál cuenta fue, se prueba en todas las del negocio (las de otro banco que el emisor)
+    const cuentas = t.cuenta_destino ? [t.cuenta_destino] : CUENTAS.filter((c) => receptorDe(c) !== t.banco_emisor);
+    let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false }, cuenta: string | null = null;
+    for (const c of cuentas) { b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto), cuenta: c }); if (b.encontrada) { cuenta = c; break; } }
     const upd: Record<string, unknown> = { revisado_at: new Date().toISOString(), estado: b.encontrada ? "liquidada" : "no_encontrada",
       detalle: b.encontrada ? "Banxico confirma que sí llegó." : "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." };
     if (b.encontrada && b.ordenante) upd.ordenante = b.ordenante;
+    if (cuenta) upd.cuenta_destino = cuenta;
     const { data } = await admin.from("transferencias").update(upd).eq("id", t.id).select().single();
     return data || { ...t, ...upd };
   } catch { return t; }
@@ -183,10 +192,11 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
   const base = { clave_rastreo: clave || null, fecha: /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null, monto: monto || null,
     banco_emisor_nombre: L.banco_origen || null, ordenante: L.nombre_ordenante || null, concepto: L.concepto || null };
 
-  // ¿Es a la cuenta del negocio?
+  // ¿Es a alguna de las cuentas del negocio? (si no se ven los últimos dígitos, se prueban todas)
   const ult = String(L.cuenta_destino_ultimos || "").replace(/\D/g, "");
-  if (ult.length >= 3 && !CLABE.endsWith(ult.slice(-4))) {
-    return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${ult.slice(-4)}), no a la del negocio.` });
+  const candidatas = ult.length >= 3 ? CUENTAS.filter((c) => c.endsWith(ult.slice(-4))) : CUENTAS;
+  if (!candidatas.length) {
+    return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${ult.slice(-4)}), no a las del negocio.` });
   }
 
   // ¿Ya se usó este comprobante?
@@ -207,21 +217,26 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
   }
 
   const emisor = await claveBanco(String(L.banco_origen || ""), base.fecha || "");
-  if (emisor && emisor === RECEPTOR) return guardar({ ...base, banco_emisor: emisor, estado: "manual", detalle: "Es del mismo banco que tu cuenta: no pasa por Banxico. Revísala a mano en la app del banco." });
+  // Del mismo banco que la cuenta destino no pasa por Banxico (SPEI): se revisa a mano
+  const porSpei = candidatas.filter((c) => !emisor || receptorDe(c) !== emisor);
+  if (emisor && !porSpei.length) return guardar({ ...base, banco_emisor: emisor, cuenta_destino: candidatas.length === 1 ? candidatas[0] : null, estado: "manual",
+    detalle: "Es del mismo banco que la cuenta del negocio: no pasa por Banxico. Revísala a mano en la app del banco." });
   if (!clave || !base.fecha || !monto || !emisor) {
     const falta = [!clave && "clave de rastreo", !base.fecha && "fecha", !monto && "monto", !emisor && "banco de origen"].filter(Boolean).join(", ");
     return guardar({ ...base, banco_emisor: emisor || null, estado: "manual", detalle: `No se leyó: ${falta}. Revísala a mano.` });
   }
 
-  // 2) Banxico
+  // 2) Banxico (en cada cuenta posible hasta encontrarla)
   try {
-    const b = await consultarBanxico({ fecha: base.fecha, clave, emisor, monto });
+    let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false };
+    let cuenta = porSpei[0];
+    for (const c of porSpei) { b = await consultarBanxico({ fecha: base.fecha, clave, emisor, monto, cuenta: c }); if (b.encontrada) { cuenta = c; break; } }
     if (b.encontrada) {
-      return guardar({ ...base, banco_emisor: emisor, estado: "liquidada", revisado_at: new Date().toISOString(),
+      return guardar({ ...base, banco_emisor: emisor, cuenta_destino: cuenta, estado: "liquidada", revisado_at: new Date().toISOString(),
         ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
         detalle: "Banxico confirma que sí llegó." });
     }
-    return guardar({ ...base, banco_emisor: emisor, estado: "no_encontrada", revisado_at: new Date().toISOString(),
+    return guardar({ ...base, banco_emisor: emisor, cuenta_destino: porSpei.length === 1 ? porSpei[0] : null, estado: "no_encontrada", revisado_at: new Date().toISOString(),
       detalle: "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." });
   } catch (e) {
     return guardar({ ...base, banco_emisor: emisor, estado: "no_encontrada", detalle: "No se pudo consultar a Banxico en este momento (" + String((e as Error).message || e) + "). Se volverá a revisar." });
@@ -414,9 +429,12 @@ Deno.serve(async (req) => {
     for (const t of filas || []) {
       if (!t.clave_rastreo || !t.banco_emisor || !t.monto) continue;
       try {
-        const b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto) });
+        const cuentas = t.cuenta_destino ? [t.cuenta_destino] : t.estado === "liquidada" ? [CLABE] : CUENTAS.filter((c) => receptorDe(c) !== t.banco_emisor);
+        let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false };
+        for (const c of cuentas) { b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto), cuenta: c }); if (b.encontrada) { if (!t.cuenta_destino) t.cuenta_destino_nueva = c; break; } }
         const nuevo = b.encontrada ? "liquidada" : "no_encontrada";
         const upd: Record<string, unknown> = { revisado_at: new Date().toISOString() };
+        if (t.cuenta_destino_nueva) upd.cuenta_destino = t.cuenta_destino_nueva;
         if (nuevo !== t.estado) {
           upd.estado = nuevo;
           upd.detalle = nuevo === "liquidada" ? "Banxico ya la confirma: sí llegó." : "Antes aparecía y ahora Banxico ya no la encuentra. Revísala en el banco.";

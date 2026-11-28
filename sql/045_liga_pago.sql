@@ -32,6 +32,8 @@ create policy "pago ligas equipo" on pago_ligas for all to authenticated
   with check (exists (select 1 from perfiles where user_id = auth.uid() and rol in ('director','colaborador')));
 
 alter table transferencias add column if not exists liga_id bigint references pago_ligas(id) on delete set null;
+-- A cuál de las cuentas del negocio llegó (la principal o una de CLABES_EXTRA)
+alter table transferencias add column if not exists cuenta_destino text;
 do $$ begin
   alter table pago_ligas add constraint pago_ligas_transferencia_fk foreign key (transferencia_id) references transferencias(id) on delete set null;
 exception when duplicate_object then null; end $$;

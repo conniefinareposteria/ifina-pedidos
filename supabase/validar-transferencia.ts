@@ -393,7 +393,10 @@ async function cobroCaja(admin: any, d: any, r: Record<string, any>) {
   if (r.error) return mal("No pudimos revisar tu comprobante en este momento. Intenta de nuevo o pide ayuda en caja.");
   if (r.duplicada) return mal("Este comprobante ya se usó en otro pago.");
   if (r.estado === "otra_cuenta") return mal("Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba.");
-  if (r.fecha && String(r.fecha) !== hoy) return mal("La transferencia no es de hoy. Haz una transferencia nueva por el monto exacto.");
+  // En fin de semana o día festivo, la "fecha de operación" del SPEI es el siguiente día hábil (ej. sábado → lunes):
+  // se acepta de hoy hasta 4 días adelante, pero nunca de días anteriores.
+  const tope = new Date(Date.now() + 4 * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
+  if (r.fecha && (String(r.fecha) < hoy || String(r.fecha) > tope)) return mal("La transferencia no es de hoy. Haz una transferencia nueva por el monto exacto.");
   if (r.monto && Math.abs(n(r.monto) - monto) > 0.009) return mal(`Tu transferencia es por ${fmt(n(r.monto))} y el monto a pagar es ${fmt(monto)}. Tienen que ser iguales; pide ayuda en caja.`);
   if (r.estado === "liquidada") {
     await admin.from("pago_ligas").update({ estado: "pagada", transferencia_id: r.id, activa: false }).eq("id", d.liga.id);

@@ -64,14 +64,27 @@ async function leerComprobante(base64: string, tipo: string) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELO, max_tokens: 600, messages: [{ role: "user", content: [bloque, { type: "text", text: pide }] }] }),
+    body: JSON.stringify({ model: MODELO, max_tokens: 1200, messages: [{ role: "user", content: [bloque, { type: "text", text: pide }] }] }),
   });
   const d = await r.json();
   if (!r.ok) throw new Error("La IA no pudo leer el comprobante: " + (d?.error?.message || r.status));
   const texto = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
+  return jsonDeTexto(texto, "comprobante");
+}
+// Saca el JSON de la respuesta de la IA (tolera ```json, comas sobrantes y texto alrededor)
+function jsonDeTexto(texto: string, que: string) {
   const m = texto.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("La IA no regresó datos del comprobante");
-  return JSON.parse(m[0]);
+  if (!m) { console.error("IA sin JSON (" + que + "):", texto.slice(0, 500)); throw new Error("La IA no regresó datos del " + que); }
+  try { return JSON.parse(m[0]); }
+  catch {
+    try { return JSON.parse(m[0].replace(/,\s*([}\]])/g, "$1").replace(/\/\/[^\n]*/g, "")); }
+    catch (e) { console.error("IA JSON inválido (" + que + "):", m[0].slice(0, 500)); throw new Error("La IA regresó datos incompletos del " + que); }
+  }
+}
+// Lee el comprobante; si falla, lo intenta una vez más
+async function leerComprobanteConReintento(base64: string, tipo: string) {
+  try { return await leerComprobante(base64, tipo); }
+  catch (e) { console.error("Primer intento de lectura falló:", (e as Error).message); return await leerComprobante(base64, tipo); }
 }
 
 // ---------- Tickets de compra (Compras) ----------
@@ -105,9 +118,7 @@ ${lista}`;
   const d = await r.json();
   if (!r.ok) throw new Error("La IA no pudo leer el ticket: " + (d?.error?.message || r.status));
   const texto = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
-  const m = texto.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("La IA no regresó datos del ticket");
-  return JSON.parse(m[0]);
+  return jsonDeTexto(texto, "ticket");
 }
 
 // ---------- 2) Banxico ----------
@@ -184,7 +195,7 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
 
   // 1) Leer
   let L: Record<string, unknown>;
-  try { L = await leerComprobante(archivo, tipo); }
+  try { L = await leerComprobanteConReintento(archivo, tipo); }
   catch (e) { return { estado: "manual", detalle: "No se pudo leer el comprobante: " + String((e as Error).message || e) + ". Revísalo a mano." }; }
 
   const guardar = async (fila: Record<string, unknown>) => {
@@ -193,7 +204,7 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
     return data as Record<string, any>;
   };
 
-  if (L.es_comprobante === false) return { estado: "manual", detalle: "Eso no parece un comprobante de transferencia." };
+  if (L.es_comprobante === false) { console.error("La IA dice que no es comprobante:", JSON.stringify(L).slice(0, 400)); return { estado: "manual", detalle: "Eso no parece un comprobante de transferencia." }; }
   const clave = String(L.clave_rastreo || "").replace(/\s+/g, "");
   const fecha = String(L.fecha || "");
   const monto = Number(L.monto) || 0;
@@ -273,7 +284,7 @@ async function datosLiga(admin: any, token: string) {
     return { liga, peds: [], fechaPedido: "", nombreCompleto: "",
       resumen: { tipo: "venta", folio: "Compra en mostrador", cliente: "", productos: Array.isArray(liga.detalle) ? liga.detalle : [],
         total: n(liga.monto), pagado: pagada ? n(liga.monto) : 0, falta: pagada ? 0 : n(liga.monto), exacto: true,
-        estado: liga.estado, clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || null } };
+        estado: liga.estado, clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || "Jose Pablo Felix Grijalva" } };
   }
   const { data: peds } = await admin.from("pedidos")
     .select("id,folio,created_at,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos")
@@ -297,7 +308,7 @@ async function datosLiga(admin: any, token: string) {
       productos: peds.map((p: any) => ({ descripcion: descripcion(p), precio: n(p.precio) })),
       fecha_entrega: peds[0].fecha_entrega, entrega: peds[0].entrega,
       total, pagado, falta: Math.max(0, total - pagado),
-      clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || null,
+      clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || "Jose Pablo Felix Grijalva",
     },
   };
 }
@@ -365,7 +376,7 @@ async function accionLiga(admin: any, body: Record<string, unknown>) {
       await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
         texto: `Revisa en la app del banco que el dinero esté DISPONIBLE (no retenido): ${quien} subió un comprobante${r.monto ? " de " + fmt(n(r.monto)) : ""}${r.fecha ? " del " + r.fecha : ""}${r.ordenante ? ", pagó " + r.ordenante : ""}.${r.fecha && d.fechaPedido && String(r.fecha) < d.fechaPedido ? " Ojo: es de antes de que se capturara el pedido (" + d.fechaPedido + ")." : ""} ${r.detalle || ""}` });
       res = { estado: "revision", texto: "Recibimos tu comprobante. Lo confirmamos en un momento y te avisamos." };
-    } else res = { estado: "mal", texto: "No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco." };
+    } else res = { estado: "mal", texto: "No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco." + (r.detalle ? " (" + r.detalle + ")" : "") };
   } else res = { estado: "espera", texto: "Tu transferencia todavía no aparece en Banxico. Si la acabas de hacer, espera 2 o 3 minutos y vuelve a subir el comprobante." };
 
   const nuevo = await datosLiga(admin, String(body.token || ""));
@@ -391,7 +402,7 @@ async function cobroCaja(admin: any, d: any, r: Record<string, any>) {
     await admin.from("pago_ligas").update({ estado: "revisar", transferencia_id: r.id }).eq("id", d.liga.id);
     return { resultado: { estado: "revision", texto: "Recibimos tu comprobante. En caja lo confirman en un momento." } };
   }
-  if (r.estado === "manual") return mal("No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco.");
+  if (r.estado === "manual") return mal("No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco." + (r.detalle ? " (" + r.detalle + ")" : ""));
   return { resultado: { estado: "espera", texto: "Tu transferencia todavía no aparece en Banxico. Espera 1 o 2 minutos y vuelve a subir el comprobante." } };
 }
 

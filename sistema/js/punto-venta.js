@@ -11,7 +11,7 @@ function fechaMinimaPOS(){
   const f = peds.map(x=> x.creado ? fechaStrDesdeDate(new Date(x.creado)) : '2000-01-01').sort()[0];
   return f;
 }
-const compPOS = crearComprobante('pos-comprobante', ()=> montoTransferenciaPOS(), { estricto: true, fechaMinima: fechaMinimaPOS,
+const compPOS = crearComprobante('pos-comprobante', ()=> montoTransferenciaPOS(), { estricto: true, fechaMinima: fechaMinimaPOS, alCambiar: ()=> guardarBorradorPOS(),
   liga: ()=> posVenta.map(x=> x.tipo === 'pedido'
     ? { descripcion: 'Pedido de ' + (x.nombre || '') + (x.detalle ? ' (' + x.detalle + ')' : ''), precio: Number(x.abono != null ? x.abono : x.falta) || 0 }
     : { descripcion: (x.cantidad > 1 ? x.cantidad + ' × ' : '') + (x.nombre || ''), precio: (Number(x.precio) || 0) * (Number(x.cantidad) || 1) }) });
@@ -37,7 +37,9 @@ async function abrirPOS(){
   document.getElementById('view-pos').classList.add('active');
   window.scrollTo(0,0);
   document.getElementById('pos-fecha').textContent = new Date().toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'});
+  const ligaGuardada = restaurarBorradorPOS();
   pintarVenta();
+  if(ligaGuardada) compPOS.restaurarLiga(ligaGuardada);
   await cargarDatosPOS();
 }
 async function cargarDatosPOS(){
@@ -681,11 +683,41 @@ function actualizarBotonCobrar(){
   btn.disabled = posGuardando;
   btn.textContent = `Cobrar ${fmtDinero(total)}${entregar}`;
 }
+// Cada cambio en la venta deja guardado el borrador
+const _actualizarBotonCobrar = actualizarBotonCobrar;
+actualizarBotonCobrar = function(){ _actualizarBotonCobrar(); guardarBorradorPOS(); };
+// ---- Borrador de la venta: si la página se recarga (ej. al volver de WhatsApp después de mandar la liga),
+// la venta, el método de pago y la liga al cliente se recuperan. Solo del mismo día.
+const POS_BORRADOR = 'pos_borrador';
+function guardarBorradorPOS(){
+  try {
+    if(posEditando || !posVenta.length){ localStorage.removeItem(POS_BORRADOR); return; }
+    localStorage.setItem(POS_BORRADOR, JSON.stringify({ dia: fechaHoyStr(), venta: posVenta, metodo: posMetodo, totalManual: posTotalManual,
+      total: document.getElementById('pos-total').value, descuento: document.getElementById('pos-descuento').value,
+      div: Object.fromEntries(DIV_METODOS.map(m=> [m, document.getElementById('pos-div-' + m).value])), liga: compPOS.estadoLiga() }));
+  } catch(e){ /* sin almacenamiento: no pasa nada */ }
+}
+function restaurarBorradorPOS(){
+  let b = null;
+  try { b = JSON.parse(localStorage.getItem(POS_BORRADOR) || 'null'); } catch(e){ b = null; }
+  if(!b || b.dia !== fechaHoyStr() || posVenta.length || posEditando || !Array.isArray(b.venta) || !b.venta.length) return null;
+  posVenta = b.venta;
+  if(b.metodo === 'mixto'){
+    alternarPagoDiferido(true);
+    DIV_METODOS.forEach(m=> document.getElementById('pos-div-' + m).value = (b.div || {})[m] || '');
+  } else if(b.metodo){
+    posMetodo = b.metodo;
+    document.querySelectorAll('#pos-metodos .pos-chip').forEach(c=> c.classList.toggle('sel', c.dataset.m === b.metodo));
+  }
+  if(b.totalManual){ posTotalManual = true; document.getElementById('pos-total').value = b.total || ''; document.getElementById('pos-descuento').value = b.descuento || ''; }
+  return b.liga || null;
+}
 function vaciarVenta(recargar){
   const estabaEditando = !!posEditando;
   posEditando = null;
   posVenta = []; posMetodo = null; posTotalManual = false;
   compPOS.reset();
+  try { localStorage.removeItem(POS_BORRADOR); } catch(e){}
   alternarPagoDiferido(false);
   limpiarPct();
   if(posModoCortesia) alternarModoCortesia();

@@ -85,7 +85,7 @@ function pintar(){
   html += `<div class="caja"><h2>Datos para tu transferencia</h2>
       <div class="dato"><div><small>Banco</small><span>${esc(d.banco)}</span></div></div>
       <div class="dato"><div><small>CLABE</small><span id="clabe">${esc(d.clabe)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.clabe)}', this)">Copiar</button></div>
-      ${d.titular ? `<div class="dato"><div><small>A nombre de</small><span>${esc(d.titular)}</span></div></div>` : ''}
+      ${d.titular ? `<div class="dato"><div><small>A nombre de</small><span>${esc(d.titular)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.titular)}', this)">Copiar</button></div>` : ''}
       ${venta ? `<div class="dato"><div><small>Monto exacto</small><span>${dinero(d.falta)}</span></div><button type="button" class="copiar" onclick="copiar('${Number(d.falta).toFixed(2)}', this)">Copiar</button></div>`
         : `<div class="dato"><div><small>Concepto</small><span>${esc(d.folio)}</span></div><button type="button" class="copiar" onclick="copiar('${esc(d.folio)}', this)">Copiar</button></div>
       <div class="nota" style="margin-top:10px;">Puedes pagar todo o una parte (anticipo).</div>`}

@@ -119,6 +119,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
 ${URL_PAGO}${data.token}` });
     pintarLiga();
     clearInterval(c.timer); c.timer = setInterval(revisarLiga, 4000);
+    if(opc.alCambiar) opc.alCambiar();
   }
   async function revisarLiga(){
     const L = c.liga; if(!L || !L.id) return;
@@ -130,14 +131,23 @@ ${URL_PAGO}${data.token}` });
     c.registro = t;
     if(data.estado === 'pagada') clearInterval(c.timer);
     pintar(); pintarLiga();
+    if(opc.alCambiar) opc.alCambiar();
   }
   async function cancelarLiga(){
     const L = c.liga; clearInterval(c.timer); c.liga = null;
     if(L && L.id && !c.registro) await sb.from('pago_ligas').update({ activa: false }).eq('id', L.id);
     pintarLiga();
+    if(opc.alCambiar) opc.alCambiar();
   }
   if(cajaLiga) cont.querySelector('.tr-liga-btn').onclick = ()=>{ if(c.liga) return; c.liga = { paso: 'tel', tel: '' }; pintarLiga(); };
 
+  // Para no perder la liga si la página se recarga (ej. al volver de WhatsApp)
+  c.estadoLiga = ()=> c.liga && c.liga.id ? { ...c.liga } : null;
+  c.restaurarLiga = L=>{
+    if(!cajaLiga || !L || !L.id) return;
+    c.liga = { ...L }; pintarLiga();
+    clearInterval(c.timer); c.timer = setInterval(revisarLiga, 4000); revisarLiga();
+  };
   c.mostrar = on => { cont.style.display = on ? 'block' : 'none'; };
   c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.leyendo = false; pintar(); };
   // Antes de guardar el pago: true si se puede seguir

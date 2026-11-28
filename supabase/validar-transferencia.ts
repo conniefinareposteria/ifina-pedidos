@@ -7,7 +7,8 @@
 //           { accion:'ticket', archivos:[{archivo,tipo}], insumos:[{id,nombre,unidad}], tiendas:[nombre] }  (solo directora: lee un ticket de compra;
 //             varias fotos = partes del MISMO ticket)
 // Secrets necesarios en Supabase: ANTHROPIC_API_KEY, CLABE_DEPOSITOS (la CLABE principal donde se reciben las transferencias).
-// Opcional: CLABES_EXTRA (otras CLABEs o números de TARJETA de débito del negocio que también reciben transferencias, separadas por coma).
+// Opcional: CLABES_EXTRA (otras CLABEs o números de TARJETA de débito del negocio que también reciben transferencias, separadas por coma;
+// los espacios o guiones dentro de cada número no importan).
 // Opcional: NOMBRE_CUENTA (a nombre de quién está la cuenta; se muestra en la liga de pago).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -24,7 +25,7 @@ const CLABE = (Deno.env.get("CLABE_DEPOSITOS") || "").replace(/\D/g, "");
 // Pueden ser CLABE (18 dígitos) o tarjeta de débito (16 dígitos). De la CLABE sale el banco (072 → 40072 Banorte,
 // 012 → 40012 BBVA, 002 → 40002 Banamex); de una tarjeta no, así que se usa el banco destino del comprobante
 // o se prueban los bancos de las CLABEs. Internamente una tarjeta con su banco se guarda como "tarjeta@40002".
-const CUENTAS = [CLABE, ...(Deno.env.get("CLABES_EXTRA") || "").split(/[,;\s]+/).map((c) => c.replace(/\D/g, ""))]
+const CUENTAS = [CLABE, ...(Deno.env.get("CLABES_EXTRA") || "").split(/[,;\n]+/).map((c) => c.replace(/\D/g, ""))]
   .filter((c, i, a) => (c.length === 18 || c.length === 16) && a.indexOf(c) === i);
 const BANCOS_CLABE = [...new Set(CUENTAS.filter((c) => c.length === 18).map((c) => "40" + c.slice(0, 3)))];
 const cuentaDe = (c: string) => c.split("@")[0];

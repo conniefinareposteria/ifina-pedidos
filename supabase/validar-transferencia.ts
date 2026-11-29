@@ -229,7 +229,7 @@ async function procesarComprobante(admin: any, archivos: Archivo[], subidoPor: s
 
   const guardar = async (fila: Record<string, unknown>) => {
     const { data, error } = await admin.from("transferencias").insert([{ subido_por: subidoPor, liga_id: ligaId, lectura: L, ...fila }]).select().single();
-    if (error) return { error: "No se pudo guardar: " + error.message };
+    if (error) { console.error("No se pudo guardar la transferencia:", error.message, JSON.stringify(fila).slice(0, 300)); return { error: "No se pudo guardar: " + error.message }; }
     return data as Record<string, any>;
   };
 
@@ -397,7 +397,7 @@ async function accionLiga(admin: any, body: Record<string, unknown>) {
   if (d.liga.tipo === "venta") return { ...d.resumen, ...(await cobroCaja(admin, d, r)) };
   const quien = `${d.resumen.cliente || "Cliente"} · ${d.resumen.folio}`;
   let res: { estado: string; texto: string };
-  if (r.error) res = { estado: "mal", texto: "No pudimos revisar tu comprobante en este momento. Intenta de nuevo en unos minutos." };
+  if (r.error) res = { estado: "mal", texto: "No pudimos revisar tu comprobante en este momento. Intenta de nuevo en unos minutos. (" + r.error + ")" };
   else if (r.duplicada) res = { estado: "mal", texto: "Este comprobante ya se usó en otro pago. Si crees que es un error, escríbenos por WhatsApp." };
   else if (r.estado === "otra_cuenta") res = { estado: "mal", texto: "Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba." };
   else if (r.faltan?.length) res = { estado: "mal", texto: textoCliente(r.faltan) };
@@ -438,7 +438,7 @@ async function cobroCaja(admin: any, d: any, r: Record<string, any>) {
   const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
   const monto = n(d.liga.monto);
   const mal = (texto: string) => ({ resultado: { estado: "mal", texto } });
-  if (r.error) return mal("No pudimos revisar tu comprobante en este momento. Intenta de nuevo o pide ayuda en caja.");
+  if (r.error) return mal("No pudimos revisar tu comprobante en este momento. Intenta de nuevo o pide ayuda en caja. (" + r.error + ")");
   if (r.duplicada) return mal("Este comprobante ya se usó en otro pago.");
   if (r.estado === "otra_cuenta") return mal("Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba.");
   if (r.faltan?.length) return mal(textoCliente(r.faltan));

@@ -3,7 +3,7 @@
 // 2) Se consulta a Banxico (CEP) si esa transferencia de verdad llegó a la cuenta del negocio.
 // 3) Se guarda en la tabla "transferencias" (sql/041) y se regresa el resultado al sistema.
 // Acciones: { accion:'validar', archivo:<base64>, tipo:<mime>, monto_esperado? }  |  { accion:'revisar' }
-//           { accion:'liga_ver', token } | { accion:'liga_pagar', token, archivo, tipo }  (públicas: liga de pago del cliente)
+//           { accion:'liga_ver', token } | { accion:'liga_pagar', token, archivos:[{archivo,tipo}] (máx. 2) }  (públicas: liga de pago del cliente)
 //           { accion:'ticket', archivos:[{archivo,tipo}], insumos:[{id,nombre,unidad}], tiendas:[nombre] }  (solo directora: lee un ticket de compra;
 //             varias fotos = partes del MISMO ticket)
 // Secrets necesarios en Supabase: ANTHROPIC_API_KEY, CLABE_DEPOSITOS (la CLABE principal donde se reciben las transferencias).
@@ -52,12 +52,18 @@ function emisorPorClave(clave: string) {
 const norm = (s: string) => (s || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 // ---------- 1) Leer el comprobante con la IA ----------
-async function leerComprobante(base64: string, tipo: string) {
-  const esPdf = /pdf/i.test(tipo);
-  const bloque = esPdf
-    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: base64 } }
-    : { type: "image", source: { type: "base64", media_type: tipo || "image/jpeg", data: base64 } };
-  const pide = `Es el comprobante de una transferencia bancaria en México. Responde SOLO un JSON (sin texto extra) con:
+type Archivo = { archivo: string; tipo: string };
+// Saca la lista de archivos del body: { archivos:[{archivo,tipo}] } o { archivo, tipo } (máx. 2 fotos del mismo comprobante)
+function archivosDe(body: Record<string, unknown>): Archivo[] {
+  const lista = Array.isArray(body.archivos) ? body.archivos as Archivo[] : [{ archivo: String(body.archivo || ""), tipo: String(body.tipo || "image/jpeg") }];
+  return lista.filter((a) => a && a.archivo).slice(0, 2).map((a) => ({ archivo: String(a.archivo), tipo: String(a.tipo || "image/jpeg") }));
+}
+async function leerComprobante(archivos: Archivo[]) {
+  const bloques = archivos.map(({ archivo, tipo }) => /pdf/i.test(tipo)
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: archivo } }
+    : { type: "image", source: { type: "base64", media_type: tipo || "image/jpeg", data: archivo } });
+  const varias = archivos.length > 1 ? `Son ${archivos.length} fotos del MISMO comprobante (partes distintas). Junta los datos de todas.\n` : "";
+  const pide = varias + `Es el comprobante de una transferencia bancaria en México. Responde SOLO un JSON (sin texto extra) con:
 {"es_comprobante": true/false,
  "clave_rastreo": "clave de rastreo completa tal cual, sin espacios (puede venir partida en dos renglones: júntala); si no hay, la referencia numérica; si no hay ninguna, null",
  "es_clave_rastreo": true si el dato anterior es la clave de rastreo, false si es referencia,
@@ -72,7 +78,7 @@ async function leerComprobante(base64: string, tipo: string) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELO, max_tokens: 1200, messages: [{ role: "user", content: [bloque, { type: "text", text: pide }] }] }),
+    body: JSON.stringify({ model: MODELO, max_tokens: 1200, messages: [{ role: "user", content: [...bloques, { type: "text", text: pide }] }] }),
   });
   const d = await r.json();
   if (!r.ok) throw new Error("La IA no pudo leer el comprobante: " + (d?.error?.message || r.status));
@@ -99,9 +105,9 @@ function jsonDeTexto(texto: string, que: string) {
   }
 }
 // Lee el comprobante; si falla, lo intenta una vez más
-async function leerComprobanteConReintento(base64: string, tipo: string) {
-  try { return await leerComprobante(base64, tipo); }
-  catch (e) { console.error("Primer intento de lectura falló:", (e as Error).message); return await leerComprobante(base64, tipo); }
+async function leerComprobanteConReintento(archivos: Archivo[]) {
+  try { return await leerComprobante(archivos); }
+  catch (e) { console.error("Primer intento de lectura falló:", (e as Error).message); return await leerComprobante(archivos); }
 }
 
 // ---------- Tickets de compra (Compras) ----------
@@ -206,13 +212,19 @@ async function revisarUna(admin: any, t: Record<string, any>) {
   } catch { return t; }
 }
 
+// Datos que no se alcanzaron a leer del comprobante
+const unir = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : (l[0] || "");
+const textoFaltan = (faltan: string[]) => `En el comprobante no se ve ${unir(faltan)}. Pide otra foto donde se vea (se pueden subir 2 fotos).`;
+const conFaltan = (r: Record<string, any>, faltan: string[]) => (r && !r.error ? { ...r, faltan } : r);
+const textoCliente = (faltan: string[]) => `En tu comprobante no alcanzamos a ver ${unir(faltan)}. Sube otra foto donde se vea completo; si no cabe en una, puedes subir 2 fotos.`;
+
 // ---------- Validar un comprobante (lo usa el sistema y la liga de pago) ----------
 // deno-lint-ignore no-explicit-any
-async function procesarComprobante(admin: any, archivo: string, tipo: string, subidoPor: string | null, ligaId: number | null, montoEsperado = 0): Promise<Record<string, any>> {
+async function procesarComprobante(admin: any, archivos: Archivo[], subidoPor: string | null, ligaId: number | null, montoEsperado = 0): Promise<Record<string, any>> {
 
   // 1) Leer
   let L: Record<string, unknown>;
-  try { L = await leerComprobanteConReintento(archivo, tipo); }
+  try { L = await leerComprobanteConReintento(archivos); }
   catch (e) { return { estado: "manual", detalle: "No se pudo leer el comprobante: " + String((e as Error).message || e) + ". Revísalo a mano." }; }
 
   const guardar = async (fila: Record<string, unknown>) => {
@@ -276,8 +288,8 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
     }
   }
   if (!clave || !base.fecha || !monto || !emisor) {
-    const falta = [!clave && "clave de rastreo", !base.fecha && "fecha", !monto && "monto", !emisor && "banco de origen"].filter(Boolean).join(", ");
-    return guardar({ ...base, banco_emisor: emisor || null, estado: "manual", detalle: `No se leyó: ${falta}. Revísala a mano.` });
+    const faltan = [!clave && "la clave de rastreo", !base.fecha && "la fecha", !monto && "el monto", !emisor && "el banco desde donde se envió"].filter(Boolean) as string[];
+    return conFaltan(await guardar({ ...base, banco_emisor: emisor || null, estado: "manual", detalle: textoFaltan(faltan) }), faltan);
   }
 
   // 2) Banxico (en cada cuenta posible hasta encontrarla)
@@ -290,7 +302,8 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
         ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
         detalle: "Banxico confirma que sí llegó." });
     }
-    if (montoSupuesto) return guardar({ ...base, monto: null, banco_emisor: emisor, estado: "manual", detalle: "No se leyó el monto y Banxico no la encontró por " + montoEsperado + ". Revísala a mano." });
+    if (montoSupuesto) return conFaltan(await guardar({ ...base, monto: null, banco_emisor: emisor, estado: "manual",
+      detalle: textoFaltan(["el monto"]) + " (Con el monto esperado, " + fmt(montoEsperado) + ", Banxico no la encontró.)" }), ["el monto"]);
     return guardar({ ...base, banco_emisor: emisor, cuenta_destino: porSpei.length === 1 ? porSpei[0] : null, estado: "no_encontrada", revisado_at: new Date().toISOString(),
       detalle: "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." });
   } catch (e) {
@@ -376,17 +389,18 @@ async function accionLiga(admin: any, body: Record<string, unknown>) {
   if (body.accion === "liga_ver") return d.resumen;
   if (d.resumen.falta <= 0) return { ...d.resumen, resultado: { estado: "ok", texto: "Este pedido ya está pagado. ¡Gracias!" } };
   if (d.liga.intentos >= 15) return { ...d.resumen, resultado: { estado: "mal", texto: "Se alcanzó el límite de intentos con esta liga. Escríbenos por WhatsApp." } };
-  const archivo = String(body.archivo || ""), tipo = String(body.tipo || "image/jpeg");
-  if (!archivo || archivo.length > 21_000_000) return { ...d.resumen, resultado: { estado: "mal", texto: "Sube la foto o el PDF de tu comprobante (máximo 15 MB)." } };
+  const archivos = archivosDe(body);
+  if (!archivos.length || archivos.reduce((a, x) => a + x.archivo.length, 0) > 28_000_000) return { ...d.resumen, resultado: { estado: "mal", texto: "Sube la foto o el PDF de tu comprobante (máximo 15 MB)." } };
   await admin.from("pago_ligas").update({ intentos: d.liga.intentos + 1 }).eq("id", d.liga.id);
 
-  const r = await procesarComprobante(admin, archivo, tipo, null, d.liga.id, d.liga.tipo === "venta" ? n(d.liga.monto) : 0);
+  const r = await procesarComprobante(admin, archivos, null, d.liga.id, d.liga.tipo === "venta" ? n(d.liga.monto) : 0);
   if (d.liga.tipo === "venta") return { ...d.resumen, ...(await cobroCaja(admin, d, r)) };
   const quien = `${d.resumen.cliente || "Cliente"} · ${d.resumen.folio}`;
   let res: { estado: string; texto: string };
   if (r.error) res = { estado: "mal", texto: "No pudimos revisar tu comprobante en este momento. Intenta de nuevo en unos minutos." };
   else if (r.duplicada) res = { estado: "mal", texto: "Este comprobante ya se usó en otro pago. Si crees que es un error, escríbenos por WhatsApp." };
   else if (r.estado === "otra_cuenta") res = { estado: "mal", texto: "Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba." };
+  else if (r.faltan?.length) res = { estado: "mal", texto: textoCliente(r.faltan) };
   else if (r.estado === "liquidada" && n(r.monto) > 0 && r.fecha && d.fechaPedido && String(r.fecha) < d.fechaPedido) {
     // Transferencia de antes de que se capturara el pedido: puede ser un comprobante viejo → la revisa una persona
     await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
@@ -427,6 +441,7 @@ async function cobroCaja(admin: any, d: any, r: Record<string, any>) {
   if (r.error) return mal("No pudimos revisar tu comprobante en este momento. Intenta de nuevo o pide ayuda en caja.");
   if (r.duplicada) return mal("Este comprobante ya se usó en otro pago.");
   if (r.estado === "otra_cuenta") return mal("Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba.");
+  if (r.faltan?.length) return mal(textoCliente(r.faltan));
   // En fin de semana o día festivo, la "fecha de operación" del SPEI es el siguiente día hábil (ej. sábado → lunes):
   // se acepta de hoy hasta 4 días adelante, pero nunca de días anteriores.
   const tope = new Date(Date.now() + 4 * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
@@ -514,8 +529,8 @@ Deno.serve(async (req) => {
   }
 
   if (body.accion !== "validar") return json({ error: "Acción no válida." }, 400);
-  const archivo = String(body.archivo || ""), tipo = String(body.tipo || "image/jpeg");
-  if (!archivo) return json({ error: "Falta el comprobante." }, 400);
-  const r = await procesarComprobante(admin, archivo, tipo, u.user.id, null, aNumero(body.monto_esperado));
+  const archivos = archivosDe(body);
+  if (!archivos.length) return json({ error: "Falta el comprobante." }, 400);
+  const r = await procesarComprobante(admin, archivos, u.user.id, null, aNumero(body.monto_esperado));
   return json(r, r.error ? 500 : 200);
 });

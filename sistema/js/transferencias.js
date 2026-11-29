@@ -16,11 +16,11 @@ const TR_TEXTO = {
 
 function crearComprobante(contId, montoEsperado, opc = {}){
   const cont = document.getElementById(contId);
-  const c = { registro:null, leyendo:false };
+  const c = { registro:null, leyendo:false, archivos:[] };
   cont.className = 'tr-box';
   cont.innerHTML = `<div class="tr-tit">Comprobante de la transferencia <span>(obligatorio)</span></div>
     ${opc.liga ? '<button type="button" class="tr-liga-btn">Mandar liga al cliente (WhatsApp)</button><div class="tr-liga"></div><div class="tr-o">o sube tú el comprobante:</div>' : ''}
-    <label class="tr-subir"><input type="file" accept="image/*,application/pdf"><span>Subir foto o PDF del comprobante</span></label>
+    <label class="tr-subir"><input type="file" accept="image/*,application/pdf" multiple><span>Subir foto o PDF del comprobante</span></label>
     <div class="tr-res"></div>`;
   const input = cont.querySelector('input'), res = cont.querySelector('.tr-res'), etiqueta = cont.querySelector('.tr-subir span');
 
@@ -31,7 +31,9 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     if(c.leyendo){ res.innerHTML = '<div class="tr-card">Leyendo el comprobante y consultando a Banxico…</div>'; return; }
     if(!r){ res.innerHTML = ''; return; }
     if(r.error){ res.innerHTML = `<div class="tr-card mal"><b>✕ No se pudo revisar</b><div>${escHtml(r.error)}</div></div>`; return; }
-    const t = r.duplicada ? { icono:'✕', titulo:'Comprobante repetido', clase:'mal' } : (TR_TEXTO[r.estado] || TR_TEXTO.manual);
+    const faltan = Array.isArray(r.faltan) && r.faltan.length ? r.faltan : null;
+    const t = r.duplicada ? { icono:'✕', titulo:'Comprobante repetido', clase:'mal' }
+      : faltan ? { icono:'!', titulo:'Falta información en el comprobante', clase:'aviso' } : (TR_TEXTO[r.estado] || TR_TEXTO.manual);
     const esperado = Number(montoEsperado ? montoEsperado() : 0) || 0;
     const difMonto = r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009;
     const datos = [r.monto ? fmtDinero(r.monto) : '', r.ordenante ? 'de ' + r.ordenante : '', r.banco_emisor_nombre ? '(' + r.banco_emisor_nombre + ')' : ''].filter(Boolean).join(' ');
@@ -41,9 +43,15 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       ${difMonto ? `<div class="tr-dif">Ojo: el comprobante es por ${fmtDinero(r.monto)} y aquí se está registrando ${fmtDinero(esperado)}.${opc.estricto ? ' Tienen que ser iguales.' : ''}</div>` : ''}
       ${avisoFecha(r) ? `<div class="tr-dif">${escHtml(avisoFecha(r))}</div>` : ''}
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
+      ${faltan && c.archivos.length === 1 ? '<label class="tr-subir tr-otra" style="margin-top:8px;"><input type="file" accept="image/*,application/pdf"><span>Agregar segunda foto</span></label>' : ''}
     </div>`;
     const re = res.querySelector('.tr-re');
     if(re) re.onclick = ()=> llamar({ accion:'reintentar', id: r.id });
+    const otra = res.querySelector('.tr-otra input');
+    if(otra) otra.addEventListener('change', async ()=>{
+      const f = otra.files && otra.files[0]; if(!f) return;
+      try{ enviar([c.archivos[0], await archivoABase64(f)]); }catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
+    });
   }
 
   // La fecha de la transferencia: en caja tiene que ser de hoy; en pedidos, no de antes de capturarlo
@@ -71,13 +79,16 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     c.leyendo = false; pintar();
   }
 
+  // Manda 1 o 2 fotos del mismo comprobante
+  function enviar(lista){
+    c.archivos = lista.slice(0, 2);
+    return llamar({ accion:'validar', archivos: c.archivos.map(a=>({ archivo: a.base64, tipo: a.tipo })), monto_esperado: Number(montoEsperado ? montoEsperado() : 0) || 0 });
+  }
   input.addEventListener('change', async ()=>{
-    const f = input.files && input.files[0]; input.value = '';
-    if(!f) return;
-    try{
-      const { base64, tipo } = await archivoABase64(f);
-      await llamar({ accion:'validar', archivo: base64, tipo, monto_esperado: Number(montoEsperado ? montoEsperado() : 0) || 0 });
-    }catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
+    const fs = Array.from(input.files || []).slice(0, 2); input.value = '';
+    if(!fs.length) return;
+    try{ await enviar(await Promise.all(fs.map(archivoABase64))); }
+    catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
   });
 
   // ---------- Liga al cliente (caja) ----------
@@ -149,7 +160,7 @@ ${URL_PAGO}${data.token}` });
     clearInterval(c.timer); c.timer = setInterval(revisarLiga, 4000); revisarLiga();
   };
   c.mostrar = on => { cont.style.display = on ? 'block' : 'none'; };
-  c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.leyendo = false; pintar(); };
+  c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.leyendo = false; c.archivos = []; pintar(); };
   // Antes de guardar el pago: true si se puede seguir
   c.revisarAntesDeGuardar = async ()=>{
     const r = c.registro;
@@ -158,6 +169,9 @@ ${URL_PAGO}${data.token}` });
     if(r.duplicada){ alert('Ese comprobante ya se usó en otro pago. No se puede usar dos veces.'); return false; }
     if(r.estado === 'otra_cuenta'){ alert('El comprobante es a otra cuenta, no a la del negocio.'); return false; }
     const esperado = Number(montoEsperado ? montoEsperado() : 0) || 0;
+    const faltan = Array.isArray(r.faltan) && r.faltan.length ? r.faltan.join(', ') : '';
+    if(faltan && opc.estricto){ alert('En el comprobante no se ve: ' + faltan + '.\nPide otra foto donde se vea (puedes agregar una segunda foto). No se puede cobrar hasta que Banxico la confirme.'); return false; }
+    if(faltan && !confirm('En el comprobante no se ve: ' + faltan + '. No se pudo confirmar con Banxico.\n¿Guardar el pago de todas formas? Revísalo en la app del banco.')) return false;
     // Caja: sin excepciones (la venta no se guarda hasta que la transferencia esté confirmada)
     if(opc.estricto){
       if(r.error){ alert('No se pudo revisar el comprobante (' + r.error + ').\nIntenta de nuevo o cobra con otro método.'); return false; }

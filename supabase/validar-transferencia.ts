@@ -34,6 +34,7 @@ const receptorDe = (c: string) => c.includes("@") ? c.split("@")[1] : "40" + c.s
 const conBanco = (cs: string[], bancoDestino = "") => cs.flatMap((c) => c.length === 16 && !c.includes("@")
   ? (bancoDestino ? [bancoDestino] : BANCOS_CLABE).map((r) => c + "@" + r) : [c]);
 const MODELO = "claude-haiku-5-5";
+const MODELO_RESPALDO = "claude-sonnet-5-5";   // si el rápido no regresa datos, se intenta con este
 
 // Claves Banxico de los bancos más comunes (por si no se puede bajar la lista de Banxico)
 const BANCOS: Record<string, string> = {
@@ -58,7 +59,7 @@ function archivosDe(body: Record<string, unknown>): Archivo[] {
   const lista = Array.isArray(body.archivos) ? body.archivos as Archivo[] : [{ archivo: String(body.archivo || ""), tipo: String(body.tipo || "image/jpeg") }];
   return lista.filter((a) => a && a.archivo).slice(0, 2).map((a) => ({ archivo: String(a.archivo), tipo: String(a.tipo || "image/jpeg") }));
 }
-async function leerComprobante(archivos: Archivo[]) {
+async function leerComprobante(archivos: Archivo[], modelo = MODELO) {
   const bloques = archivos.map(({ archivo, tipo }) => /pdf/i.test(tipo)
     ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: archivo } }
     : { type: "image", source: { type: "base64", media_type: tipo || "image/jpeg", data: archivo } });
@@ -78,11 +79,15 @@ async function leerComprobante(archivos: Archivo[]) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELO, max_tokens: 1200, messages: [{ role: "user", content: [...bloques, { type: "text", text: pide }] }] }),
+    body: JSON.stringify({ model: modelo, max_tokens: 1500, temperature: 0, messages: [{ role: "user", content: [...bloques, { type: "text", text: pide }] }] }),
   });
   const d = await r.json();
   if (!r.ok) throw new Error("La IA no pudo leer el comprobante: " + (d?.error?.message || r.status));
   const texto = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
+  if (!texto.includes("{")) {
+    console.error("IA sin JSON:", modelo, d.stop_reason, texto.slice(0, 300));
+    throw new Error(`La IA no regresó datos (${modelo}, ${d.stop_reason || "sin motivo"}${texto ? ": " + texto.slice(0, 80) : ", respuesta vacía"})`);
+  }
   return jsonDeTexto(texto, "comprobante");
 }
 // Saca el JSON de la respuesta de la IA (tolera ```json, comas sobrantes y texto alrededor)
@@ -107,7 +112,11 @@ function jsonDeTexto(texto: string, que: string) {
 // Lee el comprobante; si falla, lo intenta una vez más
 async function leerComprobanteConReintento(archivos: Archivo[]) {
   try { return await leerComprobante(archivos); }
-  catch (e) { console.error("Primer intento de lectura falló:", (e as Error).message); return await leerComprobante(archivos); }
+  catch (e) {
+    console.error("Primer intento de lectura falló:", (e as Error).message);
+    try { return await leerComprobante(archivos, MODELO_RESPALDO); }
+    catch (e2) { throw new Error((e as Error).message + " / " + (e2 as Error).message); }
+  }
 }
 
 // ---------- Tickets de compra (Compras) ----------

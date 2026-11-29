@@ -271,8 +271,9 @@ async function procesarComprobante(admin: any, archivos: Archivo[], subidoPor: s
         const { data: otra } = await admin.from("pago_ligas").select("transferencia_id").eq("id", t.liga_id).maybeSingle();
         if (otra && otra.transferencia_id === t.id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
       }
-      // Se subió pero no se guardó el pago (ej. se reintentó): se vuelve a revisar ese mismo
-      return await revisarUna(admin, t);
+      // Ya confirmado por Banxico pero sin pago guardado (ej. se reintentó): se usa ese mismo.
+      // Si antes falló (no se leyó bien, no apareció, etc.) se vuelve a leer desde cero.
+      if (t.estado === "liquidada") return t;
     }
   }
 

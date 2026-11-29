@@ -1,16 +1,45 @@
-// Edge Function "validar-transferencia" (Supabase)
-// 1) La IA (Claude) lee el comprobante (foto o PDF) que manda la clienta.
-// 2) Se consulta a Banxico (CEP) si esa transferencia de verdad llegó a la cuenta del negocio.
-// 3) Se guarda en la tabla "transferencias" (sql/041) y se regresa el resultado al sistema.
-// Acciones: { accion:'validar', archivo:<base64>, tipo:<mime>, monto_esperado? }  |  { accion:'revisar' }
-//           { accion:'liga_ver', token } | { accion:'liga_pagar', token, archivos:[{archivo,tipo}] (máx. 2) }  (públicas: liga de pago del cliente)
-//           { accion:'ticket', archivos:[{archivo,tipo}], insumos:[{id,nombre,unidad}], tiendas:[nombre] }  (solo directora: lee un ticket de compra;
-//             varias fotos = partes del MISMO ticket)
-// Secrets necesarios en Supabase: ANTHROPIC_API_KEY, CLABE_DEPOSITOS (la CLABE principal donde se reciben las transferencias).
-// Opcional: CLABES_EXTRA (otras CLABEs o números de TARJETA de débito del negocio que también reciben transferencias, separadas por coma;
-// los espacios o guiones dentro de cada número no importan).
-// Opcional: NOMBRE_CUENTA (a nombre de quién está la cuenta; se muestra en la liga de pago).
+// =====================================================================================
+// Edge Function "bright-task" (validar transferencias) — Connie Repostería Fina
+// -------------------------------------------------------------------------------------
+// Qué hace, en orden:
+//   1. LEER      La IA lee el comprobante (1 o 2 fotos, o PDF) y saca los datos.
+//   2. ORDENAR   Se limpian los datos (monto, fecha, clave) y se ve qué falta.
+//   3. CUENTA    Se revisa que sea a una cuenta del negocio (CLABE o tarjeta).
+//   4. REPETIDO  Un comprobante solo puede pagar una vez.
+//   5. BANXICO   Se pregunta a Banxico (CEP) si el dinero de verdad llegó.
+//   6. GUARDAR   Se guarda en la tabla "transferencias" y se regresa el resultado.
+//
+// Acciones (body.accion):
+//   validar     { archivos:[{archivo,tipo}] (máx. 2), monto_esperado? }   sistema (caja, pedidos)
+//   reintentar  { id }                                                     sistema: volver a preguntar a Banxico
+//   revisar     {}                                                         sistema: revisar las pendientes
+//   ticket      { archivos, insumos, tiendas }                             sistema (directora): leer ticket de compra
+//   liga_ver    { token }                                                  público: liga de pago del cliente
+//   liga_pagar  { token, archivos }                                        público: el cliente sube su comprobante
+//
+// Secrets en Supabase:
+//   ANTHROPIC_API_KEY   llave de la IA
+//   CLABE_DEPOSITOS     CLABE principal (la que se muestra en la liga de pago)
+//   CLABES_EXTRA        opcional: otras CLABEs y números de tarjeta de débito, separados por coma
+//   NOMBRE_CUENTA       opcional: a nombre de quién está la cuenta (se muestra en la liga)
+//
+// Cómo funciona Banxico (CEP), según la librería pública de referencia (cuenca-mx/cep-python):
+//   - POST https://www.banxico.org.mx/cep/valida.do con fecha (dd-mm-aaaa), clave de rastreo, banco que envía,
+//     banco que recibe, cuenta que recibe y monto. Los CINCO datos tienen que coincidir.
+//   - Si la encuentra, GET descarga.do?formato=XML (con las cookies de la sesión) regresa el comprobante oficial.
+//   - La "fecha" es la FECHA DE OPERACIÓN del SPEI: lo que se manda después del cierre (~6 pm) o en fin de semana
+//     queda con fecha del siguiente día hábil. Por eso se prueba la fecha del comprobante y el siguiente día hábil.
+//   - Banxico limita las consultas seguidas ("imagen de seguridad" / "máximo de consultas"): se hacen pocas, con pausa,
+//     y si avisa del límite se para y se dice "reintenta en un minuto" (nunca se confunde con "no llegó").
+// =====================================================================================
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+// ---------------------------------- Configuración ----------------------------------
+const MODELO = "claude-haiku-5-5";
+const MODELO_RESPALDO = "claude-sonnet-5-5";   // si el primero falla o no regresa datos
+const MAX_CONSULTAS_BANXICO = 10;              // por comprobante
+const PAUSA_BANXICO_MS = 700;                  // entre consultas, para no activar el límite de Banxico
+const TITULAR = () => Deno.env.get("NOMBRE_CUENTA") || "Jose Pablo Felix Grijalva";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -20,113 +49,530 @@ const CORS = {
 const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const CLABE = (Deno.env.get("CLABE_DEPOSITOS") || "").replace(/\D/g, "");
-// Todas las cuentas del negocio: la principal (la que se muestra en la liga de pago) y las extra.
-// Pueden ser CLABE (18 dígitos) o tarjeta de débito (16 dígitos). De la CLABE sale el banco (072 → 40072 Banorte,
-// 012 → 40012 BBVA, 002 → 40002 Banamex); de una tarjeta no, así que se usa el banco destino del comprobante
-// o se prueban los bancos de las CLABEs. Internamente una tarjeta con su banco se guarda como "tarjeta@40002".
-const CUENTAS = [CLABE, ...(Deno.env.get("CLABES_EXTRA") || "").split(/[,;\n]+/).map((c) => c.replace(/\D/g, ""))]
-  .filter((c, i, a) => (c.length === 18 || c.length === 16) && a.indexOf(c) === i);
-const BANCOS_CLABE = [...new Set(CUENTAS.filter((c) => c.length === 18).map((c) => "40" + c.slice(0, 3)))];
-const cuentaDe = (c: string) => c.split("@")[0];
-const receptorDe = (c: string) => c.includes("@") ? c.split("@")[1] : "40" + c.slice(0, 3);
-// Cada cuenta con su banco: una tarjeta se prueba con el banco destino (si se sabe) o con los de las CLABEs
-const conBanco = (cs: string[], bancoDestino = "") => cs.flatMap((c) => c.length === 16 && !c.includes("@")
-  ? (bancoDestino ? [bancoDestino] : BANCOS_CLABE).map((r) => c + "@" + r) : [c]);
-const MODELO = "claude-haiku-5-5";
-const MODELO_RESPALDO = "claude-sonnet-5-5";   // si el rápido no regresa datos, se intenta con este
-
-// Claves Banxico de los bancos más comunes (por si no se puede bajar la lista de Banxico)
-const BANCOS: Record<string, string> = {
-  "BANAMEX": "40002", "CITIBANAMEX": "40002", "BBVA": "40012", "BANCOMER": "40012", "SANTANDER": "40014",
-  "HSBC": "40021", "BAJIO": "40030", "INBURSA": "40036", "SCOTIABANK": "40044", "BANREGIO": "40058",
-  "AFIRME": "40062", "BANORTE": "40072", "AZTECA": "40127", "BANCOPPEL": "40137", "STP": "90646", "NU": "90638",
-  "MERCADO PAGO": "90722",
+// ---------------------------------- Bancos ----------------------------------
+// Claves SPEI (catálogo de Banxico, tomado de la librería pública clabe-python). Prefijo CLABE → clave.
+const BANCO_POR_PREFIJO: Record<string, string> = {
+  "002": "40002", "012": "40012", "014": "40014", "021": "40021", "030": "40030", "036": "40036", "042": "40042",
+  "044": "40044", "058": "40058", "059": "40059", "062": "40062", "072": "40072", "113": "40113", "124": "40124",
+  "127": "40127", "130": "40130", "132": "40132", "136": "40136", "137": "40137", "138": "40138", "140": "40140",
+  "143": "40143", "145": "40145", "147": "40147", "148": "40148", "152": "40152", "156": "40156", "166": "37166",
+  "167": "40167", "638": "40638", "646": "90646", "661": "90661", "699": "90699", "710": "90710", "721": "90721",
+  "722": "90722", "723": "90723", "728": "90728",
 };
-// Banco emisor por el formato de la clave de rastreo (cuando el comprobante no dice el banco)
-function emisorPorClave(clave: string) {
-  const c = clave.toUpperCase();
-  if (/^MBAN/.test(c)) return "40012";          // BBVA (app)
-  if (/TRANSBPI/.test(c)) return "40137";       // BanCoppel
+// Nombres como vienen en los comprobantes → clave SPEI (se comparan sin acentos y en mayúsculas)
+const BANCO_POR_NOMBRE: [string, string][] = [
+  ["CITIBANAMEX", "40002"], ["CITI BANAMEX", "40002"], ["BANAMEX", "40002"],
+  ["BBVA", "40012"], ["BANCOMER", "40012"], ["SANTANDER", "40014"], ["HSBC", "40021"], ["BANBAJIO", "40030"],
+  ["BAJIO", "40030"], ["INBURSA", "40036"], ["MIFEL", "40042"], ["SCOTIABANK", "40044"], ["SCOTIA", "40044"],
+  ["HEY BANCO", "40167"], ["BANREGIO", "40058"], ["INVEX", "40059"], ["AFIRME", "40062"], ["BANORTE", "40072"],
+  ["BANCO AZTECA", "40127"], ["AZTECA", "40127"], ["COMPARTAMOS", "40130"], ["MULTIVA", "40132"],
+  ["BANCOPPEL", "40137"], ["COPPEL", "40137"], ["UALA", "40138"], ["CONSUBANCO", "40140"], ["CIBANCO", "40143"],
+  ["BANCO BASE", "40145"], ["BANCREA", "40152"], ["SABADELL", "40156"], ["BIENESTAR", "37166"],
+  ["NUBANK", "40638"], ["NU MEXICO", "40638"], ["NU", "40638"], ["STP", "90646"], ["KLAR", "90661"],
+  ["FONDEADORA", "90699"], ["NVIO", "90710"], ["ALBO", "90721"], ["MERCADO PAGO", "90722"], ["MERCADOPAGO", "90722"],
+  ["CUENCA", "90723"], ["SPIN", "90728"],
+];
+// Si no se sabe de qué banco salió, se prueban estos (los más comunes en México), en este orden
+const BANCOS_COMUNES = ["40012", "40072", "40014", "40002", "40137", "40127", "40638", "90722", "40021", "40044", "40036", "40058", "90646"];
+
+const norm = (s: string) => (s || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+function bancoPorNombre(nombre: string): string {
+  const n = " " + norm(nombre) + " ";
+  if (!n.trim()) return "";
+  for (const [alias, clave] of BANCO_POR_NOMBRE) if (n.includes(" " + alias + " ")) return clave;
   return "";
 }
-const norm = (s: string) => (s || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+// Banco emisor por el formato de la clave de rastreo (cuando el comprobante no dice el banco)
+function bancoPorClave(clave: string): string {
+  const c = clave.toUpperCase();
+  if (/^MBAN/.test(c)) return "40012";     // BBVA (app)
+  if (/TRANSBPI/.test(c)) return "40137";  // BanCoppel
+  return "";
+}
 
-// ---------- 1) Leer el comprobante con la IA ----------
-type Archivo = { archivo: string; tipo: string };
-// Saca la lista de archivos del body: { archivos:[{archivo,tipo}] } o { archivo, tipo } (máx. 2 fotos del mismo comprobante)
-function archivosDe(body: Record<string, unknown>): Archivo[] {
-  const lista = Array.isArray(body.archivos) ? body.archivos as Archivo[] : [{ archivo: String(body.archivo || ""), tipo: String(body.tipo || "image/jpeg") }];
-  return lista.filter((a) => a && a.archivo).slice(0, 2).map((a) => ({ archivo: String(a.archivo), tipo: String(a.tipo || "image/jpeg") }));
+// ---------------------------------- Cuentas del negocio ----------------------------------
+// Pueden ser CLABE (18 dígitos: el banco sale del prefijo) o tarjeta de débito (16 dígitos: el banco no se sabe por el número,
+// se usa el banco destino que dice el comprobante o, si no, se prueban los bancos de las CLABEs).
+// En la base se guarda la CLABE tal cual, y la tarjeta como "tarjeta@claveBanco".
+const CLABE = (Deno.env.get("CLABE_DEPOSITOS") || "").replace(/\D/g, "");
+const CUENTAS = [CLABE, ...(Deno.env.get("CLABES_EXTRA") || "").split(/[,;\n]+/).map((c) => c.replace(/\D/g, ""))]
+  .filter((c, i, a) => (c.length === 18 || c.length === 16) && a.indexOf(c) === i);
+const BANCOS_DE_CLABES = [...new Set(CUENTAS.filter((c) => c.length === 18).map((c) => BANCO_POR_PREFIJO[c.slice(0, 3)]).filter(Boolean))];
+
+type Destino = { cuenta: string; receptor: string };
+const destinoATexto = (d: Destino) => d.cuenta.length === 16 ? `${d.cuenta}@${d.receptor}` : d.cuenta;
+function textoADestino(t: string): Destino | null {
+  if (!t) return null;
+  const [cuenta, receptor] = t.split("@");
+  if (receptor) return { cuenta, receptor };
+  const r = BANCO_POR_PREFIJO[cuenta.slice(0, 3)];
+  return r ? { cuenta, receptor: r } : null;
 }
-async function leerComprobante(archivos: Archivo[], modelo = MODELO) {
-  const bloques = archivos.map(({ archivo, tipo }) => /pdf/i.test(tipo)
-    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: archivo } }
-    : { type: "image", source: { type: "base64", media_type: tipo || "image/jpeg", data: archivo } });
-  const varias = archivos.length > 1 ? `Son ${archivos.length} fotos del MISMO comprobante (partes distintas). Junta los datos de todas.\n` : "";
-  const pide = varias + `Es el comprobante de una transferencia bancaria en México. Responde SOLO un JSON (sin texto extra) con:
-{"es_comprobante": true/false,
- "clave_rastreo": "clave de rastreo completa tal cual, sin espacios (puede venir partida en dos renglones: júntala); si no hay, la referencia numérica; si no hay ninguna, null",
- "es_clave_rastreo": true si el dato anterior es la clave de rastreo, false si es referencia,
- "fecha": "YYYY-MM-DD de la operación",
- "monto": número sin comas ni signo de pesos (ej. 650.00 → 650),
- "banco_origen": "banco o app desde donde se ENVIÓ (ej. BBVA, BanCoppel, Nu, Santander). Si no está escrito, dedúcelo del logo o diseño del comprobante (ej. azul marino con 'Transferir' y clave que empieza con MBAN = BBVA); si no se puede, null",
- "banco_destino": "banco que RECIBE",
- "cuenta_destino_ultimos": "últimos dígitos visibles de la cuenta, CLABE o tarjeta destino (ej. *7997 → 7997), solo números",
- "nombre_ordenante": "quien envía, si aparece",
- "nombre_beneficiario": "a quien se le envía, si aparece",
- "concepto": "concepto si aparece"}`;
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: modelo, max_tokens: 1500, messages: [{ role: "user", content: [...bloques, { type: "text", text: pide }] }] }),
+// Cuentas del negocio que pueden ser la del comprobante (por los últimos dígitos visibles)
+function destinosPosibles(ultimos: string, bancoDestino: string): Destino[] {
+  const cuentas = ultimos.length >= 3 ? CUENTAS.filter((c) => c.endsWith(ultimos.slice(-4))) : CUENTAS;
+  return cuentas.flatMap((c) => {
+    if (c.length === 18) { const r = BANCO_POR_PREFIJO[c.slice(0, 3)]; return r ? [{ cuenta: c, receptor: r }] : []; }
+    return (bancoDestino ? [bancoDestino] : BANCOS_DE_CLABES).map((r) => ({ cuenta: c, receptor: r }));
   });
-  const d = await r.json();
-  if (!r.ok) throw new Error("La IA no pudo leer el comprobante: " + (d?.error?.message || r.status));
-  const texto = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
-  if (!texto.includes("{")) {
-    console.error("IA sin JSON:", modelo, d.stop_reason, texto.slice(0, 300));
-    throw new Error(`La IA no regresó datos (${modelo}, ${d.stop_reason || "sin motivo"}${texto ? ": " + texto.slice(0, 80) : ", respuesta vacía"})`);
-  }
-  return jsonDeTexto(texto, "comprobante");
 }
-// Saca el JSON de la respuesta de la IA (tolera ```json, comas sobrantes y texto alrededor)
-// Convierte "$1,350.00", "650.00 MXN", "60,00" o 650 en número
+
+// ---------------------------------- Utilidades ----------------------------------
+const n = (v: unknown) => Number(v) || 0;
+const fmt = (v: number) => "$" + v.toLocaleString("es-MX", { maximumFractionDigits: 2 });
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const hoyMx = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
+const unir = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : (l[0] || "");
+
+// "$1,350.00", "$350⁰⁰", "650.00 MXN", "60,00", 650 → número
 function aNumero(v: unknown): number {
-  if (typeof v === "number") return isFinite(v) ? v : 0;
+  if (typeof v === "number") return isFinite(v) && v > 0 ? v : 0;
   let t = String(v ?? "").replace(/[^\d.,]/g, "");
   if (/,\d{2}$/.test(t) && !t.includes(".")) t = t.replace(",", ".");
   t = t.replace(/,/g, "");
   const x = parseFloat(t);
-  return isFinite(x) ? x : 0;
+  return isFinite(x) && x > 0 ? Math.round(x * 100) / 100 : 0;
 }
-function jsonDeTexto(texto: string, que: string) {
-  const m = texto.match(/\{[\s\S]*\}/);
-  if (!m) { console.error("IA sin JSON (" + que + "):", texto.slice(0, 500)); throw new Error("La IA no regresó datos del " + que); }
-  try { return JSON.parse(m[0]); }
-  catch {
-    try { return JSON.parse(m[0].replace(/,\s*([}\]])/g, "$1").replace(/\/\/[^\n]*/g, "")); }
-    catch (e) { console.error("IA JSON inválido (" + que + "):", m[0].slice(0, 500)); throw new Error("La IA regresó datos incompletos del " + que); }
+// "2026-11-27", "27/11/2026", "27-11-2026" → "2026-11-27"
+function aFecha(v: unknown): string {
+  const t = String(v ?? "").trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = t.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return "";
+}
+const sumarDias = (iso: string, d: number) => { const f = new Date(iso + "T12:00:00Z"); f.setUTCDate(f.getUTCDate() + d); return f.toISOString().slice(0, 10); };
+const esHabil = (iso: string) => { const w = new Date(iso + "T12:00:00Z").getUTCDay(); return w !== 0 && w !== 6; };
+const siguienteHabil = (iso: string) => { let f = sumarDias(iso, 1); while (!esHabil(f)) f = sumarDias(f, 1); return f; };
+// Fechas de operación posibles para Banxico: la del comprobante (si es día hábil) y el siguiente día hábil
+// (por transferencias después del cierre, en fin de semana o día festivo). Nunca más de 4 días adelante de hoy.
+function fechasPosibles(iso: string): string[] {
+  const tope = sumarDias(hoyMx(), 4);
+  const l = esHabil(iso) ? [iso, siguienteHabil(iso)] : [siguienteHabil(iso), iso];
+  l.push(siguienteHabil(l[0] === iso ? siguienteHabil(iso) : l[0]));   // por si hubo día festivo
+  return [...new Set(l)].filter((f) => f <= tope);
+}
+const fechaBanxico = (iso: string) => { const [a, m, d] = iso.split("-"); return `${d}-${m}-${a}`; };
+
+// ---------------------------------- 1. LEER (IA) ----------------------------------
+type Archivo = { archivo: string; tipo: string };
+function archivosDe(body: Record<string, unknown>, max = 2): Archivo[] {
+  const lista = Array.isArray(body.archivos) ? body.archivos as Archivo[] : [{ archivo: String(body.archivo || ""), tipo: String(body.tipo || "image/jpeg") }];
+  return lista.filter((a) => a && a.archivo).slice(0, max).map((a) => ({ archivo: String(a.archivo), tipo: String(a.tipo || "image/jpeg") }));
+}
+const bloquesDe = (archivos: Archivo[]) => archivos.map(({ archivo, tipo }) => /pdf/i.test(tipo)
+  ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: archivo } }
+  : { type: "image", source: { type: "base64", media_type: tipo || "image/jpeg", data: archivo } });
+
+// Pregunta a la IA; si el modelo principal falla o no regresa JSON, intenta con el de respaldo
+async function preguntarIA(archivos: Archivo[], pide: string, maxTokens: number): Promise<Record<string, unknown>> {
+  const errores: string[] = [];
+  for (const modelo of [MODELO, MODELO_RESPALDO]) {
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: modelo, max_tokens: maxTokens, messages: [{ role: "user", content: [...bloquesDe(archivos), { type: "text", text: pide }] }] }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d?.error?.message || "error " + r.status);
+      const texto = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
+      return jsonDeTexto(texto);
+    } catch (e) {
+      const m = String((e as Error).message || e);
+      console.error("IA", modelo, "falló:", m);
+      errores.push(m);
+    }
   }
+  throw new Error("La IA no pudo leer la imagen (" + errores.join(" / ") + ")");
 }
-// Lee el comprobante; si falla, lo intenta una vez más
-async function leerComprobanteConReintento(archivos: Archivo[]) {
-  try { return await leerComprobante(archivos); }
-  catch (e) {
-    console.error("Primer intento de lectura falló:", (e as Error).message);
-    try { return await leerComprobante(archivos, MODELO_RESPALDO); }
-    catch (e2) { throw new Error((e as Error).message + " / " + (e2 as Error).message); }
+// Saca el JSON de la respuesta (tolera ```json, comas sobrantes y texto alrededor)
+function jsonDeTexto(texto: string): Record<string, unknown> {
+  const m = texto.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("respuesta sin datos" + (texto ? ": " + texto.slice(0, 80) : " (vacía)"));
+  try { return JSON.parse(m[0]); }
+  catch { return JSON.parse(m[0].replace(/,\s*([}\]])/g, "$1").replace(/\/\/[^\n]*/g, "")); }
+}
+
+const PIDE_COMPROBANTE = `Es el comprobante de una transferencia bancaria en México. Responde SOLO un JSON (sin texto extra) con:
+{"es_comprobante": true/false,
+ "clave_rastreo": "clave de rastreo completa, sin espacios (si viene partida en dos renglones, júntala). Si no hay clave de rastreo, null",
+ "fecha_operacion": "AAAA-MM-DD: la 'fecha de operación' si el comprobante la trae; si no, la fecha de la transferencia",
+ "hora": "HH:MM en formato 24 h, si aparece",
+ "monto": "el monto transferido tal como aparece (ej. $350.00)",
+ "banco_origen": "banco o app desde donde se ENVIÓ (BBVA, BanCoppel, Nu, Santander...). Si no está escrito, dedúcelo del logo o diseño; si no se puede, null",
+ "banco_destino": "banco que RECIBE",
+ "cuenta_destino_ultimos": "últimos dígitos visibles de la cuenta, CLABE o tarjeta que RECIBE (ej. *7997 → 7997), solo números",
+ "nombre_ordenante": "quien envía, si aparece",
+ "nombre_beneficiario": "a quien se le envía, si aparece",
+ "concepto": "concepto, si aparece"}`;
+
+type Lectura = {
+  esComprobante: boolean; clave: string; fecha: string; monto: number; bancoOrigen: string; bancoDestino: string;
+  ultimos: string; ordenante: string; concepto: string; crudo: Record<string, unknown>;
+};
+async function leerComprobante(archivos: Archivo[]): Promise<Lectura> {
+  const varias = archivos.length > 1 ? `Son ${archivos.length} fotos del MISMO comprobante (partes distintas). Junta los datos de todas.\n` : "";
+  const L = await preguntarIA(archivos, varias + PIDE_COMPROBANTE, 1500);
+  return {
+    esComprobante: L.es_comprobante !== false,
+    clave: String(L.clave_rastreo || "").replace(/\s+/g, "").replace(/^null$/i, ""),
+    fecha: aFecha(L.fecha_operacion ?? L.fecha),
+    monto: aNumero(L.monto),
+    bancoOrigen: String(L.banco_origen || "").replace(/^null$/i, ""),
+    bancoDestino: String(L.banco_destino || "").replace(/^null$/i, ""),
+    ultimos: String(L.cuenta_destino_ultimos || "").replace(/\D/g, ""),
+    ordenante: String(L.nombre_ordenante || "").replace(/^null$/i, ""),
+    concepto: String(L.concepto || "").replace(/^null$/i, ""),
+    crudo: L,
+  };
+}
+
+// ---------------------------------- 5. BANXICO ----------------------------------
+type Consulta =
+  | { tipo: "liquidada"; monto: number; ordenante: string; banco: string; concepto: string; fecha: string }
+  | { tipo: "en_proceso" | "devuelta" | "no_encontrada" | "limite" | "error"; texto?: string };
+
+// fetch que guarda cookies y sigue redirecciones a mano (Banxico usa cookies de sesión y a veces redirige con 307)
+async function pedirConCookies(url: string, init: RequestInit, galleta: Map<string, string>): Promise<Response> {
+  let u = url;
+  for (let i = 0; i < 4; i++) {
+    const headers = new Headers(init.headers);
+    headers.set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36");
+    if (galleta.size) headers.set("Cookie", [...galleta].map(([k, v]) => `${k}=${v}`).join("; "));
+    const r = await fetch(u, { ...init, headers, redirect: "manual" });
+    // @ts-ignore getSetCookie existe en Deno
+    const sets: string[] = r.headers.getSetCookie ? r.headers.getSetCookie() : (r.headers.get("set-cookie") ? [r.headers.get("set-cookie") as string] : []);
+    for (const s of sets) { const [kv] = s.split(";"); const j = kv.indexOf("="); if (j > 0) galleta.set(kv.slice(0, j).trim(), kv.slice(j + 1).trim()); }
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { await r.body?.cancel(); u = new URL(r.headers.get("location") as string, u).toString(); continue; }
+    return r;
+  }
+  throw new Error("Banxico redirigió demasiadas veces");
+}
+
+async function consultarBanxico(p: { fecha: string; clave: string; emisor: string; destino: Destino; monto: number }): Promise<Consulta> {
+  const galleta = new Map<string, string>();
+  const datos = new URLSearchParams({
+    tipoCriterio: "T", captcha: "c", tipoConsulta: "1",
+    fecha: fechaBanxico(p.fecha), criterio: p.clave, emisor: p.emisor, receptor: p.destino.receptor,
+    cuenta: p.destino.cuenta, monto: p.monto.toFixed(2), receptorParticipante: "0",
+  });
+  let html: string;
+  try {
+    const r = await pedirConCookies("https://www.banxico.org.mx/cep/valida.do", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: datos.toString(),
+    }, galleta);
+    if (!r.ok) return { tipo: "error", texto: "Banxico respondió " + r.status };
+    html = await r.text();
+  } catch (e) { return { tipo: "error", texto: String((e as Error).message || e) }; }
+  const t = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")
+    .replace(/&aacute;/g, "á").replace(/&eacute;/g, "é").replace(/&iacute;/g, "í").replace(/&oacute;/g, "ó").replace(/&uacute;/g, "ú")
+    .replace(/&reg;/g, "").replace(/\s+/g, " ");
+
+  if (/imagen de seguridad|m[aá]ximo de consultas/i.test(t)) return { tipo: "limite" };
+  if (/no se encontr[oó] ning[uú]n pago|operaci[oó]n no encontrada|no ha recibido una orden de pago/i.test(t)) return { tipo: "no_encontrada" };
+  // Banxico identificó el pago pero no da el comprobante: trae "Estado del pago en Banxico"
+  if (/se identific[oó] el siguiente pago/i.test(t)) {
+    const estado = (t.match(/Estado del pago en Banxico\s+([A-Za-zÁÉÍÓÚáéíóú ]+?)\s+Fecha/i) || [])[1] || "";
+    const monto = aNumero((t.match(/Monto\s+([\d.,]+)/i) || [])[1]);
+    if (/liquidad/i.test(estado)) return { tipo: "liquidada", monto: monto || p.monto, ordenante: "", banco: "", concepto: "", fecha: p.fecha };
+    if (/devuel|rechaz|cancel/i.test(estado)) return { tipo: "devuelta", texto: estado };
+    return { tipo: "en_proceso", texto: estado };
+  }
+  if (!/descargar cep|descarga\.do/i.test(html)) { console.error("Banxico respuesta rara:", t.slice(0, 300)); return { tipo: "error", texto: "respuesta inesperada de Banxico" }; }
+
+  // Encontrada: se baja el XML oficial para tener monto y nombre de quien pagó
+  try {
+    const r2 = await pedirConCookies("https://www.banxico.org.mx/cep/descarga.do?formato=XML", { method: "GET" }, galleta);
+    const xml = await r2.text();
+    if (/m[aá]ximo de consultas|n&uacute;mero m&aacute;ximo/i.test(xml)) return { tipo: "liquidada", monto: p.monto, ordenante: "", banco: "", concepto: "", fecha: p.fecha };
+    const attr = (tag: string, a: string) => (xml.match(new RegExp("<" + tag + "\\b[^>]*\\s" + a + '="([^"]*)"')) || [])[1] || "";
+    const nom = attr("Ordenante", "Nombre");
+    return {
+      tipo: "liquidada",
+      monto: aNumero(attr("Beneficiario", "MontoPago")) || p.monto,
+      ordenante: nom && nom !== "NA" ? nom : "",
+      banco: attr("Ordenante", "BancoEmisor"),
+      concepto: attr("Beneficiario", "Concepto"),
+      fecha: attr("SPEI_Tercero", "FechaOperacion") || p.fecha,
+    };
+  } catch {
+    // valida.do ya dijo que existe: aunque no se pudo bajar el XML, sí llegó
+    return { tipo: "liquidada", monto: p.monto, ordenante: "", banco: "", concepto: "", fecha: p.fecha };
   }
 }
 
-// ---------- Tickets de compra (Compras) ----------
-async function leerTicket(archivos: { archivo: string; tipo: string }[], insumos: { id: number; nombre: string; unidad: string }[], tiendas: string[]) {
-  const bloques = archivos.map(({ archivo, tipo }) => /pdf/i.test(tipo)
-    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: archivo } }
-    : { type: "image", source: { type: "base64", media_type: tipo || "image/jpeg", data: archivo } });
+// Prueba las combinaciones posibles (fechas × banco emisor × cuenta × monto) con un tope de consultas.
+// Para en cuanto la encuentra o Banxico avisa del límite.
+type Busqueda = { encontrada: Extract<Consulta, { tipo: "liquidada" }> | null; emisor: string; destino: Destino | null; peor: Consulta["tipo"]; consultas: number; detalle?: string };
+async function buscarEnBanxico(p: { fecha: string; clave: string; emisores: string[]; destinos: Destino[]; montos: number[] }): Promise<Busqueda> {
+  const intentos: { fecha: string; emisor: string; destino: Destino; monto: number }[] = [];
+  for (const monto of p.montos) for (const fecha of fechasPosibles(p.fecha)) for (const emisor of p.emisores)
+    for (const destino of p.destinos) if (destino.receptor !== emisor) intentos.push({ fecha, emisor, destino, monto });
+  // orden: primero lo más probable (fecha del comprobante, banco leído, primer monto), ya viene así por los ciclos
+  let peor: Consulta["tipo"] = "no_encontrada", detalle = "", consultas = 0;
+  const rango: Record<string, number> = { no_encontrada: 0, error: 1, en_proceso: 2, devuelta: 3, limite: 4 };
+  for (const it of intentos.slice(0, MAX_CONSULTAS_BANXICO)) {
+    if (consultas) await esperar(PAUSA_BANXICO_MS);
+    consultas++;
+    const c = await consultarBanxico({ fecha: it.fecha, clave: p.clave, emisor: it.emisor, destino: it.destino, monto: it.monto });
+    if (c.tipo === "liquidada") return { encontrada: c, emisor: it.emisor, destino: it.destino, peor: "liquidada", consultas };
+    if (rango[c.tipo] > rango[peor]) { peor = c.tipo; detalle = c.texto || ""; }
+    if (c.tipo === "limite") break;
+    if (c.tipo === "error" && consultas >= 3) break;
+  }
+  return { encontrada: null, emisor: p.emisores[0] || "", destino: p.destinos.length === 1 ? p.destinos[0] : null, peor, consultas, detalle };
+}
+
+const TEXTO_BUSQUEDA: Record<string, string> = {
+  no_encontrada: "Banxico no la encuentra con estos datos. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa.",
+  en_proceso: "Banxico la tiene EN PROCESO: todavía no se deposita. Vuelve a revisar en unos minutos.",
+  devuelta: "Banxico dice que esta transferencia fue DEVUELTA: el dinero no llegó.",
+  limite: "Banxico pidió esperar por muchas consultas seguidas. Vuelve a revisar en 1 o 2 minutos.",
+  error: "No se pudo consultar a Banxico en este momento. Vuelve a revisar en unos minutos.",
+};
+
+// ---------------------------------- 2-6. VALIDAR UN COMPROBANTE ----------------------------------
+// Regresa la fila guardada en "transferencias" (+ duplicada / faltan) o { error }.
+// deno-lint-ignore no-explicit-any
+type Fila = Record<string, any>;
+// deno-lint-ignore no-explicit-any
+async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subidoPor: string | null; ligaId: number | null; montoEsperado: number }): Promise<Fila> {
+  // 1. Leer
+  let L: Lectura;
+  try { L = await leerComprobante(archivos); }
+  catch (e) { return { error: "No se pudo leer el comprobante: " + String((e as Error).message || e) + ". Intenta de nuevo o sube otra foto." }; }
+
+  const guardar = async (fila: Fila): Promise<Fila> => {
+    const { data, error } = await admin.from("transferencias").insert([{ subido_por: ctx.subidoPor, liga_id: ctx.ligaId, lectura: L.crudo, ...fila }]).select().single();
+    if (error) { console.error("No se pudo guardar:", error.message); return { error: "No se pudo guardar: " + error.message }; }
+    return data;
+  };
+  if (!L.esComprobante) return { error: "Eso no parece un comprobante de transferencia." };
+
+  // 2. Ordenar datos
+  const monto = L.monto || ctx.montoEsperado;          // si no se leyó, el esperado (Banxico confirma si es correcto)
+  const emisorLeido = bancoPorNombre(L.bancoOrigen) || bancoPorClave(L.clave);
+  const base: Fila = {
+    clave_rastreo: L.clave || null, fecha: L.fecha || null, monto: L.monto || null,
+    banco_emisor_nombre: L.bancoOrigen || null, banco_emisor: emisorLeido || null, ordenante: L.ordenante || null, concepto: L.concepto || null,
+  };
+
+  // 3. ¿Es a una cuenta del negocio?
+  const destinos = destinosPosibles(L.ultimos, bancoPorNombre(L.bancoDestino));
+  if (!destinos.length) return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${L.ultimos.slice(-4)}), no a las del negocio.` });
+
+  // 4. ¿Ya se usó?
+  if (L.clave) {
+    const { data: previas } = await admin.from("transferencias").select("*").eq("clave_rastreo", L.clave).neq("estado", "otra_cuenta").order("id", { ascending: false });
+    for (const t of previas || []) {
+      if (t.pedido_id || t.venta_id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
+      if (t.liga_id && t.liga_id !== ctx.ligaId) {
+        const { data: otra } = await admin.from("pago_ligas").select("transferencia_id").eq("id", t.liga_id).maybeSingle();
+        if (otra && otra.transferencia_id === t.id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
+      }
+    }
+    // Ya confirmado por Banxico y sin usar (ej. se reintentó el cobro): se usa ese mismo registro
+    const ok = (previas || []).find((t: Fila) => t.estado === "liquidada");
+    if (ok) return ok;
+  }
+
+  // ¿Qué falta para poder preguntar a Banxico?
+  const faltan = [!L.clave && "la clave de rastreo", !L.fecha && "la fecha", !monto && "el monto"].filter(Boolean) as string[];
+  if (faltan.length) {
+    return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve ${unir(faltan)}. Pide otra foto donde se vea (se pueden subir 2 fotos).` })), faltan };
+  }
+
+  // Del mismo banco que la cuenta que recibe: no pasa por Banxico (no es SPEI) → a mano
+  const porSpei = destinos.filter((d) => d.receptor !== emisorLeido);
+  if (emisorLeido && !porSpei.length) {
+    return guardar({ ...base, cuenta_destino: destinos.length === 1 ? destinoATexto(destinos[0]) : null, estado: "manual",
+      detalle: "Es del mismo banco que la cuenta del negocio: no pasa por Banxico. Revísala a mano en la app del banco." });
+  }
+
+  // 5. Banxico
+  const montos = [...new Set([monto, ctx.montoEsperado].filter((m) => m > 0))];
+  const emisores = emisorLeido ? [emisorLeido] : BANCOS_COMUNES;
+  const b = await buscarEnBanxico({ fecha: L.fecha, clave: L.clave, emisores, destinos: porSpei, montos });
+
+  // 6. Guardar
+  if (b.encontrada) {
+    const e = b.encontrada;
+    return guardar({ ...base, fecha: e.fecha || L.fecha, monto: e.monto, banco_emisor: b.emisor, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
+      ordenante: e.ordenante || base.ordenante, banco_emisor_nombre: e.banco || base.banco_emisor_nombre, concepto: e.concepto || base.concepto,
+      estado: "liquidada", revisado_at: new Date().toISOString(), detalle: "Banxico confirma que sí llegó." });
+  }
+  // No se leyó el monto y con el esperado no aparece: lo más probable es que el monto sea otro
+  if (!L.monto && b.peor === "no_encontrada") {
+    return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve el monto (con ${fmt(ctx.montoEsperado)} Banxico no la encuentra). Pide otra foto donde se vea.` })), faltan: ["el monto"] };
+  }
+  return guardar({ ...base, banco_emisor: emisorLeido || null, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
+    estado: "no_encontrada", revisado_at: new Date().toISOString(), detalle: TEXTO_BUSQUEDA[b.peor] });
+}
+
+// Volver a preguntar a Banxico por una transferencia guardada (sin gastar en la IA)
+// deno-lint-ignore no-explicit-any
+async function revisarGuardada(admin: any, t: Fila): Promise<Fila> {
+  if (t.estado !== "no_encontrada" || !t.clave_rastreo || !t.monto || !t.fecha) return t;
+  const guardado = textoADestino(t.cuenta_destino || "");
+  const emisor = t.banco_emisor || bancoPorNombre(t.banco_emisor_nombre || "") || bancoPorClave(t.clave_rastreo);
+  const destinos = (guardado ? [guardado] : destinosPosibles("", "")).filter((d) => d.receptor !== emisor);
+  const b = await buscarEnBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisores: emisor ? [emisor] : BANCOS_COMUNES, destinos, montos: [n(t.monto)] });
+  const upd: Fila = { revisado_at: new Date().toISOString() };
+  if (b.encontrada) {
+    Object.assign(upd, { estado: "liquidada", detalle: "Banxico confirma que sí llegó.", monto: b.encontrada.monto, fecha: b.encontrada.fecha || t.fecha,
+      banco_emisor: b.emisor, cuenta_destino: b.destino ? destinoATexto(b.destino) : t.cuenta_destino });
+    if (b.encontrada.ordenante) upd.ordenante = b.encontrada.ordenante;
+  } else {
+    upd.detalle = TEXTO_BUSQUEDA[b.peor];
+  }
+  const { data } = await admin.from("transferencias").update(upd).eq("id", t.id).select().single();
+  return data || { ...t, ...upd };
+}
+
+// ---------------------------------- Liga de pago (página pública del cliente) ----------------------------------
+// deno-lint-ignore no-explicit-any
+const pagadoDe = (p: any) => n(p.anticipo) + n(p.pago_entrega) + n(p.descuento_entrega) + (Array.isArray(p.pagos) ? p.pagos.reduce((a: number, x: any) => a + n(x?.monto), 0) : 0);
+const mayus = (t: string) => String(t || "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+// deno-lint-ignore no-explicit-any
+function descripcion(p: any) {
+  if (p.categoria === "pastel") return `Pastel ${mayus(p.tamano_o_sabor)}${p.sabor ? " de " + mayus(p.sabor).toLowerCase() : ""}`;
+  const tipo = ({ cupcake: "Cupcakes", individual: "Cuchareables", panque: "Panqués" } as Record<string, string>)[p.categoria] || mayus(p.categoria);
+  return `${tipo}${p.sabor ? ": " + p.sabor : ""}`;
+}
+// deno-lint-ignore no-explicit-any
+async function datosLiga(admin: any, token: string) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
+  const { data: liga } = await admin.from("pago_ligas").select("*").eq("token", token).maybeSingle();
+  if (!liga) return null;
+  const cuenta = { clabe: CLABE, banco: "Banorte", titular: TITULAR() };
+  if (liga.tipo === "venta") {
+    const pagada = liga.estado === "pagada";
+    return { liga, fechaPedido: "", nombreCompleto: "",
+      resumen: { tipo: "venta", folio: "Compra en mostrador", cliente: "", productos: Array.isArray(liga.detalle) ? liga.detalle : [],
+        total: n(liga.monto), pagado: pagada ? n(liga.monto) : 0, falta: pagada ? 0 : n(liga.monto), exacto: true, estado: liga.estado, ...cuenta } };
+  }
+  const { data: peds } = await admin.from("pedidos")
+    .select("id,folio,created_at,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos")
+    .eq("folio", liga.folio).order("id");
+  if (!peds || !peds.length) return null;
+  // deno-lint-ignore no-explicit-any
+  const total = peds.reduce((a: number, p: any) => a + n(p.precio), 0), pagado = peds.reduce((a: number, p: any) => a + pagadoDe(p), 0);
+  // deno-lint-ignore no-explicit-any
+  const capturado = peds.map((p: any) => p.created_at).filter(Boolean).sort()[0];
+  return {
+    liga, nombreCompleto: String(peds[0].nombre_cliente || "").trim(),
+    fechaPedido: capturado ? new Date(capturado).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" }) : "",
+    resumen: {
+      tipo: "pedido", folio: "P-" + liga.folio, cliente: String(peds[0].nombre_cliente || "").trim().split(/\s+/)[0] || "",
+      // deno-lint-ignore no-explicit-any
+      productos: peds.map((p: any) => ({ descripcion: descripcion(p), precio: n(p.precio) })),
+      fecha_entrega: peds[0].fecha_entrega, entrega: peds[0].entrega, total, pagado, falta: Math.max(0, total - pagado), ...cuenta,
+    },
+  };
+}
+// Aviso a quien mandó la liga; los de "revisar" también a la directora (sin repetir)
+// deno-lint-ignore no-explicit-any
+async function avisar(admin: any, para: string | null, aviso: Fila) {
+  const destinos = new Set<string>(para ? [para] : []);
+  if (aviso.tipo === "revisar" || !para) {
+    const { data: dirs } = await admin.from("perfiles").select("user_id").eq("rol", "director");
+    (dirs || []).forEach((d: Fila) => destinos.add(d.user_id));
+  }
+  for (const u of destinos) {
+    if (aviso.transferencia_id) {
+      const { data: ya } = await admin.from("avisos").select("id").eq("transferencia_id", aviso.transferencia_id).eq("para", u).limit(1);
+      if (ya && ya.length) continue;
+    }
+    await admin.from("avisos").insert([{ para: u, ...aviso }]);
+  }
+}
+const palabras = (t: string) => norm(t).split(" ").filter((w) => w.length >= 3);
+function mismoNombre(a: string, b: string) { const pa = palabras(a), pb = new Set(palabras(b)); return !pa.length || !pb.size || pa.some((w) => pb.has(w)); }
+const textoCliente = (faltan: string[]) => `En tu comprobante no alcanzamos a ver ${unir(faltan)}. Sube otra foto donde se vea completo; si no cabe en una, puedes subir 2 fotos.`;
+const textoEspera = (r: Fila) => /DEVUELTA/.test(r.detalle || "") ? "Banxico indica que tu transferencia fue devuelta: el dinero no llegó. Revisa con tu banco."
+  : /EN PROCESO/.test(r.detalle || "") ? "Tu transferencia está en proceso en Banxico. Vuelve a subir el comprobante en unos minutos."
+  : /esperar/.test(r.detalle || "") ? "Estamos revisando muchas transferencias. Vuelve a subir tu comprobante en 1 o 2 minutos."
+  : "Tu transferencia todavía no aparece en Banxico. Si la acabas de hacer, espera unos minutos y vuelve a subir el comprobante.";
+
+// Mensaje común para el cliente según el resultado (null = se decide en cada flujo)
+function respuestaComun(r: Fila): { estado: string; texto: string } | null {
+  if (r.error) return { estado: "mal", texto: /leer|comprobante de transferencia/.test(r.error) ? "No pudimos leer tu comprobante. Intenta con una captura más clara o el PDF del banco. (" + r.error + ")"
+    : "No pudimos revisar tu comprobante en este momento. Intenta de nuevo en unos minutos. (" + r.error + ")" };
+  if (r.duplicada) return { estado: "mal", texto: "Este comprobante ya se usó en otro pago. Si crees que es un error, escríbenos por WhatsApp." };
+  if (r.estado === "otra_cuenta") return { estado: "mal", texto: "Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba." };
+  if (r.faltan?.length) return { estado: "mal", texto: textoCliente(r.faltan) };
+  if (r.estado === "no_encontrada") return { estado: "espera", texto: textoEspera(r) };
+  return null;
+}
+
+// deno-lint-ignore no-explicit-any
+async function accionLiga(admin: any, body: Fila) {
+  const d = await datosLiga(admin, String(body.token || ""));
+  if (!d || (!d.liga.activa && d.resumen.falta > 0)) return { error: "Esta liga ya no es válida. Pídenos una nueva por WhatsApp." };
+  if (body.accion === "liga_ver") return d.resumen;
+  if (d.resumen.falta <= 0) return { ...d.resumen, resultado: { estado: "ok", texto: "Ya está pagado. ¡Gracias!" } };
+  if (d.liga.intentos >= 15) return { ...d.resumen, resultado: { estado: "mal", texto: "Se alcanzó el límite de intentos con esta liga. Escríbenos por WhatsApp." } };
+  const archivos = archivosDe(body);
+  if (!archivos.length || archivos.reduce((a, x) => a + x.archivo.length, 0) > 28_000_000)
+    return { ...d.resumen, resultado: { estado: "mal", texto: "Sube la foto o el PDF de tu comprobante (máximo 15 MB)." } };
+  await admin.from("pago_ligas").update({ intentos: d.liga.intentos + 1 }).eq("id", d.liga.id);
+
+  const r = await validarComprobante(admin, archivos, { subidoPor: null, ligaId: d.liga.id, montoEsperado: d.liga.tipo === "venta" ? n(d.liga.monto) : 0 });
+  if (d.liga.tipo === "venta") return { ...d.resumen, ...(await ligaVenta(admin, d, r)) };
+  const res = respuestaComun(r) || (await ligaPedido(admin, d, r));
+  const nuevo = await datosLiga(admin, String(body.token || ""));
+  return { ...(nuevo ? nuevo.resumen : { ...d.resumen, falta: 0 }), resultado: res };
+}
+
+// Liga de pedido: puede pagar todo o una parte; se registra solo y se avisa
+// deno-lint-ignore no-explicit-any
+async function ligaPedido(admin: any, d: any, r: Fila): Promise<{ estado: string; texto: string }> {
+  const quien = `${d.resumen.cliente || "Cliente"} · ${d.resumen.folio}`;
+  const antes = r.fecha && d.fechaPedido && String(r.fecha) < d.fechaPedido;
+  if (r.estado === "liquidada" && !antes) {
+    const { error } = await admin.rpc("registrar_pago_folio", { p_folio: d.liga.folio, p_monto: n(r.monto), p_transferencia: r.id });
+    if (error) return /un_solo_uso|ya se us/i.test(error.message) ? { estado: "mal", texto: "Este comprobante ya se usó en otro pago." } : { estado: "mal", texto: "No pudimos registrar tu pago. Escríbenos por WhatsApp." };
+    const falta = Math.max(0, d.resumen.falta - n(r.monto)), demas = Math.max(0, n(r.monto) - d.resumen.falta);
+    const otroNombre = r.ordenante && !mismoNombre(String(r.ordenante), d.nombreCompleto);
+    await avisar(admin, d.liga.creada_por, { tipo: "info", folio: d.liga.folio, transferencia_id: r.id,
+      texto: `Pago recibido por la liga: ${quien} · ${fmt(n(r.monto))} (Banxico lo confirmó). Pagó: ${r.ordenante || "sin nombre"}${otroNombre ? " (no coincide con el cliente, revisa que sea correcto)" : ""}.`
+        + (demas > 0 ? ` Pagó ${fmt(demas)} de más: si se devuelve, solo a la misma cuenta de donde vino.` : falta > 0 ? " Falta " + fmt(falta) + "." : " Ya quedó pagado.") });
+    if (falta <= 0) await admin.from("pago_ligas").update({ activa: false }).eq("id", d.liga.id);
+    return { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(n(r.monto))}.` + (demas > 0 ? ` Pagaste ${fmt(demas)} de más; te contactamos para regresártelo.` : falta > 0 ? ` Te faltan ${fmt(falta)}.` : " Tu pedido ya está pagado.") };
+  }
+  // Sí llegó pero es de antes de que se capturara el pedido (puede ser un comprobante viejo), o hay que revisarla a mano
+  await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
+    texto: antes
+      ? `Ojo, transferencia ANTERIOR al pedido: ${quien} subió una de ${fmt(n(r.monto))} del ${r.fecha}, y el pedido se capturó el ${d.fechaPedido}. Puede ser un comprobante viejo. Pagó: ${r.ordenante || "sin nombre"}.`
+      : `Revisa en la app del banco que el dinero esté DISPONIBLE: ${quien} subió un comprobante${r.monto ? " de " + fmt(n(r.monto)) : ""}${r.fecha ? " del " + r.fecha : ""}${r.ordenante ? ", pagó " + r.ordenante : ""}. ${r.detalle || ""}` });
+  return { estado: "revision", texto: "Recibimos tu comprobante. Lo confirmamos en un momento y te avisamos." };
+}
+
+// Liga de caja (venta): monto EXACTO y de hoy (o el siguiente día hábil si es fin de semana); la caja lo ve sola
+// deno-lint-ignore no-explicit-any
+async function ligaVenta(admin: any, d: any, r: Fila) {
+  const monto = n(d.liga.monto);
+  const mal = (texto: string) => ({ resultado: { estado: "mal", texto } });
+  const comun = respuestaComun(r);
+  if (comun) return { resultado: comun };
+  if (r.fecha && (String(r.fecha) < hoyMx() || String(r.fecha) > sumarDias(hoyMx(), 4))) return mal("La transferencia no es de hoy. Haz una transferencia nueva por el monto exacto.");
+  if (r.monto && Math.abs(n(r.monto) - monto) > 0.009) return mal(`Tu transferencia es por ${fmt(n(r.monto))} y el monto a pagar es ${fmt(monto)}. Tienen que ser iguales; pide ayuda en caja.`);
+  if (r.estado === "liquidada") {
+    await admin.from("pago_ligas").update({ estado: "pagada", transferencia_id: r.id, activa: false }).eq("id", d.liga.id);
+    return { pagado: monto, falta: 0, estado: "pagada", resultado: { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(monto)}.` } };
+  }
+  await admin.from("pago_ligas").update({ estado: "revisar", transferencia_id: r.id }).eq("id", d.liga.id);
+  return { resultado: { estado: "revision", texto: "Recibimos tu comprobante. En caja lo confirman en un momento." } };
+}
+
+// ---------------------------------- Tickets de compra (Compras) ----------------------------------
+async function leerTicket(archivos: Archivo[], insumos: { id: number; nombre: string; unidad: string }[], tiendas: string[]) {
   const varias = archivos.length > 1
-    ? `Son ${archivos.length} fotos del MISMO ticket (partes de un ticket largo, en orden; pueden encimarse). Junta todo en un solo ticket y NO repitas los renglones que salgan en dos fotos.\n`
-    : "";
+    ? `Son ${archivos.length} fotos del MISMO ticket (partes de un ticket largo, en orden; pueden encimarse). Junta todo en un solo ticket y NO repitas los renglones que salgan en dos fotos.\n` : "";
   const lista = insumos.map((i) => `${i.id}|${i.nombre}|${i.unidad === "kg" ? "g" : i.unidad}`).join("\n");
   const pide = varias + `Es un ticket o factura de compra de insumos de una repostería en México. Léelo con cuidado y responde SOLO un JSON (sin texto extra):
 {"es_ticket": true/false,
@@ -142,405 +588,71 @@ async function leerTicket(archivos: { archivo: string; tipo: string }[], insumos
 Tiendas conocidas: ${tiendas.join(", ") || "ninguna"}.
 Insumos (id|nombre|unidad):
 ${lista}`;
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODELO, max_tokens: 4000, messages: [{ role: "user", content: [...bloques, { type: "text", text: pide }] }] }),
-  });
-  const d = await r.json();
-  if (!r.ok) throw new Error("La IA no pudo leer el ticket: " + (d?.error?.message || r.status));
-  const texto = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
-  return jsonDeTexto(texto, "ticket");
+  return await preguntarIA(archivos, pide, 4000);
 }
 
-// ---------- 2) Banxico ----------
-const fechaBanxico = (iso: string) => { const [a, m, d] = iso.split("-"); return `${d}-${m}-${a}`; };
-
-// Lista de bancos de Banxico para esa fecha (si no se puede, se usa la lista corta de arriba)
-async function claveBanco(nombre: string, fechaIso: string): Promise<string> {
-  const n = norm(nombre);
-  if (!n) return "";
-  try {
-    const r = await fetch(`https://www.banxico.org.mx/cep/instituciones.do?fecha=${fechaBanxico(fechaIso)}`, { headers: { "User-Agent": "Mozilla/5.0" } });
-    const t = await r.text();
-    let lista: [string, string][] = [];
-    try {
-      const j = JSON.parse(t);
-      const arr = Array.isArray(j) ? j : (j.instituciones || j.emisores || []);
-      lista = arr.map((x: unknown) => Array.isArray(x) ? [String(x[0]), String(x[1])] : [String((x as Record<string, unknown>).clave ?? ""), String((x as Record<string, unknown>).nombre ?? "")]) as [string, string][];
-    } catch { /* no es JSON */ }
-    const exacto = lista.find(([, nom]) => norm(nom) === n);
-    const parecido = exacto || lista.find(([, nom]) => norm(nom).includes(n) || n.includes(norm(nom)));
-    if (parecido && /^\d{5}$/.test(parecido[0])) return parecido[0];
-  } catch { /* se usa la lista corta */ }
-  for (const [k, v] of Object.entries(BANCOS)) if (n === k || n.includes(k)) return v;
-  return "";
-}
-
-async function consultarBanxico(p: { fecha: string; clave: string; emisor: string; monto: number; cuenta?: string }) {
-  const cuenta = p.cuenta || CLABE;
-  const datos = new URLSearchParams({
-    tipoCriterio: "T", fecha: fechaBanxico(p.fecha), criterio: p.clave, emisor: p.emisor, receptor: receptorDe(cuenta),
-    cuenta: cuentaDe(cuenta), receptorParticipante: "0", monto: p.monto.toFixed(2), captcha: "c", tipoConsulta: "1",
-  });
-  const r1 = await fetch("https://www.banxico.org.mx/cep/valida.do", {
-    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0" }, body: datos,
-  });
-  const texto = (await r1.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  if (/no encontrad/i.test(texto)) return { encontrada: false };
-  if (!/descargar cep/i.test(texto)) return { encontrada: false, raro: texto.slice(0, 200) };
-  // @ts-ignore getSetCookie existe en Deno
-  const sets: string[] = r1.headers.getSetCookie ? r1.headers.getSetCookie() : [r1.headers.get("set-cookie") || ""];
-  const cookie = sets.map((c) => c.split(";")[0]).filter(Boolean).join("; ");
-  const r2 = await fetch("https://www.banxico.org.mx/cep/descarga.do?formato=XML", { headers: { Cookie: cookie, "User-Agent": "Mozilla/5.0" } });
-  const xml = await r2.text();
-  const attr = (tag: string, a: string) => (xml.match(new RegExp("<" + tag + "[^>]*\\s" + a + '="([^"]*)"')) || [])[1] || "";
-  return {
-    encontrada: true,
-    ordenante: attr("Ordenante", "Nombre"), banco: attr("Ordenante", "BancoEmisor"),
-    monto: Number(attr("Beneficiario", "MontoPago")) || p.monto, concepto: attr("Beneficiario", "Concepto"),
-    fecha_banxico: attr("SPEI_Tercero", "FechaOperacion"), hora: attr("SPEI_Tercero", "Hora"),
-  };
-}
-
-// Volver a consultar a Banxico una transferencia guardada (sin gastar en la IA)
-// deno-lint-ignore no-explicit-any
-async function revisarUna(admin: any, t: Record<string, any>) {
-  if (!t.clave_rastreo || !t.banco_emisor || !t.monto || !t.fecha || t.estado === "manual" || t.estado === "otra_cuenta") return t;
-  try {
-    // Si no se sabe a cuál cuenta fue, se prueba en todas las del negocio (las de otro banco que el emisor)
-    const cuentas = t.cuenta_destino ? [t.cuenta_destino] : conBanco(CUENTAS).filter((c) => receptorDe(c) !== t.banco_emisor);
-    let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false }, cuenta: string | null = null;
-    for (const c of cuentas) { b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto), cuenta: c }); if (b.encontrada) { cuenta = c; break; } }
-    const upd: Record<string, unknown> = { revisado_at: new Date().toISOString(), estado: b.encontrada ? "liquidada" : "no_encontrada",
-      detalle: b.encontrada ? "Banxico confirma que sí llegó." : "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." };
-    if (b.encontrada && b.ordenante) upd.ordenante = b.ordenante;
-    if (cuenta) upd.cuenta_destino = cuenta;
-    const { data } = await admin.from("transferencias").update(upd).eq("id", t.id).select().single();
-    return data || { ...t, ...upd };
-  } catch { return t; }
-}
-
-// Datos que no se alcanzaron a leer del comprobante
-const unir = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : (l[0] || "");
-const textoFaltan = (faltan: string[]) => `En el comprobante no se ve ${unir(faltan)}. Pide otra foto donde se vea (se pueden subir 2 fotos).`;
-const conFaltan = (r: Record<string, any>, faltan: string[]) => (r && !r.error ? { ...r, faltan } : r);
-const textoCliente = (faltan: string[]) => `En tu comprobante no alcanzamos a ver ${unir(faltan)}. Sube otra foto donde se vea completo; si no cabe en una, puedes subir 2 fotos.`;
-
-// ---------- Validar un comprobante (lo usa el sistema y la liga de pago) ----------
-// deno-lint-ignore no-explicit-any
-async function procesarComprobante(admin: any, archivos: Archivo[], subidoPor: string | null, ligaId: number | null, montoEsperado = 0): Promise<Record<string, any>> {
-
-  // 1) Leer
-  let L: Record<string, unknown>;
-  try { L = await leerComprobanteConReintento(archivos); }
-  catch (e) { return { estado: "manual", detalle: "No se pudo leer el comprobante: " + String((e as Error).message || e) + ". Revísalo a mano." }; }
-
-  const guardar = async (fila: Record<string, unknown>) => {
-    const { data, error } = await admin.from("transferencias").insert([{ subido_por: subidoPor, liga_id: ligaId, lectura: L, ...fila }]).select().single();
-    if (error) { console.error("No se pudo guardar la transferencia:", error.message, JSON.stringify(fila).slice(0, 300)); return { error: "No se pudo guardar: " + error.message }; }
-    return data as Record<string, any>;
-  };
-
-  if (L.es_comprobante === false) { console.error("La IA dice que no es comprobante:", JSON.stringify(L).slice(0, 400)); return { estado: "manual", detalle: "Eso no parece un comprobante de transferencia." }; }
-  const clave = String(L.clave_rastreo || "").replace(/\s+/g, "");
-  const fecha = String(L.fecha || "");
-  // Si la IA no leyó el monto, se usa el esperado: Banxico solo la encuentra si el monto coincide, así que no se puede colar uno falso
-  const montoSupuesto = !aNumero(L.monto) && montoEsperado > 0;
-  const monto = aNumero(L.monto) || (montoSupuesto ? montoEsperado : 0);
-  const base = { clave_rastreo: clave || null, fecha: /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null, monto: monto || null,
-    banco_emisor_nombre: L.banco_origen || null, ordenante: L.nombre_ordenante || null, concepto: L.concepto || null };
-
-  // ¿Es a alguna de las cuentas del negocio? (si no se ven los últimos dígitos, se prueban todas)
-  const ult = String(L.cuenta_destino_ultimos || "").replace(/\D/g, "");
-  const bancoDestino = L.banco_destino ? await claveBanco(String(L.banco_destino), String(L.fecha || "")) : "";
-  const candidatas = conBanco(ult.length >= 3 ? CUENTAS.filter((c) => c.endsWith(ult.slice(-4))) : CUENTAS, bancoDestino);
-  if (!candidatas.length) {
-    return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${ult.slice(-4)}), no a las del negocio.` });
-  }
-
-  // ¿Ya se usó este comprobante?
-  if (clave) {
-    const { data: previa } = await admin.from("transferencias").select("*").eq("clave_rastreo", clave).neq("estado", "otra_cuenta").limit(1);
-    if (previa && previa.length) {
-      const t = previa[0];
-      // Ya está ligado a un pedido o venta: es un comprobante repetido
-      if (t.pedido_id || t.venta_id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
-      // Ya lo usó otra liga de cobro (ej. en caja, antes de que se guardara la venta)
-      if (t.liga_id && t.liga_id !== ligaId) {
-        const { data: otra } = await admin.from("pago_ligas").select("transferencia_id").eq("id", t.liga_id).maybeSingle();
-        if (otra && otra.transferencia_id === t.id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
-      }
-      // Ya confirmado por Banxico pero sin pago guardado (ej. se reintentó): se usa ese mismo.
-      // Si antes falló (no se leyó bien, no apareció, etc.) se vuelve a leer desde cero.
-      if (t.estado === "liquidada") return t;
-    }
-  }
-
-  let emisor = await claveBanco(String(L.banco_origen || ""), base.fecha || "");
-  if (!emisor && clave) emisor = emisorPorClave(clave);
-  // Del mismo banco que la cuenta destino no pasa por Banxico (SPEI): se revisa a mano
-  const porSpei = candidatas.filter((c) => !emisor || receptorDe(c) !== emisor);
-  if (emisor && !porSpei.length) return guardar({ ...base, banco_emisor: emisor, cuenta_destino: candidatas.length === 1 ? candidatas[0] : null, estado: "manual",
-    detalle: "Es del mismo banco que la cuenta del negocio: no pasa por Banxico. Revísala a mano en la app del banco." });
-  // Si no se sabe de qué banco salió, se prueba con los bancos más comunes (Banxico confirma cuál es)
-  if (!emisor && clave && base.fecha && monto) {
-    const comunes = [...new Set(Object.values(BANCOS))].filter((e) => porSpei.some((c) => receptorDe(c) !== e));
-    for (const e of comunes) {
-      for (const c of porSpei.filter((x) => receptorDe(x) !== e).slice(0, 2)) {
-        try {
-          const b = await consultarBanxico({ fecha: base.fecha, clave, emisor: e, monto, cuenta: c });
-          if (b.encontrada) return guardar({ ...base, banco_emisor: e, cuenta_destino: c, estado: "liquidada", revisado_at: new Date().toISOString(),
-            ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
-            detalle: "Banxico confirma que sí llegó." });
-        } catch { /* se sigue con el siguiente */ }
-      }
-    }
-  }
-  if (!clave || !base.fecha || !monto || !emisor) {
-    const faltan = [!clave && "la clave de rastreo", !base.fecha && "la fecha", !monto && "el monto", !emisor && "el banco desde donde se envió"].filter(Boolean) as string[];
-    return conFaltan(await guardar({ ...base, banco_emisor: emisor || null, estado: "manual", detalle: textoFaltan(faltan) }), faltan);
-  }
-
-  // 2) Banxico (en cada cuenta posible hasta encontrarla)
-  try {
-    let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false };
-    let cuenta = porSpei[0];
-    for (const c of porSpei) { b = await consultarBanxico({ fecha: base.fecha, clave, emisor, monto, cuenta: c }); if (b.encontrada) { cuenta = c; break; } }
-    if (b.encontrada) {
-      return guardar({ ...base, banco_emisor: emisor, cuenta_destino: cuenta, estado: "liquidada", revisado_at: new Date().toISOString(),
-        ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
-        detalle: "Banxico confirma que sí llegó." });
-    }
-    if (montoSupuesto) return conFaltan(await guardar({ ...base, monto: null, banco_emisor: emisor, estado: "manual",
-      detalle: textoFaltan(["el monto"]) + " (Con el monto esperado, " + fmt(montoEsperado) + ", Banxico no la encontró.)" }), ["el monto"]);
-    return guardar({ ...base, banco_emisor: emisor, cuenta_destino: porSpei.length === 1 ? porSpei[0] : null, estado: "no_encontrada", revisado_at: new Date().toISOString(),
-      detalle: "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." });
-  } catch (e) {
-    return guardar({ ...base, banco_emisor: emisor, estado: "no_encontrada", detalle: "No se pudo consultar a Banxico en este momento (" + String((e as Error).message || e) + "). Se volverá a revisar." });
-  }
-}
-
-// ---------- Liga de pago (página pública: el cliente ve su pedido y sube su comprobante) ----------
-const n = (v: unknown) => Number(v) || 0;
-// deno-lint-ignore no-explicit-any
-const pagadoDe = (p: any) => n(p.anticipo) + n(p.pago_entrega) + n(p.descuento_entrega) + (Array.isArray(p.pagos) ? p.pagos.reduce((a: number, x: any) => a + n(x?.monto), 0) : 0);
-const mayus = (t: string) => String(t || "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-// deno-lint-ignore no-explicit-any
-function descripcion(p: any) {
-  if (p.categoria === "pastel") return `Pastel ${mayus(p.tamano_o_sabor)}${p.sabor ? " de " + mayus(p.sabor).toLowerCase() : ""}`;
-  const tipo = ({ cupcake: "Cupcakes", individual: "Cuchareables", panque: "Panqués" } as Record<string, string>)[p.categoria] || mayus(p.categoria);
-  return `${tipo}${p.sabor ? ": " + p.sabor : ""}`;
-}
-// deno-lint-ignore no-explicit-any
-async function datosLiga(admin: any, token: string) {
-  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
-  const { data: liga } = await admin.from("pago_ligas").select("*").eq("token", token).maybeSingle();
-  if (!liga) return null;
-  if (liga.tipo === "venta") {
-    const pagada = liga.estado === "pagada";
-    return { liga, peds: [], fechaPedido: "", nombreCompleto: "",
-      resumen: { tipo: "venta", folio: "Compra en mostrador", cliente: "", productos: Array.isArray(liga.detalle) ? liga.detalle : [],
-        total: n(liga.monto), pagado: pagada ? n(liga.monto) : 0, falta: pagada ? 0 : n(liga.monto), exacto: true,
-        estado: liga.estado, clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || "Jose Pablo Felix Grijalva" } };
-  }
-  const { data: peds } = await admin.from("pedidos")
-    .select("id,folio,created_at,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos")
-    .eq("folio", liga.folio).order("id");
-  if (!peds || !peds.length) return null;
-  // deno-lint-ignore no-explicit-any
-  const total = peds.reduce((a: number, p: any) => a + n(p.precio), 0);
-  // deno-lint-ignore no-explicit-any
-  const pagado = peds.reduce((a: number, p: any) => a + pagadoDe(p), 0);
-  // Día (hora de Culiacán) en que se capturó el pedido: una transferencia anterior no se acepta sola
-  // deno-lint-ignore no-explicit-any
-  const capturado = peds.map((p: any) => p.created_at).filter(Boolean).sort()[0];
-  const fechaPedido = capturado ? new Date(capturado).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" }) : "";
-  return {
-    liga, peds, fechaPedido, nombreCompleto: String(peds[0].nombre_cliente || "").trim(),
-    resumen: {
-      tipo: "pedido",
-      folio: "P-" + liga.folio,
-      cliente: String(peds[0].nombre_cliente || "").trim().split(/\s+/)[0] || "",
-      // deno-lint-ignore no-explicit-any
-      productos: peds.map((p: any) => ({ descripcion: descripcion(p), precio: n(p.precio) })),
-      fecha_entrega: peds[0].fecha_entrega, entrega: peds[0].entrega,
-      total, pagado, falta: Math.max(0, total - pagado),
-      clabe: CLABE, banco: "Banorte", titular: Deno.env.get("NOMBRE_CUENTA") || "Jose Pablo Felix Grijalva",
-    },
-  };
-}
-const fmt = (v: number) => "$" + v.toLocaleString("es-MX", { maximumFractionDigits: 2 });
-// Aviso a quien mandó la liga; los de "revisar" también a la directora
-// deno-lint-ignore no-explicit-any
-async function avisar(admin: any, para: string | null, aviso: Record<string, unknown>) {
-  const destinos = new Set<string>(para ? [para] : []);
-  if (aviso.tipo === "revisar" || !para) {
-    const { data: dirs } = await admin.from("perfiles").select("user_id").eq("rol", "director");
-    // deno-lint-ignore no-explicit-any
-    (dirs || []).forEach((d: any) => destinos.add(d.user_id));
-  }
-  for (const u of destinos) {
-    if (aviso.transferencia_id) {
-      const { data: ya } = await admin.from("avisos").select("id").eq("transferencia_id", aviso.transferencia_id).eq("para", u).limit(1);
-      if (ya && ya.length) continue;
-    }
-    await admin.from("avisos").insert([{ para: u, ...aviso }]);
-  }
-}
-// ¿El nombre de quien pagó (según Banxico) se parece al del cliente? (al menos una palabra en común)
-const palabras = (t: string) => norm(t).split(" ").filter((w) => w.length >= 3);
-function mismoNombre(a: string, b: string) { const pa = palabras(a), pb = new Set(palabras(b)); return !pa.length || !pb.size || pa.some((w) => pb.has(w)); }
-// deno-lint-ignore no-explicit-any
-async function accionLiga(admin: any, body: Record<string, unknown>) {
-  const d = await datosLiga(admin, String(body.token || ""));
-  if (!d) return { error: "Esta liga ya no es válida. Pídenos una nueva por WhatsApp." };
-  if (!d.liga.activa && d.resumen.falta > 0) return { error: "Esta liga ya no es válida. Pídenos una nueva por WhatsApp." };
-  if (body.accion === "liga_ver") return d.resumen;
-  if (d.resumen.falta <= 0) return { ...d.resumen, resultado: { estado: "ok", texto: "Este pedido ya está pagado. ¡Gracias!" } };
-  if (d.liga.intentos >= 15) return { ...d.resumen, resultado: { estado: "mal", texto: "Se alcanzó el límite de intentos con esta liga. Escríbenos por WhatsApp." } };
-  const archivos = archivosDe(body);
-  if (!archivos.length || archivos.reduce((a, x) => a + x.archivo.length, 0) > 28_000_000) return { ...d.resumen, resultado: { estado: "mal", texto: "Sube la foto o el PDF de tu comprobante (máximo 15 MB)." } };
-  await admin.from("pago_ligas").update({ intentos: d.liga.intentos + 1 }).eq("id", d.liga.id);
-
-  const r = await procesarComprobante(admin, archivos, null, d.liga.id, d.liga.tipo === "venta" ? n(d.liga.monto) : 0);
-  if (d.liga.tipo === "venta") return { ...d.resumen, ...(await cobroCaja(admin, d, r)) };
-  const quien = `${d.resumen.cliente || "Cliente"} · ${d.resumen.folio}`;
-  let res: { estado: string; texto: string };
-  if (r.error) res = { estado: "mal", texto: "No pudimos revisar tu comprobante en este momento. Intenta de nuevo en unos minutos. (" + r.error + ")" };
-  else if (r.duplicada) res = { estado: "mal", texto: "Este comprobante ya se usó en otro pago. Si crees que es un error, escríbenos por WhatsApp." };
-  else if (r.estado === "otra_cuenta") res = { estado: "mal", texto: "Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba." };
-  else if (r.faltan?.length) res = { estado: "mal", texto: textoCliente(r.faltan) };
-  else if (r.estado === "liquidada" && n(r.monto) > 0 && r.fecha && d.fechaPedido && String(r.fecha) < d.fechaPedido) {
-    // Transferencia de antes de que se capturara el pedido: puede ser un comprobante viejo → la revisa una persona
-    await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
-      texto: `Ojo, transferencia ANTERIOR al pedido: ${quien} subió una de ${fmt(n(r.monto))} del ${r.fecha}, y el pedido se capturó el ${d.fechaPedido}. Puede ser un comprobante viejo. Pagó: ${r.ordenante || "sin nombre"}.` });
-    res = { estado: "revision", texto: "Recibimos tu comprobante. Lo confirmamos en un momento y te avisamos." };
-  }
-  else if (r.estado === "liquidada" && n(r.monto) > 0) {
-    const { error } = await admin.rpc("registrar_pago_folio", { p_folio: d.liga.folio, p_monto: n(r.monto), p_transferencia: r.id });
-    if (error) {
-      res = /un_solo_uso|ya se us/i.test(error.message) ? { estado: "mal", texto: "Este comprobante ya se usó en otro pago." } : { estado: "mal", texto: "No pudimos registrar tu pago. Escríbenos por WhatsApp." };
-    } else {
-      const falta = Math.max(0, d.resumen.falta - n(r.monto)), demas = Math.max(0, n(r.monto) - d.resumen.falta);
-      const otroNombre = r.ordenante && !mismoNombre(String(r.ordenante), d.nombreCompleto);
-      await avisar(admin, d.liga.creada_por, { tipo: "info", folio: d.liga.folio, transferencia_id: r.id,
-        texto: `Pago recibido por la liga: ${quien} · ${fmt(n(r.monto))} (Banxico lo confirmó). Pagó: ${r.ordenante || "sin nombre"}${otroNombre ? " (no coincide con el cliente, revisa que sea correcto)" : ""}.`
-          + (demas > 0 ? ` Pagó ${fmt(demas)} de más: si se devuelve, solo a la misma cuenta de donde vino.` : falta > 0 ? " Falta " + fmt(falta) + "." : " Ya quedó pagado.") });
-      if (falta <= 0) await admin.from("pago_ligas").update({ activa: false }).eq("id", d.liga.id);
-      res = { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(n(r.monto))}.` + (demas > 0 ? ` Pagaste ${fmt(demas)} de más; te contactamos para regresártelo.` : falta > 0 ? ` Te faltan ${fmt(falta)}.` : " Tu pedido ya está pagado.") };
-    }
-  } else if (r.estado === "manual") {
-    if (r.id) {
-      await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
-        texto: `Revisa en la app del banco que el dinero esté DISPONIBLE (no retenido): ${quien} subió un comprobante${r.monto ? " de " + fmt(n(r.monto)) : ""}${r.fecha ? " del " + r.fecha : ""}${r.ordenante ? ", pagó " + r.ordenante : ""}.${r.fecha && d.fechaPedido && String(r.fecha) < d.fechaPedido ? " Ojo: es de antes de que se capturara el pedido (" + d.fechaPedido + ")." : ""} ${r.detalle || ""}` });
-      res = { estado: "revision", texto: "Recibimos tu comprobante. Lo confirmamos en un momento y te avisamos." };
-    } else res = { estado: "mal", texto: "No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco." + (r.detalle ? " (" + r.detalle + ")" : "") };
-  } else res = { estado: "espera", texto: "Tu transferencia todavía no aparece en Banxico. Si la acabas de hacer, espera 2 o 3 minutos y vuelve a subir el comprobante." };
-
-  const nuevo = await datosLiga(admin, String(body.token || ""));
-  return { ...(nuevo ? nuevo.resumen : { ...d.resumen, falta: 0 }), resultado: res };
-}
-
-// Cobro en caja: tiene que ser de HOY y por el monto EXACTO; la caja lo ve solo (sin avisos)
-// deno-lint-ignore no-explicit-any
-async function cobroCaja(admin: any, d: any, r: Record<string, any>) {
-  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
-  const monto = n(d.liga.monto);
-  const mal = (texto: string) => ({ resultado: { estado: "mal", texto } });
-  if (r.error) return mal("No pudimos revisar tu comprobante en este momento. Intenta de nuevo o pide ayuda en caja. (" + r.error + ")");
-  if (r.duplicada) return mal("Este comprobante ya se usó en otro pago.");
-  if (r.estado === "otra_cuenta") return mal("Este comprobante es a otra cuenta. Revisa que la CLABE sea la que aparece arriba.");
-  if (r.faltan?.length) return mal(textoCliente(r.faltan));
-  // En fin de semana o día festivo, la "fecha de operación" del SPEI es el siguiente día hábil (ej. sábado → lunes):
-  // se acepta de hoy hasta 4 días adelante, pero nunca de días anteriores.
-  const tope = new Date(Date.now() + 4 * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" });
-  if (r.fecha && (String(r.fecha) < hoy || String(r.fecha) > tope)) return mal("La transferencia no es de hoy. Haz una transferencia nueva por el monto exacto.");
-  if (r.monto && Math.abs(n(r.monto) - monto) > 0.009) return mal(`Tu transferencia es por ${fmt(n(r.monto))} y el monto a pagar es ${fmt(monto)}. Tienen que ser iguales; pide ayuda en caja.`);
-  if (r.estado === "liquidada") {
-    await admin.from("pago_ligas").update({ estado: "pagada", transferencia_id: r.id, activa: false }).eq("id", d.liga.id);
-    return { pagado: monto, falta: 0, estado: "pagada", resultado: { estado: "ok", texto: `¡Gracias! Recibimos tu pago de ${fmt(monto)}.` } };
-  }
-  if (r.estado === "manual" && r.id) {
-    await admin.from("pago_ligas").update({ estado: "revisar", transferencia_id: r.id }).eq("id", d.liga.id);
-    return { resultado: { estado: "revision", texto: "Recibimos tu comprobante. En caja lo confirman en un momento." } };
-  }
-  if (r.estado === "manual") return mal("No pudimos leer tu comprobante. Intenta con una foto más clara o el PDF del banco." + (r.detalle ? " (" + r.detalle + ")" : ""));
-  return { resultado: { estado: "espera", texto: "Tu transferencia todavía no aparece en Banxico. Espera 1 o 2 minutos y vuelve a subir el comprobante." } };
-}
-
-// ---------- Servidor ----------
+// ---------------------------------- Servidor ----------------------------------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   if (CLABE.length !== 18) return json({ error: "Falta el secret CLABE_DEPOSITOS en Supabase." }, 500);
 
-  let body: Record<string, unknown> = {};
+  let body: Fila = {};
   try { body = await req.json(); } catch { return json({ error: "Solicitud vacía." }, 400); }
 
-  // ---- Liga de pago: la usa el cliente sin cuenta; solo sirve con un token válido de su pedido
+  // Liga de pago: la usa el cliente sin cuenta; solo sirve con un token válido
   if (body.accion === "liga_ver" || body.accion === "liga_pagar") {
     try { return json(await accionLiga(admin, body)); }
-    catch (e) { return json({ error: "No se pudo cargar: " + String((e as Error).message || e) }, 500); }
+    catch (e) { console.error("liga:", e); return json({ error: "No se pudo cargar: " + String((e as Error).message || e) }, 500); }
   }
 
-  // Solo directora y colaborador
+  // Lo demás: solo directora y colaborador
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: u } = await admin.auth.getUser(token);
   if (!u?.user) return json({ error: "Inicia sesión otra vez." }, 401);
   const { data: perfil } = await admin.from("perfiles").select("rol").eq("user_id", u.user.id).maybeSingle();
   if (!perfil || !["director", "colaborador"].includes(perfil.rol)) return json({ error: "Sin permiso." }, 403);
-  // ---- Leer un ticket de compra (solo directora): regresa lo leído; el sistema lo guarda después de revisarlo
-  if (body.accion === "ticket") {
-    if (perfil.rol !== "director") return json({ error: "Sin permiso." }, 403);
-    const lista = Array.isArray(body.archivos) ? body.archivos as { archivo: string; tipo: string }[] : [{ archivo: String(body.archivo || ""), tipo: String(body.tipo || "image/jpeg") }];
-    const archivos = lista.filter((a) => a && a.archivo).slice(0, 5).map((a) => ({ archivo: String(a.archivo), tipo: String(a.tipo || "image/jpeg") }));
-    if (!archivos.length) return json({ error: "Falta la foto del ticket." }, 400);
-    try {
+
+  try {
+    if (body.accion === "ticket") {
+      if (perfil.rol !== "director") return json({ error: "Sin permiso." }, 403);
+      const archivos = archivosDe(body, 5);
+      if (!archivos.length) return json({ error: "Falta la foto del ticket." }, 400);
       const ins = Array.isArray(body.insumos) ? (body.insumos as { id: number; nombre: string; unidad: string }[]).slice(0, 400) : [];
       const tie = Array.isArray(body.tiendas) ? (body.tiendas as string[]).slice(0, 50) : [];
-      return json({ lectura: await leerTicket(archivos, ins, tie) });
-    } catch (e) { return json({ error: String((e as Error).message || e) }); }
-  }
-
-  // ---- Volver a revisar (botón "Revisar transferencias"): sin IA, solo Banxico
-  if (body.accion === "revisar") {
-    const desde = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
-    const { data: filas } = await admin.from("transferencias").select("*")
-      .in("estado", ["no_encontrada", "liquidada"]).gte("fecha", desde).order("fecha").limit(150);
-    const cambios: unknown[] = [];
-    for (const t of filas || []) {
-      if (!t.clave_rastreo || !t.banco_emisor || !t.monto) continue;
-      try {
-        const cuentas = t.cuenta_destino ? [t.cuenta_destino] : t.estado === "liquidada" ? [CLABE] : conBanco(CUENTAS).filter((c) => receptorDe(c) !== t.banco_emisor);
-        let b: Awaited<ReturnType<typeof consultarBanxico>> = { encontrada: false };
-        for (const c of cuentas) { b = await consultarBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisor: t.banco_emisor, monto: Number(t.monto), cuenta: c }); if (b.encontrada) { if (!t.cuenta_destino) t.cuenta_destino_nueva = c; break; } }
-        const nuevo = b.encontrada ? "liquidada" : "no_encontrada";
-        const upd: Record<string, unknown> = { revisado_at: new Date().toISOString() };
-        if (t.cuenta_destino_nueva) upd.cuenta_destino = t.cuenta_destino_nueva;
-        if (nuevo !== t.estado) {
-          upd.estado = nuevo;
-          upd.detalle = nuevo === "liquidada" ? "Banxico ya la confirma: sí llegó." : "Antes aparecía y ahora Banxico ya no la encuentra. Revísala en el banco.";
-          if (b.encontrada && b.ordenante) upd.ordenante = b.ordenante;
-          cambios.push({ id: t.id, antes: t.estado, ahora: nuevo, monto: t.monto, ordenante: t.ordenante, pedido_id: t.pedido_id, venta_id: t.venta_id });
-        }
-        await admin.from("transferencias").update(upd).eq("id", t.id);
-      } catch { /* si Banxico falla, se intenta la próxima vez */ }
-      await new Promise((r) => setTimeout(r, 400));   // sin saturar a Banxico
+      try { return json({ lectura: await leerTicket(archivos, ins, tie) }); }
+      catch (e) { return json({ error: String((e as Error).message || e) }); }
     }
-    return json({ revisadas: (filas || []).length, cambios });
-  }
 
-  // ---- Reintentar una (ej. Banxico aún no la tenía hace un minuto)
-  if (body.accion === "reintentar") {
-    const { data: t } = await admin.from("transferencias").select("*").eq("id", Number(body.id)).maybeSingle();
-    if (!t) return json({ error: "No se encontró." }, 404);
-    return json(await revisarUna(admin, t));
-  }
+    // Revisar las pendientes de los últimos 60 días (sin IA, solo Banxico)
+    if (body.accion === "revisar") {
+      const desde = sumarDias(hoyMx(), -60);
+      const { data: filas } = await admin.from("transferencias").select("*").eq("estado", "no_encontrada").gte("fecha", desde).order("fecha").limit(40);
+      const cambios: unknown[] = [];
+      for (const t of filas || []) {
+        const r = await revisarGuardada(admin, t);
+        if (r.estado !== t.estado) cambios.push({ id: t.id, antes: t.estado, ahora: r.estado, monto: r.monto, ordenante: r.ordenante, pedido_id: t.pedido_id, venta_id: t.venta_id });
+        if (/esperar/.test(r.detalle || "")) break;   // Banxico pidió esperar: se sigue la próxima vez
+        await esperar(PAUSA_BANXICO_MS);
+      }
+      return json({ revisadas: (filas || []).length, cambios });
+    }
 
-  if (body.accion !== "validar") return json({ error: "Acción no válida." }, 400);
-  const archivos = archivosDe(body);
-  if (!archivos.length) return json({ error: "Falta el comprobante." }, 400);
-  const r = await procesarComprobante(admin, archivos, u.user.id, null, aNumero(body.monto_esperado));
-  return json(r, r.error ? 500 : 200);
+    if (body.accion === "reintentar") {
+      const { data: t } = await admin.from("transferencias").select("*").eq("id", Number(body.id)).maybeSingle();
+      if (!t) return json({ error: "No se encontró." }, 404);
+      return json(await revisarGuardada(admin, t));
+    }
+
+    if (body.accion === "validar") {
+      const archivos = archivosDe(body);
+      if (!archivos.length) return json({ error: "Falta el comprobante." }, 400);
+      const r = await validarComprobante(admin, archivos, { subidoPor: u.user.id, ligaId: null, montoEsperado: aNumero(body.monto_esperado) });
+      return json(r, r.error ? 500 : 200);
+    }
+    return json({ error: "Acción no válida." }, 400);
+  } catch (e) {
+    console.error("error:", e);
+    return json({ error: "Error inesperado: " + String((e as Error).message || e) }, 500);
+  }
 });

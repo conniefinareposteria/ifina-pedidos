@@ -409,14 +409,27 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   if (!L.monto && b.peor === "no_encontrada") {
     return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve el monto (con ${fmt(ctx.montoEsperado)} Banxico no la encuentra). Pide otra foto donde se vea.` })), faltan: ["el monto"] };
   }
+  // Fin de semana / después del cierre: la fecha de operación todavía no llega y Banxico aún no la da.
+  // El dinero ya está en la cuenta: se revisa en la app del banco y "Revisar transferencias" la confirma ese día.
+  if (L.fecha > hoyMx() && (b.peor === "no_encontrada" || b.peor === "error")) {
+    return guardar({ ...base, banco_emisor: emisorLeido || null, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
+      estado: "manual", revisado_at: new Date().toISOString(), detalle: textoFutura(L.fecha) });
+  }
   return guardar({ ...base, banco_emisor: emisorLeido || null, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
     estado: "no_encontrada", revisado_at: new Date().toISOString(), detalle: TEXTO_BUSQUEDA[b.peor] });
+}
+const MARCA_FUTURA = "Banxico la registra el";
+function textoFutura(iso: string) {
+  const dia = new Date(iso + "T12:00:00Z").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return `Transferencia de fin de semana o fuera de horario: ${MARCA_FUTURA} ${dia}. Revisa en la app del banco que el dinero llegó; ese día se confirma sola.`;
 }
 
 // Volver a preguntar a Banxico por una transferencia guardada (sin gastar en la IA)
 // deno-lint-ignore no-explicit-any
 async function revisarGuardada(admin: any, t: Fila): Promise<Fila> {
-  if (t.estado !== "no_encontrada" || !t.clave_rastreo || !t.monto || !t.fecha) return t;
+  const futura = t.estado === "manual" && String(t.detalle || "").includes(MARCA_FUTURA);
+  if ((t.estado !== "no_encontrada" && !futura) || !t.clave_rastreo || !t.monto || !t.fecha) return t;
+  if (futura && t.fecha > hoyMx()) return t;   // todavía no llega el día
   const guardado = textoADestino(t.cuenta_destino || "");
   const emisor = t.banco_emisor || bancoPorNombre(t.banco_emisor_nombre || "") || bancoPorClave(t.clave_rastreo);
   const destinos = (guardado ? [guardado] : destinosPosibles("", "")).filter((d) => d.receptor !== emisor);
@@ -426,7 +439,7 @@ async function revisarGuardada(admin: any, t: Fila): Promise<Fila> {
     Object.assign(upd, { estado: "liquidada", detalle: "Banxico confirma que sí llegó.", monto: b.encontrada.monto, fecha: b.encontrada.fecha || t.fecha,
       banco_emisor: b.emisor, cuenta_destino: b.destino ? destinoATexto(b.destino) : t.cuenta_destino });
     if (b.encontrada.ordenante) upd.ordenante = b.encontrada.ordenante;
-  } else {
+  } else if (!futura) {
     upd.detalle = TEXTO_BUSQUEDA[b.peor];
   }
   const { data } = await admin.from("transferencias").update(upd).eq("id", t.id).select().single();
@@ -627,7 +640,8 @@ Deno.serve(async (req) => {
     // Revisar las pendientes de los últimos 60 días (sin IA, solo Banxico)
     if (body.accion === "revisar") {
       const desde = sumarDias(hoyMx(), -60);
-      const { data: filas } = await admin.from("transferencias").select("*").eq("estado", "no_encontrada").gte("fecha", desde).order("fecha").limit(40);
+      const { data: todas } = await admin.from("transferencias").select("*").in("estado", ["no_encontrada", "manual"]).gte("fecha", desde).order("fecha").limit(80);
+      const filas = (todas || []).filter((t: Fila) => t.estado === "no_encontrada" || (String(t.detalle || "").includes(MARCA_FUTURA) && t.fecha <= hoyMx())).slice(0, 40);
       const cambios: unknown[] = [];
       for (const t of filas || []) {
         const r = await revisarGuardada(admin, t);

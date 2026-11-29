@@ -179,7 +179,7 @@ ${URL_PAGO}${data.token}` });
       const minCaja = (opc.fechaMinima && opc.fechaMinima()) || fechaHoyStr();
       if(r.fecha && r.fecha < minCaja){ alert(minCaja < fechaHoyStr() ? 'La transferencia es de antes de que se capturara el pedido. No se puede usar.' : 'La transferencia no es de hoy. En caja solo se aceptan transferencias de hoy.'); return false; }
       if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009){ alert(`El comprobante es por ${fmtDinero(r.monto)} y la parte de transferencia de la venta es ${fmtDinero(esperado)}.\nTienen que ser iguales: corrige el monto de transferencia.`); return false; }
-      if(r.estado === 'manual') return confirm('Esta transferencia no se puede revisar con Banxico (ej. Banorte a Banorte).\nRevisa en la app del banco que el dinero esté DISPONIBLE (no retenido). ¿Ya lo revisaste?');
+      if(r.estado === 'manual') return confirm('Esta transferencia no se puede confirmar con Banxico en este momento.\n' + (r.detalle || '') + '\n\n¿Ya revisaste en la app del banco que el dinero está DISPONIBLE (no retenido)?');
       return true;
     }
     if(r.error){ return confirm('No se pudo revisar el comprobante (' + r.error + ').\n¿Guardar el pago de todas formas? Revísalo a mano en el banco.'); }

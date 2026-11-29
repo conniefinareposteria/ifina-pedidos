@@ -225,4 +225,21 @@ BANXICO.push({clave:'PEND1', fecha:'2026-11-30', emisor:'40012', receptor:'40072
 reset(); r=await call({accion:'revisar'});
 console.log(log, DB.transferencias.filter(t=>t.estado==="no_encontrada").map(t=>[t.id,t.clave_rastreo,t.fecha,t.detalle])); ok('revisar: la pendiente ya aparece (con fecha del lunes)', r.cambios?.some(c=>c.id===700&&c.ahora==='liquidada'), JSON.stringify(r));
 
+
+// ===== FIN DE SEMANA (fecha de operación todavía no llega) =====
+console.log('\nFIN DE SEMANA');
+DB.pago_ligas.push({id:30, token:'tok_findefindefindefinde1', tipo:'venta', monto:60, detalle:[], intentos:0, activa:true, estado:'pendiente'});
+const manana = new Date(Date.now()+864e5).toLocaleDateString('en-CA',{timeZone:'America/Mazatlan'});
+IA={es_comprobante:true, clave_rastreo:'MBANFUT1', fecha_operacion:manana, monto:'$60.00', banco_origen:null, banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
+reset(); r=await call({accion:'liga_pagar', token:'tok_findefindefindefinde1', archivos:A}, false);
+const fila = DB.transferencias.find(t=>t.clave_rastreo==='MBANFUT1');
+ok('liga caja, fecha de mañana y Banxico aún no la da → a revisar en la app (no "espera")', r.resultado?.estado==='revision' && fila?.estado==='manual' && /registra el/.test(fila.detalle), JSON.stringify(r.resultado)+' '+JSON.stringify(fila));
+IA={...IA, clave_rastreo:'MBANFUT2'}; reset(); r=await call({accion:'validar', archivos:A, monto_esperado:60});
+ok('caja directa: igual, "Revisar a mano" con el motivo', r.estado==='manual' && /fin de semana/.test(r.detalle), JSON.stringify(r));
+// llega el día: se marca la fila como de hoy y Banxico ya la tiene
+fila.fecha = hoy; DB.transferencias.filter(t=>t.clave_rastreo==='MBANFUT1').forEach(t=>t.fecha=hoy);
+BANXICO.push({clave:'MBANFUT1', fecha:hoy, emisor:'40012', receptor:'40072', cuenta:'072730013832057231', monto:60});
+reset(); r=await call({accion:'revisar'});
+ok('ese día, "Revisar transferencias" la confirma sola', DB.transferencias.filter(t=>t.clave_rastreo==='MBANFUT1').every(t=>t.estado==='liquidada'), JSON.stringify(r));
+
 console.log('\n' + (fallas ? fallas+' FALLAS' : 'TODO BIEN'));

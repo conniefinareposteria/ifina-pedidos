@@ -76,7 +76,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     if(!f) return;
     try{
       const { base64, tipo } = await archivoABase64(f);
-      await llamar({ accion:'validar', archivo: base64, tipo });
+      await llamar({ accion:'validar', archivo: base64, tipo, monto_esperado: Number(montoEsperado ? montoEsperado() : 0) || 0 });
     }catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
   });
 

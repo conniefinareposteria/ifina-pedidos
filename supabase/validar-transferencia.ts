@@ -62,7 +62,7 @@ async function leerComprobante(base64: string, tipo: string) {
  "clave_rastreo": "clave de rastreo completa tal cual, sin espacios (puede venir partida en dos renglones: júntala); si no hay, la referencia numérica; si no hay ninguna, null",
  "es_clave_rastreo": true si el dato anterior es la clave de rastreo, false si es referencia,
  "fecha": "YYYY-MM-DD de la operación",
- "monto": número sin comas,
+ "monto": número sin comas ni signo de pesos (ej. 650.00 → 650),
  "banco_origen": "banco o app desde donde se ENVIÓ (ej. BBVA, BanCoppel, Nu, Santander). Si no está escrito, dedúcelo del logo o diseño del comprobante (ej. azul marino con 'Transferir' y clave que empieza con MBAN = BBVA); si no se puede, null",
  "banco_destino": "banco que RECIBE",
  "cuenta_destino_ultimos": "últimos dígitos visibles de la cuenta, CLABE o tarjeta destino (ej. *7997 → 7997), solo números",
@@ -80,6 +80,15 @@ async function leerComprobante(base64: string, tipo: string) {
   return jsonDeTexto(texto, "comprobante");
 }
 // Saca el JSON de la respuesta de la IA (tolera ```json, comas sobrantes y texto alrededor)
+// Convierte "$1,350.00", "650.00 MXN", "60,00" o 650 en número
+function aNumero(v: unknown): number {
+  if (typeof v === "number") return isFinite(v) ? v : 0;
+  let t = String(v ?? "").replace(/[^\d.,]/g, "");
+  if (/,\d{2}$/.test(t) && !t.includes(".")) t = t.replace(",", ".");
+  t = t.replace(/,/g, "");
+  const x = parseFloat(t);
+  return isFinite(x) ? x : 0;
+}
 function jsonDeTexto(texto: string, que: string) {
   const m = texto.match(/\{[\s\S]*\}/);
   if (!m) { console.error("IA sin JSON (" + que + "):", texto.slice(0, 500)); throw new Error("La IA no regresó datos del " + que); }
@@ -199,7 +208,7 @@ async function revisarUna(admin: any, t: Record<string, any>) {
 
 // ---------- Validar un comprobante (lo usa el sistema y la liga de pago) ----------
 // deno-lint-ignore no-explicit-any
-async function procesarComprobante(admin: any, archivo: string, tipo: string, subidoPor: string | null, ligaId: number | null): Promise<Record<string, any>> {
+async function procesarComprobante(admin: any, archivo: string, tipo: string, subidoPor: string | null, ligaId: number | null, montoEsperado = 0): Promise<Record<string, any>> {
 
   // 1) Leer
   let L: Record<string, unknown>;
@@ -215,7 +224,9 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
   if (L.es_comprobante === false) { console.error("La IA dice que no es comprobante:", JSON.stringify(L).slice(0, 400)); return { estado: "manual", detalle: "Eso no parece un comprobante de transferencia." }; }
   const clave = String(L.clave_rastreo || "").replace(/\s+/g, "");
   const fecha = String(L.fecha || "");
-  const monto = Number(L.monto) || 0;
+  // Si la IA no leyó el monto, se usa el esperado: Banxico solo la encuentra si el monto coincide, así que no se puede colar uno falso
+  const montoSupuesto = !aNumero(L.monto) && montoEsperado > 0;
+  const monto = aNumero(L.monto) || (montoSupuesto ? montoEsperado : 0);
   const base = { clave_rastreo: clave || null, fecha: /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null, monto: monto || null,
     banco_emisor_nombre: L.banco_origen || null, ordenante: L.nombre_ordenante || null, concepto: L.concepto || null };
 
@@ -279,6 +290,7 @@ async function procesarComprobante(admin: any, archivo: string, tipo: string, su
         ordenante: b.ordenante || base.ordenante, banco_emisor_nombre: b.banco || base.banco_emisor_nombre, monto: b.monto, concepto: b.concepto || base.concepto,
         detalle: "Banxico confirma que sí llegó." });
     }
+    if (montoSupuesto) return guardar({ ...base, monto: null, banco_emisor: emisor, estado: "manual", detalle: "No se leyó el monto y Banxico no la encontró por " + montoEsperado + ". Revísala a mano." });
     return guardar({ ...base, banco_emisor: emisor, cuenta_destino: porSpei.length === 1 ? porSpei[0] : null, estado: "no_encontrada", revisado_at: new Date().toISOString(),
       detalle: "Banxico todavía no la encuentra. Si se acaba de hacer, espera unos minutos y vuelve a revisar; si no aparece, puede ser falsa." });
   } catch (e) {
@@ -368,7 +380,7 @@ async function accionLiga(admin: any, body: Record<string, unknown>) {
   if (!archivo || archivo.length > 21_000_000) return { ...d.resumen, resultado: { estado: "mal", texto: "Sube la foto o el PDF de tu comprobante (máximo 15 MB)." } };
   await admin.from("pago_ligas").update({ intentos: d.liga.intentos + 1 }).eq("id", d.liga.id);
 
-  const r = await procesarComprobante(admin, archivo, tipo, null, d.liga.id);
+  const r = await procesarComprobante(admin, archivo, tipo, null, d.liga.id, d.liga.tipo === "venta" ? n(d.liga.monto) : 0);
   if (d.liga.tipo === "venta") return { ...d.resumen, ...(await cobroCaja(admin, d, r)) };
   const quien = `${d.resumen.cliente || "Cliente"} · ${d.resumen.folio}`;
   let res: { estado: string; texto: string };
@@ -504,6 +516,6 @@ Deno.serve(async (req) => {
   if (body.accion !== "validar") return json({ error: "Acción no válida." }, 400);
   const archivo = String(body.archivo || ""), tipo = String(body.tipo || "image/jpeg");
   if (!archivo) return json({ error: "Falta el comprobante." }, 400);
-  const r = await procesarComprobante(admin, archivo, tipo, u.user.id, null);
+  const r = await procesarComprobante(admin, archivo, tipo, u.user.id, null, aNumero(body.monto_esperado));
   return json(r, r.error ? 500 : 200);
 });

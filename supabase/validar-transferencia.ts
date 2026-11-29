@@ -79,7 +79,7 @@ async function leerComprobante(archivos: Archivo[], modelo = MODELO) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: modelo, max_tokens: 1500, temperature: 0, messages: [{ role: "user", content: [...bloques, { type: "text", text: pide }] }] }),
+    body: JSON.stringify({ model: modelo, max_tokens: 1500, messages: [{ role: "user", content: [...bloques, { type: "text", text: pide }] }] }),
   });
   const d = await r.json();
   if (!r.ok) throw new Error("La IA no pudo leer el comprobante: " + (d?.error?.message || r.status));

@@ -309,7 +309,7 @@ async function guardarPagoPedido(){
   if(!(monto > 0)){ msg.className = 'msg err'; msg.textContent = 'Escribe el monto que pagó.'; return; }
   if(!pgMetodo){ msg.className = 'msg err'; msg.textContent = 'Elige el método de pago.'; return; }
   if(pgMetodo === 'transferencia' && !(await compPG.revisarAntesDeGuardar())) return;
-  const pagos = [...pagosDe(p), { monto, metodo: pgMetodo, fecha: new Date().toISOString() }];
+  const pagos = [...pagosDe(p), { monto, metodo: pgMetodo, fecha: new Date().toISOString(), origen: 'sistema', por: rolActual }];
   const btn = document.getElementById('pg-guardar'); btn.disabled = true; btn.textContent = 'Guardando...';
   const { data, error } = await sb.from('pedidos').update({ pagos }).eq('id', p.id).select();
   btn.disabled = false; btn.textContent = 'Guardar pago';

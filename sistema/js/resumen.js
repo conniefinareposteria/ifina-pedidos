@@ -1,4 +1,13 @@
-// Resumen e Historial (solo directora).
+// Resumen (solo directora): periodo arriba y 4 pestañas.
+//  · Resumen: cifras clave vs. periodo anterior, estado de resultados, gráfica de ventas (por día o por mes) y top 5.
+//  · Ventas: dónde se vendió, cómo pagaron, ticket promedio y ventas por día de la semana.
+//  · Productos: lista completa (buscar, filtrar, ordenar, vs. periodo anterior) y gráfica de cada producto.
+//  · Gastos: compras por tienda, costos fijos (de Finanzas) e insumos que más subieron.
+// Venta = mostrador del día + pedidos que se ENTREGAN en el periodo (ventaPorDia, igual que el Historial).
+
+let resDatos = null;            // lo último calculado
+let resTab = 'resumen';
+let resProdOrden = { k:'v', asc:false };
 
 function abrirResumen(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
@@ -6,612 +15,293 @@ function abrirResumen(){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-resumen').classList.add('active');
   cargarTransferencias();
-  if(!document.getElementById('resumen-desde').value){
-    rangoResumenRapido('semana');
-  }
+  if(!document.getElementById('resumen-desde').value) rangoResumenRapido('mes');
 }
 function rangoResumenRapido(tipo){
   const hoy = new Date();
   let desde = new Date(hoy);
-  let hasta = new Date(hoy);
-  if(tipo === 'semana'){
-    desde.setDate(hoy.getDate() - hoy.getDay() + 1);
-  } else if(tipo === 'mes'){
-    desde = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-  }
+  if(tipo === 'semana') desde.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+  else if(tipo === 'mes') desde = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  else if(tipo === '3m') desde = new Date(hoy.getFullYear(), hoy.getMonth() - 2, 1);
   document.getElementById('resumen-desde').value = fechaStrDesdeDate(desde);
-  document.getElementById('resumen-hasta').value = fechaStrDesdeDate(hasta);
+  document.getElementById('resumen-hasta').value = fechaStrDesdeDate(hoy);
+  document.querySelectorAll('#res-rapido button').forEach(b=> b.classList.toggle('sel', b.dataset.p === tipo));
   generarResumen();
 }
 function ponerTabResumen(t){
-  document.querySelectorAll('#res-tabs button').forEach(b=>b.classList.toggle('sel', b.dataset.r === t));
-  ['todo','local','pedidos'].forEach(k=> document.getElementById('res-panel-' + k).style.display = k === t ? 'block' : 'none');
+  resTab = t;
+  document.querySelectorAll('#res-tabs button').forEach(b=> b.classList.toggle('sel', b.dataset.r === t));
+  ['resumen','ventas','productos','gastos'].forEach(k=>{ const el = document.getElementById('res-v-' + k); if(el) el.style.display = k === t ? 'block' : 'none'; });
+  if(resDatos) requestAnimationFrame(()=> dibujarGraficasResumen());
 }
 document.querySelectorAll('#res-tabs button').forEach(b=> b.addEventListener('click', ()=> ponerTabResumen(b.dataset.r)));
-async function generarResumen(){
-  generarResumenTickets();
-  return generarResumenBase();
+['resumen-desde','resumen-hasta'].forEach(id=> document.getElementById(id).addEventListener('change', ()=>{
+  document.querySelectorAll('#res-rapido button').forEach(b=> b.classList.remove('sel'));
+  generarResumen();
+}));
+
+// ---------- utilidades ----------
+const resF = s => new Date(s + 'T12:00:00');
+const resDias = (a, b) => Math.round((resF(b) - resF(a)) / 864e5) + 1;
+function resSumarDias(s, n){ const d = resF(s); d.setDate(d.getDate() + n); return fechaStrDesdeDate(d); }
+const resPct = (a, b) => b ? Math.round(a / b * 100) + '%' : '';
+function resCambio(act, ant){
+  if(!ant) return '<span class="res-cambio">sin periodo anterior</span>';
+  const c = Math.round((act / ant - 1) * 100);
+  return `<span class="res-cambio ${c >= 0 ? 'sube' : 'baja'}">${c >= 0 ? '▲' : '▼'} ${Math.abs(c)}% vs periodo anterior</span>`;
 }
-// Resumen basado en los tickets del punto de venta (Local) y en los pedidos agendados (Pedidos)
-async function generarResumenTickets(){
-  const desde = document.getElementById('resumen-desde').value;
-  const hasta = document.getElementById('resumen-hasta').value;
-  const pL = document.getElementById('res-panel-local'), pP = document.getElementById('res-panel-pedidos'), pT = document.getElementById('res-todo-extra');
-  if(!desde || !hasta){ pL.innerHTML = pP.innerHTML = pT.innerHTML = ''; return; }
-  pL.innerHTML = pP.innerHTML = pT.innerHTML = '<div class="loading">Calculando...</div>';
-  const ini = new Date(desde + 'T00:00:00').toISOString(), fin = new Date(hasta + 'T23:59:59').toISOString();
-  const [rv, rp] = await Promise.all([
-    sb.from('ventas').select('*').gte('fecha', desde).lte('fecha', hasta),
-    sb.from('pedidos').select('*').gte('fecha_entrega', ini).lte('fecha_entrega', fin)
-  ]);
-  if(rv.error || rp.error){ const m = '<div class="empty">No se pudo calcular: ' + escHtml((rv.error||rp.error).message) + '</div>'; pL.innerHTML = pP.innerHTML = pT.innerHTML = m; return; }
-  const ventas = rv.data || [], pedidos = rp.data || [];
+const resDin = v => (v < 0 ? '−' : '') + fmtDinero(Math.round(Math.abs(v)));
+const resMes = m => ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][Number(m.slice(5, 7)) - 1] + ' ' + m.slice(2, 4);
 
-  // ---- LOCAL: solo lo que se vende en mostrador (sin lo pagado de pedidos agendados)
-  let ventaLocal = 0, tickets = 0, ticketsConPedido = 0;
-  const met = { efectivo:0, tarjeta:0, transferencia:0 };
-  const prod = {}; let cortN = 0, cort$ = 0, merN = 0, mer$ = 0;
-  ventas.forEach(v=>{
-    const items = v.items || [];
-    const vendidos = items.filter(i=> i.tipo === 'local' && !i.merma && !i.cortesia);
-    items.filter(i=> i.tipo === 'local').forEach(i=>{
-      const q = Number(i.cantidad)||0, $ = (Number(i.precio)||0) * q;
-      if(i.merma){ merN += q; mer$ += $; return; }
-      if(i.cortesia){ cortN += q; cort$ += $; return; }
-      const k = i.nombre || i.clave; (prod[k] = prod[k] || { q:0, $:0 }); prod[k].q += q; prod[k].$ += $;
-    });
-    const ml = Number(v.monto_local)||0;
-    if(vendidos.length && ml > 0){
-      tickets++; ventaLocal += ml;
-      repartoVenta(v, ml).forEach(r=>{ if(r.m in met) met[r.m] += r.monto; });
-      if(items.some(i=> i.tipo === 'pedido')) ticketsConPedido++;
-    }
-  });
-  const promLocal = tickets ? ventaLocal / tickets : 0;
-  const ranking = Object.entries(prod).sort((a,b)=> b[1].q - a[1].q);
-  const tile = (l, v, sub, azul) => `<div class="total-box${azul ? '' : ' caramelo'}"><div class="tb-label">${l}</div><div class="tb-monto">${v}</div>${sub ? `<div class="tb-sub">${sub}</div>` : ''}</div>`;
-  const filasProd = ranking.map(([n, x], i)=> `<tr><td class="num">${i+1}</td><td class="nombre">${escHtml(n)}</td><td class="n">${x.q}</td><td class="n">${fmtDinero(x.$)}</td></tr>`).join('');
-  pL.innerHTML = `
-    <div class="totales-top">
-      ${tile('Venta local', fmtDinero(ventaLocal), `${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}`, true)}
-      ${tile('Ticket promedio', fmtDinero(Math.round(promLocal)), 'Solo lo comprado en mostrador')}
-      ${tile('Por método', fmtDinero(met.efectivo), `Efectivo · Tarjeta ${fmtDinero(met.tarjeta)} · Transf. ${fmtDinero(met.transferencia)}`)}
-      ${tile('Cortesías y merma', cortN + merN + ' piezas', `Cortesía ${cortN} (${fmtDinero(cort$)}) · Merma ${merN} (${fmtDinero(mer$)})`)}
-    </div>
-    ${ticketsConPedido ? `<div class="hint" style="margin:-10px 0 14px;">${ticketsConPedido} ${ticketsConPedido === 1 ? 'cliente llegó' : 'clientes llegaron'} por un pedido y además compró en mostrador (solo cuenta lo de mostrador).</div>` : ''}
-    <div class="seccion-resumen"><h3>Lo que más se vende en el local</h3>
-      ${filasProd ? `<div class="tabla-wrap" style="max-width:720px;"><table class="tabla-pedidos"><thead><tr><th>#</th><th>Producto</th><th class="n">Piezas</th><th class="n">Total</th></tr></thead><tbody>${filasProd}</tbody></table></div>` : '<div class="empty">Sin ventas de mostrador en este rango.</div>'}
-    </div>`;
-
-  // ---- PEDIDOS: lo agendado para entregar en el rango
-  let totPed = 0, cobradoPed = 0;
-  const porCat = {}, porProd = {};
+// Productos vendidos: mostrador (items del punto de venta) + pedidos entregados
+function resProductos(ventas, pedidos){
+  const P = {};
+  const add = (n, c, q, v, f) => { const x = (P[n] = P[n] || { n, c, u:0, v:0, dias:{} }); x.u += q; x.v += v; x.dias[f] = (x.dias[f] || 0) + v; };
+  const catLocal = { cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', pastel:'Pasteles' };
+  ventas.forEach(v=> (v.items || []).forEach(i=>{
+    if(i.tipo !== 'local' || i.merma || i.cortesia) return;
+    const q = Number(i.cantidad) || 0;
+    add(i.nombre || i.clave, catLocal[i.categoria] || formatNombre(i.categoria || 'Otros'), q, (Number(i.precio) || 0) * q, v.fecha);
+  }));
   pedidos.forEach(p=>{
-    const t = Number(p.precio)||0; totPed += t; cobradoPed += Math.min(t, pagadoDe(p));
-    const c = {pastel:'Pastel', cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués'}[p.categoria] || p.categoria || 'Otro';
-    (porCat[c] = porCat[c] || { n:0, $:0 }); porCat[c].n++; porCat[c].$ += t;
-    const k = p.categoria === 'pastel' ? `Pastel ${formatNombre(p.tamano_o_sabor)} ${formatNombre(p.sabor)}` : (p.sabor || c);
-    (porProd[k] = porProd[k] || { n:0, $:0 }); porProd[k].n++; porProd[k].$ += t;
+    const c = { pastel:'Pasteles', cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués' }[p.categoria] || 'Otros';
+    const n = p.categoria === 'pastel' ? `Pastel ${formatNombre(p.tamano_o_sabor).toLowerCase()} ${formatNombre(p.sabor)}` : `${c} (pedido)${p.sabor ? ': ' + p.sabor : ''}`;
+    add(n, c, 1, Math.max(0, (Number(p.precio) || 0) - (Number(p.descuento_entrega) || 0)), fechaStrDesdeDate(new Date(p.fecha_entrega)));
   });
-  const cobradoLocalPed = ventas.reduce((a,v)=> a + (Number(v.monto_pedidos)||0), 0);
-  const promPed = pedidos.length ? totPed / pedidos.length : 0;
-  const filasCat = Object.entries(porCat).sort((a,b)=> b[1].$ - a[1].$).map(([n,x])=> `<tr><td class="nombre">${escHtml(n)}</td><td class="n">${x.n}</td><td class="n">${fmtDinero(x.$)}</td></tr>`).join('');
-  const filasPP = Object.entries(porProd).sort((a,b)=> b[1].n - a[1].n).map(([n,x],i)=> `<tr><td class="num">${i+1}</td><td class="nombre">${escHtml(n)}</td><td class="n">${x.n}</td><td class="n">${fmtDinero(x.$)}</td></tr>`).join('');
-  pP.innerHTML = `
-    <div class="totales-top">
-      ${tile('Pedidos agendados', fmtDinero(totPed), `${pedidos.length} ${pedidos.length === 1 ? 'pedido' : 'pedidos'}`, true)}
-      ${tile('Ticket promedio', fmtDinero(Math.round(promPed)), 'Por pedido')}
-      ${tile('Cobrado', fmtDinero(cobradoPed), `Falta por cobrar ${fmtDinero(Math.max(0, totPed - cobradoPed))}`)}
-      ${tile('Cobrado en el local', fmtDinero(cobradoLocalPed), 'Pagos de pedidos en el punto de venta')}
-    </div>
-    <div class="grid-historial">
-      <div class="seccion-resumen"><h3>Por categoría</h3>${filasCat ? `<div class="tabla-wrap"><table class="tabla-pedidos"><thead><tr><th>Categoría</th><th class="n">Pedidos</th><th class="n">Total</th></tr></thead><tbody>${filasCat}</tbody></table></div>` : '<div class="empty">Sin pedidos en este rango.</div>'}</div>
-      <div class="seccion-resumen"><h3>Lo que más se pide</h3>${filasPP ? `<div class="tabla-wrap"><table class="tabla-pedidos"><thead><tr><th>#</th><th>Producto</th><th class="n">Pedidos</th><th class="n">Total</th></tr></thead><tbody>${filasPP}</tbody></table></div>` : '<div class="empty">Sin pedidos en este rango.</div>'}</div>
-    </div>`;
-
-  // ---- TODO: combinado
-  const nTot = tickets + pedidos.length;
-  const promTodo = nTot ? (ventaLocal + totPed) / nTot : 0;
-  const top = {};
-  Object.entries(prod).forEach(([n,x])=>{ (top[n] = top[n] || { q:0, $:0 }); top[n].q += x.q; top[n].$ += x.$; });
-  Object.entries(porProd).forEach(([n,x])=>{ (top[n] = top[n] || { q:0, $:0 }); top[n].q += x.n; top[n].$ += x.$; });
-  const filasTop = Object.entries(top).sort((a,b)=> b[1].q - a[1].q).slice(0, 10).map(([n,x],i)=> `<tr><td class="num">${i+1}</td><td class="nombre">${escHtml(n)}</td><td class="n">${x.q}</td><td class="n">${fmtDinero(x.$)}</td></tr>`).join('');
-  pT.innerHTML = `
-    <div class="totales-top">
-      ${tile('Ticket promedio general', fmtDinero(Math.round(promTodo)), `${nTot} clientes (${tickets} de mostrador · ${pedidos.length} pedidos)`, true)}
-      ${tile('Ticket promedio local', fmtDinero(Math.round(promLocal)), 'Solo mostrador')}
-      ${tile('Ticket promedio pedidos', fmtDinero(Math.round(promPed)), 'Por pedido agendado')}
-    </div>
-    <div class="seccion-resumen"><h3>Top 10 de lo que más sale</h3>
-      ${filasTop ? `<div class="tabla-wrap" style="max-width:720px;"><table class="tabla-pedidos"><thead><tr><th>#</th><th>Producto</th><th class="n">Piezas / pedidos</th><th class="n">Total</th></tr></thead><tbody>${filasTop}</tbody></table></div>` : '<div class="empty">Sin ventas en este rango.</div>'}
-    </div>`;
+  return P;
 }
-async function generarResumenBase(){
-  const desde = document.getElementById('resumen-desde').value;
-  const hasta = document.getElementById('resumen-hasta').value;
-  const cont = document.getElementById('resumen-contenido');
+
+async function resCargarPeriodo(desde, hasta){
+  const ini = new Date(desde + 'T00:00:00').toISOString(), fin = new Date(hasta + 'T23:59:59').toISOString();
+  const [dias, rv, rp] = await Promise.all([
+    ventaPorDia(desde, hasta),
+    sb.from('ventas').select('fecha,items,total,monto_local').gte('fecha', desde).lte('fecha', hasta),
+    sb.from('pedidos').select('id,categoria,tamano_o_sabor,sabor,precio,descuento_entrega,fecha_entrega').gte('fecha_entrega', ini).lte('fecha_entrega', fin)
+  ]);
+  if(rv.error) throw rv.error; if(rp.error) throw rp.error;
+  const t = sumarDias(dias);
+  return { desde, hasta, dias, t, ventas: rv.data || [], pedidos: rp.data || [], prods: resProductos(rv.data || [], rp.data || []) };
+}
+
+// ---------- generar ----------
+async function generarResumen(){
+  const desde = document.getElementById('resumen-desde').value, hasta = document.getElementById('resumen-hasta').value;
+  const cont = document.getElementById('res-contenido');
+  if(!desde || !hasta || hasta < desde){ cont.innerHTML = '<div class="empty">Escoge un rango de fechas.</div>'; return; }
   cont.innerHTML = '<div class="loading">Calculando...</div>';
+  const n = resDias(desde, hasta);
+  const pHasta = resSumarDias(desde, -1), pDesde = resSumarDias(desde, -n);
+  const ini = new Date(desde + 'T00:00:00').toISOString(), fin = new Date(hasta + 'T23:59:59').toISOString();
+  const antesIns = resSumarDias(desde, -120);
+  let act, ant, tk, fijos, cierres, ins, hist;
+  try {
+    [act, ant, tk, fijos, cierres, ins, hist] = await Promise.all([
+      resCargarPeriodo(desde, hasta), resCargarPeriodo(pDesde, pHasta),
+      sb.from('compras_tickets').select('fecha,total,tienda_nombre').gte('fecha', desde).lte('fecha', hasta),
+      sb.from('fin_costos_fijos').select('concepto,costo_mensual,prestacion').order('orden'),
+      sb.from('cierres_dia').select('fecha,corte_caja').gte('fecha', desde).lte('fecha', hasta),
+      sb.from('insumos').select('id,nombre,unidad'),
+      sb.from('insumos_historial').select('insumo_id,fecha,cantidad,precio').gte('fecha', new Date(antesIns + 'T00:00:00').toISOString()).lte('fecha', fin).order('fecha')
+    ]);
+  } catch(e){ cont.innerHTML = `<div class="empty">No se pudo calcular: ${escHtml(e.message || String(e))}</div>`; return; }
+  if(document.getElementById('resumen-desde').value !== desde || document.getElementById('resumen-hasta').value !== hasta) return;
+  resDatos = { act, ant, n, compras: tk.data || [], fijos: fijos.data || [], cierres: cierres.data || [], insumos: ins.data || [], hist: hist.data || [], desde, hasta };
+  pintarResumen();
+}
 
-  if(!desde || !hasta){
-    cont.innerHTML = '<div class="empty">Selecciona un rango de fechas.</div>';
-    return;
-  }
+function pintarResumen(){
+  const R = resDatos, A = R.act, B = R.ant, t = A.t;
+  const cont = document.getElementById('res-contenido');
+  // Estado de resultados
+  const ventas = t.total;
+  const compras = R.compras.reduce((a, x)=> a + (Number(x.total) || 0), 0);
+  const factor = R.n / 30.4;
+  const fijos = R.fijos.map(f=> ({ c: f.concepto, m: (Number(f.costo_mensual) || 0) * (1 + (Number(f.prestacion) || 0)) * factor })).filter(f=> f.m > 0);
+  const totFijos = fijos.reduce((a, f)=> a + f.m, 0);
+  const gastosCaja = R.cierres.reduce((a, c)=> a + (Number((c.corte_caja || {}).gastos) || 0), 0);
+  const utilidad = ventas - compras - totFijos - gastosCaja;
+  const tickets = t.mostrador.tickets, pedidosN = t.pedidos.n;
+  const ticketProm = (tickets + pedidosN) ? ventas / (tickets + pedidosN) : 0;
+  const antTicket = (B.t.mostrador.tickets + B.t.pedidos.n) ? B.t.total / (B.t.mostrador.tickets + B.t.pedidos.n) : 0;
+  const filaER = (txt, v, cls) => `<div class="res-er-fila${cls ? ' ' + cls : ''}"><span>${txt}</span><span>${v < 0 ? '−' + fmtDinero(Math.round(-v)) : fmtDinero(Math.round(v))}</span><span>${resPct(Math.abs(v), ventas)}</span></div>`;
+  const er = [
+    filaER('Ventas', ventas, 'res-er-res'),
+    filaER('Pedidos entregados', t.pedidos.venta, 'res-er-sub'),
+    filaER('Vitrina / mostrador', t.mostrador.total, 'res-er-sub'),
+    filaER('− Compras de insumos (tickets)', -compras),
+    filaER('Después de compras', ventas - compras, 'res-er-res'),
+    ...fijos.map(f=> filaER('− ' + escHtml(f.c), -f.m, 'res-er-sub')),
+    filaER('− Costos fijos' + (R.n !== 30 ? ` <span class="hz-signo">(${R.n} días)</span>` : ''), -totFijos),
+    gastosCaja ? filaER('− Gastos pagados en la caja del local', -gastosCaja) : '',
+    filaER('Utilidad del periodo', utilidad, 'res-er-final')
+  ].join('');
+  // Top 5
+  const prods = Object.values(A.prods).sort((a, b)=> b.v - a.v);
+  const maxV = prods.length ? prods[0].v : 1;
+  const barras = (arr, tot) => arr.map(([txt, v, extra])=> `<div class="res-barra"><span>${txt}</span><div><i style="width:${tot ? Math.max(1, v / tot * 100) : 0}%"></i></div><b>${fmtDinero(Math.round(v))}${extra || ''}</b></div>`).join('');
+  const rango = `${resF(R.desde).toLocaleDateString('es-MX', { day:'numeric', month:'long' })} al ${resF(R.hasta).toLocaleDateString('es-MX', { day:'numeric', month:'long', year:'numeric' })}`;
+  const porDia = R.n <= 45;
 
-  const inicioRango = new Date(desde + 'T00:00:00').toISOString();
-  const finRango = new Date(hasta + 'T23:59:59').toISOString();
-  const [resCierres, resPedidos] = await Promise.all([
-    sb.from('cierres_dia').select('*').gte('fecha', desde).lte('fecha', hasta),
-    sb.from('pedidos').select('*').gte('fecha_entrega', inicioRango).lte('fecha_entrega', finRango).order('fecha_entrega', {ascending:true})
-  ]);
-  const errorRango = resCierres.error || resPedidos.error;
-  if(errorRango){
-    cont.innerHTML = '<div class="empty">Error: ' + escHtml(errorRango.message) + '</div>';
-    return;
-  }
-  const data = resCierres.data || [];
-  const pedidosRango = resPedidos.data || [];
-  if(data.length === 0 && pedidosRango.length === 0){
-    cont.innerHTML = '<div class="empty">No hay información capturada en ese rango.</div>';
-    return;
-  }
+  // Ventas: métodos, canal, día de la semana
+  const metodos = [['Transferencia', t.metodos.transferencia], ['Efectivo', t.metodos.efectivo], ['Tarjeta', t.metodos.tarjeta], ...(t.metodos.otro ? [['Sin método', t.metodos.otro]] : []), ...(t.pedidos.porCobrar ? [['Pedidos por cobrar', t.pedidos.porCobrar]] : [])];
+  const dsem = [0, 0, 0, 0, 0, 0, 0];
+  Object.entries(A.dias).forEach(([f, d])=> dsem[resF(f).getDay()] += d.total);
+  const nomDia = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const ordenSem = [1, 2, 3, 4, 5, 6, 0];
+  const maxSem = Math.max(...dsem, 1);
 
-  if(catalogosListos) await catalogosListos;
-  const LISTA_IND = INDIVIDUAL_PRODUCTOS.slice();
-  const cupcakePrecio = (individualesData.find(r=>r.nombre==='cupcake')||{}).precio || 0;
-  const precioMini = (tamanosData.find(r=>r.tamano==='mini')||{}).precio || 0;
-  const precioChico = (tamanosData.find(r=>r.tamano==='chico')||{}).precio || 0;
+  // Gastos: tiendas e insumos que subieron
+  const tiendas = {};
+  R.compras.forEach(x=>{ const k = x.tienda_nombre || 'Sin tienda'; tiendas[k] = (tiendas[k] || 0) + (Number(x.total) || 0); });
+  const tiendasArr = Object.entries(tiendas).sort((a, b)=> b[1] - a[1]);
+  const nombreIns = Object.fromEntries(R.insumos.map(i=> [i.id, i]));
+  const porIns = {};
+  R.hist.forEach(h=>{ const pu = (Number(h.precio) || 0) / (Number(h.cantidad) || 1); if(!(pu > 0)) return; (porIns[h.insumo_id] = porIns[h.insumo_id] || []).push({ f: String(h.fecha).slice(0, 10), pu, precio: Number(h.precio) }); });
+  const suben = Object.entries(porIns).map(([id, l])=>{
+    const ahora = l.filter(x=> x.f >= R.desde).pop(), antes = l.filter(x=> x.f < R.desde).pop();
+    return ahora && antes && ahora.pu > antes.pu * 1.001 ? { n: (nombreIns[id] || {}).nombre || 'Insumo', antes: antes.precio, ahora: ahora.precio, c: ahora.pu / antes.pu - 1 } : null;
+  }).filter(Boolean).sort((a, b)=> b.c - a.c).slice(0, 10);
 
-  const vendidosCupcakes = {};
-  CUPCAKE_SABORES.forEach(n=>vendidosCupcakes[n]=0);
-  const vendidosIndividuales = {};
-  LISTA_IND.forEach(n=>vendidosIndividuales[n]=0);
-  const LISTA_PAN = PANQUE_PRODUCTOS.slice();
-  const vendidosPanques = {};
-  LISTA_PAN.forEach(n=>vendidosPanques[n]=0);
-  const vendidosPasteles = {};
-  PASTEL_SABORES.forEach(n=>vendidosPasteles[n]={mini:0,chico:0});
-
-  let ventaEfectivoBruto=0, ventaTarjeta=0, ventaTransferencia=0, ventaLocal=0, ventaPedidos=0;
-  let diasCerrados = 0;
-
-  data.forEach(dia=>{
-    if(dia.cerrado) diasCerrados++;
-
-    CUPCAKE_SABORES.forEach(nombre=>{
-      const it = (dia.cupcakes && dia.cupcakes[nombre]) || {};
-      vendidosCupcakes[nombre] += Math.max(0, (it.exis||0)+(it.in||0)-(it.cierre||0)-(it.merma||0)-(it.cortesia||0));
-    });
-
-    // Los nombres viejos del historial se juntan con el nombre actual; los que ya no existen se ignoran
-    Object.entries(dia.individuales || {}).forEach(([n, it])=>{
-      const nombre = nombreActual(n, LISTA_IND); if(!nombre) return;
-      vendidosIndividuales[nombre] += Math.max(0, (it.exis||0)+(it.in||0)-(it.cierre||0)-(it.merma||0)-(it.cortesia||0));
-    });
-
-    Object.entries(dia.panques || {}).forEach(([n, it])=>{
-      const nombre = nombreActual(n, LISTA_PAN); if(!nombre) return;
-      vendidosPanques[nombre] += Math.max(0, (it.exis||0)+(it.in||0)-(it.cierre||0)-(it.merma||0)-(it.cortesia||0));
-    });
-
-    PASTEL_SABORES.forEach(nombre=>{
-      const it = (dia.pasteles && dia.pasteles[nombre]) || {};
-      const mini = it.mini || {}; const chico = it.chico || {};
-      vendidosPasteles[nombre].mini += Math.max(0, (mini.exis||0)+(mini.in||0)-(mini.cierre||0)-(mini.merma||0)-(mini.cortesia||0));
-      vendidosPasteles[nombre].chico += Math.max(0, (chico.exis||0)+(chico.in||0)-(chico.cierre||0)-(chico.merma||0)-(chico.cortesia||0));
-    });
-
-    const cc = dia.corte_caja || {};
-    ventaEfectivoBruto += cc.venta_efectivo||0;
-    ventaTarjeta += cc.venta_tarjeta||0;
-    ventaTransferencia += cc.venta_transferencia||0;
-    ventaLocal += cc.venta_local||0;
-    ventaPedidos += cc.venta_pedidos||0;
-  });
-
-  let vivoRango = null;
-  try { vivoRango = sumarDias(await ventaPorDia(desde, hasta)); } catch(e){ vivoRango = null; }
-  const totalCajaCrudo = vivoRango ? vivoRango.total : data.reduce((acc, dia)=> acc + totalVentasCorte(dia.corte_caja), 0);
-
-  // Tablas por sección (mismo formato que el historial)
-  const tablaVentas = (titulo, filas, conTamano, nota) => {
-    let cuerpo = '', piezas = 0, total = 0;
-    filas.forEach(f=>{
-      piezas += f.piezas;
-      total += f.total || 0;
-      cuerpo += `<tr>
-        <td class="nombre">${escHtml(f.nombre)}</td>${conTamano ? `<td>${f.tamano}</td>` : ''}
-        <td class="n">${f.piezas}</td>
-        <td class="n">${f.precio !== null ? fmtDinero(f.precio) : '<span style="color:var(--jam-deep);">Sin precio</span>'}</td>
-        <td class="n vend">${f.precio !== null ? fmtDinero(f.total) : '—'}</td>
-      </tr>`;
-    });
-    const cols = conTamano ? 5 : 4;
-    const cuerpoFinal = cuerpo || `<tr><td colspan="${cols}" style="color:var(--muted); text-align:center;">Sin ventas en el rango</td></tr>`;
-    const pieTabla = cuerpo ? `<tfoot><tr><td${conTamano ? ' colspan="2"' : ''}>Total</td><td class="n">${piezas}</td><td></td><td class="n">${fmtDinero(total)}</td></tr></tfoot>` : '';
-    return `<div>
-      <h3>${titulo}</h3>
-      <div class="tabla-wrap"><table class="tabla-pedidos">
-        <thead><tr><th>${conTamano ? 'Sabor' : 'Producto'}</th>${conTamano ? '<th>Tamaño</th>' : ''}<th class="n">Piezas</th><th class="n">Precio</th><th class="n">Total</th></tr></thead>
-        <tbody>${cuerpoFinal}</tbody>${pieTabla}
-      </table></div>
-      ${nota || ''}
-    </div>`;
-  };
-
-  // CUPCAKES
-  const filasCup = [];
-  let totalCupcakesPiezas = 0, totalCupcakesDinero = 0;
-  CUPCAKE_SABORES.forEach(nombre=>{
-    const v = vendidosCupcakes[nombre];
-    if(v<=0) return;
-    const dinero = v*cupcakePrecio;
-    totalCupcakesPiezas += v; totalCupcakesDinero += dinero;
-    filasCup.push({nombre, piezas:v, precio:cupcakePrecio, total:dinero});
-  });
-
-  // INDIVIDUALES
-  const filasInd = [], faltaPrecio = [];
-  let totalIndividualesPiezas = 0, totalIndividualesDinero = 0;
-  LISTA_IND.forEach(nombre=>{
-    const v = vendidosIndividuales[nombre];
-    if(v<=0) return;
-    const precio = buscarPrecioIndividualCatalogo(nombre);
-    totalIndividualesPiezas += v;
-    if(precio !== null){
-      totalIndividualesDinero += v*precio;
-      filasInd.push({nombre, piezas:v, precio, total:v*precio});
-    } else {
-      faltaPrecio.push(nombre);
-      filasInd.push({nombre, piezas:v, precio:null, total:0});
-    }
-  });
-
-  // PANQUÉS
-  const filasPan = [];
-  let totalPanquesPiezas = 0, totalPanquesDinero = 0;
-  LISTA_PAN.forEach(nombre=>{
-    const v = vendidosPanques[nombre];
-    if(v<=0) return;
-    const r = panquesData.find(x => formatNombre(x.nombre) === nombre);
-    const precio = r ? Number(r.precio) : null;
-    totalPanquesPiezas += v;
-    if(precio !== null){
-      totalPanquesDinero += v*precio;
-      filasPan.push({nombre, piezas:v, precio, total:v*precio});
-    } else {
-      faltaPrecio.push(nombre);
-      filasPan.push({nombre, piezas:v, precio:null, total:0});
-    }
-  });
-
-  // PASTELES
-  const filasPas = [];
-  let totalPastelesPiezas = 0, totalPastelesDinero = 0;
-  PASTEL_SABORES.forEach(nombre=>{
-    const vMini = vendidosPasteles[nombre].mini;
-    const vChico = vendidosPasteles[nombre].chico;
-    if(vMini>0){
-      filasPas.push({nombre, tamano:'Mini', piezas:vMini, precio:precioMini, total:vMini*precioMini});
-      totalPastelesPiezas += vMini; totalPastelesDinero += vMini*precioMini;
-    }
-    if(vChico>0){
-      filasPas.push({nombre, tamano:'Chico', piezas:vChico, precio:precioChico, total:vChico*precioChico});
-      totalPastelesPiezas += vChico; totalPastelesDinero += vChico*precioChico;
-    }
-  });
-
-  const totalGeneralProduccion = totalCupcakesDinero + totalIndividualesDinero + totalPastelesDinero + totalPanquesDinero;
-  const totalPiezas = totalCupcakesPiezas + totalIndividualesPiezas + totalPastelesPiezas + totalPanquesPiezas;
-  const notaFalta = faltaPrecio.length ? `<div class="hint" style="color:var(--jam-deep); margin-top:6px;">Faltan en el catálogo: ${faltaPrecio.map(escHtml).join(', ')}</div>` : '';
-
-  // Pedidos agendados del rango, por categoría
-  const ped = { pastel:{n:0,$:0}, cupcake:{n:0,$:0}, individual:{n:0,$:0}, panque:{n:0,$:0} };
-  let pedidosTotal = 0, pedidosCobrado = 0, pedidosFalta = 0;
-  pedidosRango.forEach(p=>{
-    const total = Number(p.precio)||0;
-    const pagado = pagadoDe(p);
-    if(ped[p.categoria]){ ped[p.categoria].n++; ped[p.categoria].$ += total; }
-    pedidosTotal += total;
-    pedidosCobrado += Math.min(pagado, total);
-    pedidosFalta += Math.max(0, total - pagado);
-  });
-
-  const totalVendido = totalGeneralProduccion + pedidosTotal;
-
-  const filaDesglose = (nombre, mostrador$, mostradorPzas, pedidos$, pedidosN) => `
-    <tr>
-      <td class="nombre">${nombre}</td>
-      <td class="n">${fmtDinero(mostrador$)}<span class="sub">${mostradorPzas} piezas</span></td>
-      <td class="n">${fmtDinero(pedidos$)}<span class="sub">${pedidosN} ${pedidosN === 1 ? 'pedido' : 'pedidos'}</span></td>
-      <td class="n vend">${fmtDinero(mostrador$ + pedidos$)}</td>
-    </tr>`;
-
-  const html = `
-    <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">${data.length} día(s) capturados en mostrador · ${diasCerrados} cerrado(s) · ${pedidosRango.length} pedido(s) agendados</div>
-
-    <div class="totales-top">
-      <div class="total-box">
-        <div class="tb-label">Total vendido (mostrador + pedidos)</div>
-        <div class="tb-monto">${fmtDinero(totalVendido)}</div>
-      </div>
-      <div class="total-box caramelo">
-        <div class="tb-label">Mostrador (lo que salió de vitrina)</div>
-        <div class="tb-monto">${fmtDinero(totalGeneralProduccion)}</div>
-        <div class="tb-sub">${totalPiezas} piezas</div>
-      </div>
-      <div class="total-box caramelo">
-        <div class="tb-label">Pedidos agendados</div>
-        <div class="tb-monto">${fmtDinero(pedidosTotal)}</div>
-        <div class="tb-sub">Cobrado ${fmtDinero(pedidosCobrado)} · Falta por cobrar ${fmtDinero(pedidosFalta)}</div>
-      </div>
-      <div class="total-box caramelo">
-        <div class="tb-label">Venta en caja (mostrador + pedidos entregados)</div>
-        <div class="tb-monto">${fmtDinero(totalCajaCrudo)}</div>
-        ${vivoRango ? `<div class="tb-sub">Efectivo ${fmtDinero(vivoRango.metodos.efectivo)} · Tarjeta ${fmtDinero(vivoRango.metodos.tarjeta)} · Transf. ${fmtDinero(vivoRango.metodos.transferencia)}${vivoRango.pedidos.porCobrar ? ' · Por cobrar ' + fmtDinero(vivoRango.pedidos.porCobrar) : ''}</div>` : ''}
-      </div>
+  const cats = [...new Set(prods.map(p=> p.c))].sort();
+  cont.innerHTML = `
+  <section id="res-v-resumen">
+    <div class="res-kpis">
+      <div><small>Ventas</small><b>${fmtDinero(Math.round(ventas))}</b>${resCambio(ventas, B.t.total)}</div>
+      <div><small>Utilidad</small><b>${resDin(utilidad)}</b><span class="res-cambio">${resPct(Math.max(0, utilidad), ventas)} de las ventas</span></div>
+      <div><small>Pedidos entregados</small><b>${pedidosN.toLocaleString('es-MX')}</b>${resCambio(pedidosN, B.t.pedidos.n)}</div>
+      <div><small>Ticket promedio</small><b>${fmtDinero(Math.round(ticketProm))}</b>${resCambio(ticketProm, antTicket)}</div>
     </div>
-    ${vivoRango ? `<h2 class="titulo-bloque">Venta del rango por método de pago</h2>
-    <div class="hint" style="margin:0 0 10px;">Cada pedido cuenta el día que se entrega, con todo lo que se pagó de él (aunque se haya pagado antes) y su método.</div>
-    <div style="max-width:560px;">${tablaVentaDia(vivoRango)}</div>` : ''}
-
-    <div class="tabla-wrap" style="margin-bottom:8px;">
-      <table class="tabla-pedidos">
-        <thead><tr><th>Categoría</th><th class="n">Mostrador</th><th class="n">Pedidos</th><th class="n">Total</th></tr></thead>
-        <tbody>
-          ${filaDesglose('Pasteles', totalPastelesDinero, totalPastelesPiezas, ped.pastel.$, ped.pastel.n)}
-          ${filaDesglose('Cupcakes', totalCupcakesDinero, totalCupcakesPiezas, ped.cupcake.$, ped.cupcake.n)}
-          ${filaDesglose('Cuchareables', totalIndividualesDinero, totalIndividualesPiezas, ped.individual.$, ped.individual.n)}
-          ${filaDesglose('Panqués', totalPanquesDinero, totalPanquesPiezas, ped.panque.$, ped.panque.n)}
-        </tbody>
-        <tfoot><tr>
-          <td>Total</td>
-          <td class="n">${fmtDinero(totalGeneralProduccion)}</td>
-          <td class="n">${fmtDinero(pedidosTotal)}</td>
-          <td class="n">${fmtDinero(totalVendido)}</td>
-        </tr></tfoot>
-      </table>
+    <div class="hz-dos res-arriba">
+      <div class="hz-card"><h3 class="hz-h3">Estado de resultados</h3><div class="hint" style="margin:-6px 0 8px;">${rango}</div>
+        <div class="res-er-fila res-er-cab"><span></span><span>Monto</span><span>%</span></div>${er}
+        <div class="hint" style="margin:10px 0 0;">Compras = tickets subidos en Compras. Costos fijos = los de Finanzas, en proporción a los días del periodo.</div></div>
+      <div class="hz-card"><h3 class="hz-h3">Ventas del periodo</h3><div class="hint" style="margin:-6px 0 8px;">${porDia ? 'Por día' : 'Por mes'} · toca una barra para ${porDia ? 'abrir ese día en el Historial' : 'ver el detalle'}</div>
+        <div class="res-fig"><svg id="res-graf"></svg></div>
+        <div class="res-leyenda"><span><i class="ped"></i>Pedidos (abajo)</span><span><i class="mos"></i>Vitrina (arriba)</span>${porDia ? '<span><i class="ant"></i>Periodo anterior</span>' : ''}</div>
+        <div class="hint" id="res-graf-sel" style="margin:6px 0 0;"></div></div>
     </div>
+    <div class="hz-card"><h3 class="hz-h3">Lo más vendido</h3><div class="hint" style="margin:-6px 0 8px;">Top 5 por dinero. La lista completa está en Productos.</div>
+      ${prods.length ? barras(prods.slice(0, 5).map(p=> [escHtml(p.n), p.v, ` · ${p.u.toLocaleString('es-MX')} ${p.u === 1 ? 'pza' : 'pzas'}`]), maxV) : '<div class="hint">Sin ventas en este periodo.</div>'}</div>
+  </section>
 
-    <h2 class="titulo-bloque">Mostrador</h2>
-    <div class="hint" style="margin:0 0 14px;">Lo que se vendió de vitrina según Productos del día (existencia + entradas − cierre − merma − cortesía).</div>
-    <div class="grid-historial">
-      <div class="col-hist">
-        ${tablaVentas('Pasteles', filasPas, true)}
-        ${tablaVentas('Cuchareables', filasInd, false, notaFalta)}
-        ${tablaVentas('Panqués', filasPan, false)}
-      </div>
-      <div class="col-hist">
-        ${tablaVentas('Cupcakes', filasCup, false)}
-      </div>
+  <section id="res-v-ventas">
+    <div class="hz-dos">
+      <div class="hz-card"><h3 class="hz-h3">¿Dónde se vendió?</h3>${barras([['Pedidos entregados', t.pedidos.venta, ' · ' + resPct(t.pedidos.venta, ventas)], ['Vitrina / mostrador', t.mostrador.total, ' · ' + resPct(t.mostrador.total, ventas)]], ventas)}</div>
+      <div class="hz-card"><h3 class="hz-h3">¿Cómo pagaron?</h3>${barras(metodos.map(([n, v])=> [n, v, ' · ' + resPct(v, ventas)]), ventas)}</div>
     </div>
+    <div class="hz-card"><h3 class="hz-h3">Ticket promedio</h3><div class="hz-scroll"><table class="hz-tabla">
+      <thead><tr><th class="hz-izq">Canal</th><th>Ventas</th><th>Tickets / pedidos</th><th>Promedio</th><th>Periodo anterior</th></tr></thead><tbody>
+      ${[['General', ventas, tickets + pedidosN, B.t.total, B.t.mostrador.tickets + B.t.pedidos.n], ['Vitrina / mostrador', t.mostrador.total, tickets, B.t.mostrador.total, B.t.mostrador.tickets], ['Pedidos entregados', t.pedidos.venta, pedidosN, B.t.pedidos.venta, B.t.pedidos.n]]
+        .map(([c, v, q, va, qa])=> `<tr><td class="hz-izq">${c}</td><td>${fmtDinero(Math.round(v))}</td><td>${q.toLocaleString('es-MX')}</td><td><b>${q ? fmtDinero(Math.round(v / q)) : '—'}</b></td><td>${qa ? fmtDinero(Math.round(va / qa)) : '—'}</td></tr>`).join('')}
+    </tbody></table></div></div>
+    <div class="hz-card"><h3 class="hz-h3">Ventas por día de la semana</h3><div class="hint" style="margin:-6px 0 8px;">Suma del periodo. Sirve para planear producción y personal.</div>
+      ${ordenSem.map(i=> `<div class="res-barra"><span>${nomDia[i]}</span><div><i style="width:${dsem[i] / maxSem * 100}%"></i></div><b>${fmtDinero(Math.round(dsem[i]))}</b></div>`).join('')}</div>
+  </section>
 
-    <h2 class="titulo-bloque">Pedidos agendados</h2>
-    <div class="hint" style="margin:0 0 14px;">Pedidos con fecha de entrega dentro del rango.</div>
-    <div id="resumen-pedidos"></div>
-  `;
+  <section id="res-v-productos">
+    <div class="hz-card"><h3 class="hz-h3">Todos los productos</h3>
+      <div class="hint" style="margin:-6px 0 8px;">Toca una columna para ordenar y un producto para ver su gráfica. <b>Para revisar</b> = vende menos del 1% y va a la baja: candidatos a quitar.</div>
+      <div class="res-herr"><input type="search" id="res-buscar" placeholder="Buscar producto"><select id="res-cat"><option value="">Todas las categorías</option>${cats.map(c=> `<option>${escHtml(c)}</option>`).join('')}</select></div>
+      <div class="hz-scroll"><table class="hz-tabla" id="res-prods"><thead><tr><th class="hz-izq" data-k="n">Producto</th><th class="hz-izq" data-k="c">Categoría</th><th data-k="u">Piezas</th><th data-k="v">Ventas</th><th data-k="p">% del total</th><th data-k="k">vs anterior</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="hz-card" id="res-prod-det" style="display:none;"><h3 class="hz-h3" id="res-prod-t"></h3><div class="hint" id="res-prod-n" style="margin:-6px 0 8px;"></div><div class="res-fig"><svg id="res-prod-g"></svg></div></div>
+  </section>
 
-  cont.innerHTML = html;
-  const contPedidos = document.getElementById('resumen-pedidos');
-  if(pedidosRango.length){
-    pintarPedidosPorDia(pedidosRango, contPedidos);
+  <section id="res-v-gastos">
+    <div class="hz-dos">
+      <div class="hz-card"><h3 class="hz-h3">Compras por tienda</h3>${tiendasArr.length ? barras(tiendasArr, compras) + `<div class="hz-fila hz-total"><span>Total</span><b>${fmtDinero(Math.round(compras))}</b></div>` : '<div class="hint">No hay tickets de compra en este periodo. Se suben en Compras → Tickets y gastos.</div>'}</div>
+      <div class="hz-card"><h3 class="hz-h3">Costos fijos</h3><div class="hint" style="margin:-6px 0 8px;">Mensuales, de Finanzas → Costos fijos. Ahí se cambian.</div>
+        ${R.fijos.length ? R.fijos.map(f=> `<div class="hz-fila"><span>${escHtml(f.concepto)}</span><b>${fmtDinero(Math.round((Number(f.costo_mensual) || 0) * (1 + (Number(f.prestacion) || 0))))}</b></div>`).join('') + `<div class="hz-fila hz-total"><span>Total al mes</span><b>${fmtDinero(Math.round(totFijos / factor))}</b></div>` : '<div class="hint">Todavía no hay costos fijos en Finanzas.</div>'}</div>
+    </div>
+    <div class="hz-card"><h3 class="hz-h3">Insumos que más subieron de precio</h3><div class="hint" style="margin:-6px 0 8px;">Último precio del periodo contra el anterior.</div>
+      ${suben.length ? `<div class="hz-scroll"><table class="hz-tabla"><thead><tr><th class="hz-izq">Insumo</th><th>Antes</th><th>Ahora</th><th>Cambio</th></tr></thead><tbody>
+        ${suben.map(x=> `<tr><td class="hz-izq">${escHtml(x.n)}</td><td>${fmtDinero(x.antes)}</td><td>${fmtDinero(x.ahora)}</td><td class="res-cambio baja">▲ ${Math.round(x.c * 100)}%</td></tr>`).join('')}</tbody></table></div>` : '<div class="hint">Ningún insumo subió de precio en este periodo.</div>'}</div>
+  </section>`;
+  // Productos: tabla
+  document.getElementById('res-buscar').oninput = pintarProductosResumen;
+  document.getElementById('res-cat').onchange = pintarProductosResumen;
+  document.querySelectorAll('#res-prods th[data-k]').forEach(th=> th.onclick = ()=>{
+    const k = th.dataset.k; resProdOrden = { k, asc: resProdOrden.k === k ? !resProdOrden.asc : (k === 'n' || k === 'c') };
+    pintarProductosResumen();
+  });
+  pintarProductosResumen();
+  ponerTabResumen(resTab);
+}
+
+function pintarProductosResumen(){
+  const R = resDatos, tot = R.act.t.total || 1;
+  const q = (document.getElementById('res-buscar').value || '').toLowerCase(), c = document.getElementById('res-cat').value;
+  const ant = R.ant.prods;
+  const lista = Object.values(R.act.prods).map(p=> ({ ...p, p: p.v / tot * 100, k: ant[p.n] && ant[p.n].v ? (p.v / ant[p.n].v - 1) * 100 : null }))
+    .filter(p=> p.n.toLowerCase().includes(q) && (!c || p.c === c));
+  const { k, asc } = resProdOrden;
+  lista.sort((a, b)=> ((a[k] ?? -1e9) > (b[k] ?? -1e9) ? 1 : (a[k] ?? -1e9) < (b[k] ?? -1e9) ? -1 : 0) * (asc ? 1 : -1));
+  const revisar = p => p.p < 1 && p.k != null && p.k < -10;
+  const tb = document.querySelector('#res-prods tbody');
+  tb.innerHTML = lista.map((p, i)=> `<tr class="click" data-i="${i}"><td class="hz-izq">${escHtml(p.n)}${revisar(p) ? ' <span class="res-revisar">Para revisar</span>' : ''}</td><td class="hz-izq">${escHtml(p.c)}</td><td>${p.u.toLocaleString('es-MX')}</td><td>${fmtDinero(Math.round(p.v))}</td><td>${p.p.toFixed(1)}%</td>
+    <td>${p.k == null ? '<span class="hz-signo">nuevo</span>' : `<span class="res-cambio ${p.k >= 0 ? 'sube' : 'baja'}">${p.k >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(p.k))}%</span>`}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="hz-izq">No hay productos con esa búsqueda.</td></tr>';
+  tb.querySelectorAll('tr[data-i]').forEach(tr=> tr.onclick = ()=> verProductoResumen(lista[Number(tr.dataset.i)]));
+}
+function verProductoResumen(p){
+  const caja = document.getElementById('res-prod-det'); caja.style.display = 'block';
+  document.getElementById('res-prod-t').textContent = p.n;
+  document.getElementById('res-prod-n').textContent = `${p.u.toLocaleString('es-MX')} piezas · ${fmtDinero(Math.round(p.v))} en el periodo`;
+  resProdSel = p;
+  dibujarGraficasResumen();
+  caja.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+let resProdSel = null;
+
+// ---------- gráficas (barras en SVG, tamaño real) ----------
+function resSerie(dias, desde, hasta, n){
+  // [{e:etiqueta, f:fecha o mes, a:vitrina, b:pedidos}]
+  const out = [];
+  if(n <= 45){
+    for(let f = desde; f <= hasta; f = resSumarDias(f, 1)){ const d = dias[f]; out.push({ e: String(resF(f).getDate()), f, a: d ? d.mostrador.total : 0, b: d ? d.pedidos.venta : 0 }); }
   } else {
-    contPedidos.className = 'empty';
-    contPedidos.textContent = 'No hay pedidos agendados en este rango.';
+    const m = {};
+    Object.entries(dias).forEach(([f, d])=>{ const k = f.slice(0, 7); (m[k] = m[k] || { e: resMes(k), f: k, a:0, b:0 }); m[k].a += d.mostrador.total; m[k].b += d.pedidos.venta; });
+    for(let f = desde.slice(0, 7); f <= hasta.slice(0, 7);){ out.push(m[f] || { e: resMes(f), f, a:0, b:0 }); const d = new Date(f + '-15T12:00:00'); d.setMonth(d.getMonth() + 1); f = fechaStrDesdeDate(d).slice(0, 7); }
+  }
+  return out;
+}
+function resBarras(svg, serie, previo, alTocar){
+  const W = svg.clientWidth, H = svg.clientHeight; if(!W || !H) return;
+  const pl = 46, pb = 24, pt = 8;
+  const max = Math.max(1, ...serie.map(x=> x.a + x.b), ...(previo || [])) * 1.1;
+  const bw = (W - pl) / Math.max(1, serie.length), y = v => H - pb - (v / max) * (H - pb - pt);
+  let s = [0, .5, 1].map(f=> max * f).map(v=> `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--cocoa-soft)">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`).join('');
+  const cada = Math.max(1, Math.ceil(serie.length / (W < 520 ? 7 : 16)));
+  serie.forEach((x, i)=>{
+    const bx = pl + i * bw + bw * .15, w = Math.max(2, bw * .7);
+    s += `<g data-i="${i}" class="res-bar"><rect x="${bx}" y="${y(x.b)}" width="${w}" height="${Math.max(0, y(0) - y(x.b))}" fill="var(--cocoa)" rx="2"/>`
+      + `<rect x="${bx}" y="${y(x.a + x.b)}" width="${w}" height="${Math.max(0, y(x.b) - y(x.a + x.b) - (x.a ? 1 : 0))}" fill="var(--caramel)" rx="2"/>`
+      + `<rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${H - pb - pt}" fill="transparent"/></g>`;
+    if(i % cada === 0) s += `<text x="${bx + w / 2}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--cocoa-soft)">${x.e}</text>`;
+  });
+  if(previo) s += `<polyline fill="none" stroke="var(--cocoa)" stroke-width="1.5" stroke-dasharray="5 4" points="${previo.map((v, i)=> `${pl + i * bw + bw / 2},${y(v)}`).join(' ')}"/>`;
+  svg.innerHTML = s;
+  svg.querySelectorAll('.res-bar').forEach(g=> g.onclick = ()=> alTocar && alTocar(serie[Number(g.dataset.i)]));
+}
+function dibujarGraficasResumen(){
+  const R = resDatos; if(!R) return;
+  const g = document.getElementById('res-graf');
+  if(g && g.clientWidth){
+    const serie = resSerie(R.act.dias, R.desde, R.hasta, R.n);
+    const previo = R.n <= 45 ? resSerie(R.ant.dias, R.ant.desde, R.ant.hasta, R.n).map(x=> x.a + x.b).slice(0, serie.length) : null;
+    resBarras(g, serie, previo, x=>{
+      if(R.n <= 45){ abrirHistorial().then(()=> abrirDetalleDia(x.f)); return; }
+      document.getElementById('res-graf-sel').innerHTML = `<b>${x.e}:</b> ${fmtDinero(Math.round(x.a + x.b))} · vitrina ${fmtDinero(Math.round(x.a))} · pedidos ${fmtDinero(Math.round(x.b))}`;
+    });
+  }
+  const pg = document.getElementById('res-prod-g');
+  if(pg && pg.clientWidth && resProdSel){
+    const serie = resSerie({}, R.desde, R.hasta, R.n).map(x=>{
+      const v = R.n <= 45 ? (resProdSel.dias[x.f] || 0) : Object.entries(resProdSel.dias).filter(([f])=> f.startsWith(x.f)).reduce((a, [, v])=> a + v, 0);
+      return { ...x, a: 0, b: v };
+    });
+    resBarras(pg, serie, null, null);
   }
 }
-async function abrirHistorial(){
-  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-  document.getElementById('tab-historial').classList.add('active');
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.getElementById('view-historial').classList.add('active');
-
-  const cont = document.getElementById('historial-contenido');
-  cont.className = 'loading';
-  cont.textContent = 'Cargando historial...';
-
-  const { data, error } = await sb.from('cierres_dia').select('*').order('fecha', {ascending:false}).limit(60);
-
-  if(error){
-    cont.className = 'empty';
-    cont.textContent = 'No se pudo cargar: ' + error.message;
-    return;
-  }
-  if(!data || data.length===0){
-    cont.className = 'empty';
-    cont.textContent = 'Todavía no hay días capturados.';
-    return;
-  }
-
-  const marca = v => v ? '<span class="tag-ok">✓</span>' : '<span style="color:var(--muted);">—</span>';
-  // Venta de cada día calculada con lo que hay hoy (pedidos que se entregaron ese día con todo lo pagado de ellos)
-  const fechas = data.map(d=> d.fecha).sort();
-  let vivo = {};
-  let errVivo = '';
-  try { vivo = await ventaPorDia(fechas[0], fechas[fechas.length - 1]); } catch(e){ vivo = null; errVivo = e && e.message || String(e); }
-  let filas = '';
-  data.forEach(dia=>{
-    const cc = dia.corte_caja || {};
-    const totalVentasCrudo = vivo && vivo[dia.fecha] ? vivo[dia.fecha].total : totalVentasCorte(cc);
-    const fechaLegible = new Date(dia.fecha + 'T12:00:00').toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'});
-    filas += `
-      <tr class="click" onclick="abrirDetalleDia('${dia.fecha}')">
-        <td class="nombre">${fechaLegible.charAt(0).toUpperCase()+fechaLegible.slice(1)}</td>
-        <td>${dia.cerrado ? '<span class="tag-ok">Cerrado</span>' : '<span class="tag-prog">En progreso</span>'}</td>
-        <td class="c">${marca(dia.cupcakes_listo)}</td>
-        <td class="c">${marca(dia.individuales_listo)}</td>
-        <td class="c">${marca(dia.pasteles_listo)}</td>
-        <td class="c">${marca(dia.panques_listo)}</td>
-        <td class="c">${marca(dia.caja_listo)}</td>
-        <td class="n">${fmtDinero(totalVentasCrudo)}</td>
-        <td class="c" style="color:var(--jam-deep); font-weight:700;">›</td>
-      </tr>`;
-  });
-
-  cont.className = '';
-  cont.innerHTML = `
-    <div class="hint" style="margin:0 0 10px;">Ventas del día = mostrador + pedidos que se entregaron ese día (con todo lo pagado de ellos, aunque se haya pagado antes).${vivo ? '' : ' <b>No se pudo recalcular (' + escHtml(errVivo) + '): se muestra lo que se guardó en cada corte.</b>'}</div>
-    <div class="tabla-wrap">
-      <table class="tabla-pedidos">
-        <thead><tr>
-          <th>Fecha</th><th>Estado</th><th class="c">Cupcakes</th><th class="c">Cuchareables</th><th class="c">Pasteles</th><th class="c">Panqués</th><th class="c">Caja</th><th class="n">Ventas del día</th><th></th>
-        </tr></thead>
-        <tbody>${filas}</tbody>
-      </table>
-    </div>`;
-}
-function tablaInventario(titulo, listo, filas, conTamano){
-  // filas: [{nombre, tamano?, exis, in, cierre, merma}]
-  const encabezado = `<th>${conTamano ? 'Sabor' : 'Producto'}</th>${conTamano ? '<th>Tamaño</th>' : ''}<th class="n">Exis</th><th class="n">IN</th><th class="n">Cierre</th><th class="n">Merma</th><th class="n">Cortesía</th><th class="n">Vendidos</th>`;
-  let cuerpo = '';
-  const tot = {exis:0, in:0, cierre:0, merma:0, cortesia:0, vend:0};
-  filas.forEach(f=>{
-    const v = vendidosDe(f);
-    tot.exis += f.exis||0; tot.in += f.in||0; tot.cierre += f.cierre||0; tot.merma += f.merma||0; tot.cortesia += f.cortesia||0; tot.vend += v;
-    cuerpo += `<tr>
-      <td class="nombre">${escHtml(f.nombre)}</td>${conTamano ? `<td>${f.tamano}</td>` : ''}
-      <td class="n">${f.exis||0}</td><td class="n">${f.in||0}</td><td class="n">${f.cierre||0}</td><td class="n">${f.merma||0}</td><td class="n">${f.cortesia||0}</td>
-      <td class="n vend">${v}</td>
-    </tr>`;
-  });
-  const cuerpoFinal = cuerpo || `<tr><td colspan="${conTamano ? 8 : 7}" style="color:var(--muted); text-align:center;">Sin captura este día</td></tr>`;
-  const pieTabla = cuerpo ? `<tfoot><tr><td${conTamano ? ' colspan="2"' : ''}>Total</td><td class="n">${tot.exis}</td><td class="n">${tot.in}</td><td class="n">${tot.cierre}</td><td class="n">${tot.merma}</td><td class="n">${tot.cortesia}</td><td class="n">${tot.vend}</td></tr></tfoot>` : '';
-  return `<div>
-    <h3>${titulo} ${listo ? '<span class="tag-ok">✓</span>' : ''}</h3>
-    <div class="tabla-wrap"><table class="tabla-pedidos">
-      <thead><tr>${encabezado}</tr></thead>
-      <tbody>${cuerpoFinal}</tbody>${pieTabla}
-    </table></div>
-  </div>`;
-}
-async function abrirDetalleDia(fecha){
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.getElementById('view-historial-detalle').classList.add('active');
-
-  const fechaLegible = new Date(fecha + 'T12:00:00').toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
-  document.getElementById('historial-detalle-titulo').textContent = fechaLegible.charAt(0).toUpperCase()+fechaLegible.slice(1);
-
-  const cont = document.getElementById('historial-detalle-contenido');
-  cont.innerHTML = '<div class="loading">Cargando...</div>';
-
-  const d0 = new Date(fecha + 'T00:00:00'), d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
-  let errVivo = '';
-  const [rc, rvd, rped] = await Promise.all([
-    sb.from('cierres_dia').select('*').eq('fecha', fecha).maybeSingle(),
-    ventaPorDia(fecha, fecha).then(r=> r[fecha] || diaVacio(), e=>{ errVivo = e && e.message || String(e); return null; }),
-    sb.from('pedidos').select('*').gte('fecha_entrega', d0.toISOString()).lt('fecha_entrega', d1.toISOString()).order('fecha_entrega')
-  ]);
-  const { data, error } = rc;
-  if(error || !data){
-    cont.innerHTML = '<div class="empty">No se pudo cargar el detalle.</div>';
-    return;
-  }
-
-  const tieneDatos = it => it && (it.in || it.exis || it.cierre || it.merma || it.cortesia);
-
-  const filasCup = CUPCAKE_SABORES
-    .map(n => ({nombre:n, ...((data.cupcakes && data.cupcakes[n]) || {})}))
-    .filter(tieneDatos);
-
-  if(catalogosListos) await catalogosListos;
-  const filasInd = [...new Set([...INDIVIDUAL_PRODUCTOS, ...Object.keys(data.individuales || {})])]
-    .map(n => ({nombre:n, ...((data.individuales && data.individuales[n]) || {})}))
-    .filter(tieneDatos);
-
-  const filasPan = [...new Set([...PANQUE_PRODUCTOS, ...Object.keys(data.panques || {})])]
-    .map(n => ({nombre:n, ...((data.panques && data.panques[n]) || {})}))
-    .filter(tieneDatos);
-
-  const filasPas = [];
-  PASTEL_SABORES.forEach(n=>{
-    const it = (data.pasteles && data.pasteles[n]) || {};
-    if(tieneDatos(it.mini)) filasPas.push({nombre:n, tamano:'Mini', ...it.mini});
-    if(tieneDatos(it.chico)) filasPas.push({nombre:n, tamano:'Chico', ...it.chico});
-  });
-
-  // Corte de caja
-  const cc = data.corte_caja || {};
-  const totalVentasCrudo = totalVentasCorte(cc);
-  const filaCaja = (concepto, monto, fuerte) =>
-    `<tr><td${fuerte ? ' style="font-weight:700;"' : ''}>${concepto}</td><td class="n"${fuerte ? ' style="font-weight:700; color:var(--jam-deep);"' : ''}>${fmtDinero(monto)}</td></tr>`;
-
-  const denom = cc.denominaciones || {};
-  let filasDenom = '', totalContado = 0;
-  DENOMINACIONES.forEach(d=>{
-    const cant = Number(denom[d])||0;
-    if(!cant) return;
-    totalContado += cant*d;
-    filasDenom += `<tr><td>$${d}</td><td class="n">${cant}</td><td class="n">${fmtDinero(cant*d)}</td></tr>`;
-  });
-
-  const bloqueCaja = `<div class="bloque-caja grid-historial" style="display:block;">
-    <h3>Corte de caja ${data.caja_listo ? '<span class="tag-ok">✓</span>' : ''}</h3>
-    <div class="grid-caja">
-      <div class="tabla-wrap"><table class="tabla-pedidos">
-        <thead><tr><th>Concepto</th><th class="n">Monto</th></tr></thead>
-        <tbody>
-          ${rvd ? `
-          ${filaCaja('Efectivo', rvd.metodos.efectivo)}
-          ${filaCaja('Tarjeta', rvd.metodos.tarjeta)}
-          ${filaCaja('Transferencia', rvd.metodos.transferencia)}
-          ${rvd.metodos.otro ? filaCaja('Sin método registrado', rvd.metodos.otro) : ''}
-          ${rvd.pedidos.porCobrar ? filaCaja('Pedidos por cobrar todavía', rvd.pedidos.porCobrar) : ''}
-          ${filaCaja('Venta mostrador', rvd.mostrador.total)}
-          ${filaCaja(`Pedidos que se entregaron (${rvd.pedidos.n})`, rvd.pedidos.venta)}
-          ${filaCaja('Venta total del día', rvd.total, true)}
-          ${rvd.pedidos.antes ? filaCaja('De los pedidos, pagado en días anteriores', rvd.pedidos.antes) : ''}
-          ${cc.entro ? filaCaja('Dinero que entró ese día', (cc.entro.efectivo||0)+(cc.entro.tarjeta||0)+(cc.entro.transferencia||0)) : ''}` : `
-          ${filaCaja('Venta en efectivo', cc.venta_efectivo)}
-          ${filaCaja('Venta en tarjeta', cc.venta_tarjeta)}
-          ${filaCaja('Venta en transferencia', cc.venta_transferencia)}
-          ${filaCaja('Venta local', cc.venta_local)}
-          ${filaCaja('Venta pedidos', cc.venta_pedidos)}
-          ${filaCaja('Total ventas (como se guardó)', totalVentasCrudo, true)}
-          <tr><td colspan="2" style="color:var(--jam-deep); font-weight:700;">No se pudo recalcular la venta del día${errVivo ? ': ' + escHtml(errVivo) : ''}. Se muestra lo que se guardó en el corte.</td></tr>`}
-          ${filaCaja('Fondo de caja dejado', cc.fondo_caja)}
-          ${filaCaja('Gastos', cc.gastos)}
-        </tbody>
-      </table></div>
-      ${filasDenom ? `
-      <div class="tabla-wrap"><table class="tabla-pedidos">
-        <thead><tr><th>Billete / moneda</th><th class="n">Cantidad</th><th class="n">Total</th></tr></thead>
-        <tbody>${filasDenom}</tbody>
-        <tfoot><tr><td colspan="2">Total contado</td><td class="n">${fmtDinero(totalContado)}</td></tr></tfoot>
-      </table></div>` : '<div style="color:var(--muted); font-size:13px;">No se capturó el conteo de billetes y monedas.</div>'}
-    </div>
-  </div>`;
-
-  cont.innerHTML = `
-    <div class="grid-historial">
-      <div class="col-hist">
-        ${tablaInventario('Pasteles', data.pasteles_listo, filasPas, true)}
-        ${tablaInventario('Cuchareables', data.individuales_listo, filasInd, false)}
-        ${tablaInventario('Panqués', data.panques_listo, filasPan, false)}
-      </div>
-      <div class="col-hist">
-        ${tablaInventario('Cupcakes', data.cupcakes_listo, filasCup, false)}
-      </div>
-    </div>
-    ${bloqueCaja}
-    ${bloquePedidosDia(rped.data || [], fecha)}`;
-}
-// Pedidos que se entregaron ese día con cada pago (cuándo y cómo): para comprobar de dónde sale la venta del día
-function bloquePedidosDia(lista, fecha){
-  if(!lista.length) return '<div class="bloque-caja" style="display:block;"><h3>Pedidos que se entregaron este día</h3><div class="empty">No hubo pedidos con entrega este día.</div></div>';
-  const fd = t=> t ? new Date(t).toLocaleDateString('es-MX', { day:'numeric', month:'short' }) : '';
-  const filas = lista.map(p=>{
-    const pagos = [];
-    if(Number(p.anticipo) > 0) pagos.push(`${fmtDinero(p.anticipo)} ${formatNombre(mt(p.metodo_pago) || 'sin método')} (${fd(p.created_at)}, al agendar)`);
-    pagosDe(p).forEach(x=>{ if(Number(x.monto) > 0) pagos.push(`${fmtDinero(x.monto)} ${formatNombre(mt(x.metodo) || 'sin método')} (${fd(x.fecha)})`); });
-    if(Number(p.pago_entrega) > 0) pagos.push(`${fmtDinero(p.pago_entrega)} ${formatNombre(mt(p.metodo_entrega) || 'sin método')} (${fd(p.entregado_at)}, al entregar)`);
-    const venta = Math.max(0, (Number(p.precio)||0) - (Number(p.descuento_entrega)||0));
-    const pagado = (Number(p.anticipo)||0) + sumaPagos(p) + (Number(p.pago_entrega)||0);
-    return `<tr><td class="nombre">${escHtml(p.nombre_cliente || '')}</td><td class="n">${fmtDinero(venta)}</td>
-      <td>${pagos.length ? pagos.map(escHtml).join('<br>') : '<span style="color:var(--muted);">Sin pagos</span>'}</td>
-      <td class="n">${fmtDinero(Math.max(0, venta - pagado))}</td></tr>`;
-  }).join('');
-  return `<div class="bloque-caja" style="display:block;"><h3>Pedidos que se entregaron este día (${lista.length})</h3>
-    <div class="hint" style="margin:0 0 8px;">Todo lo pagado de estos pedidos cuenta en la venta de este día, aunque se haya pagado antes.</div>
-    <div class="tabla-wrap"><table class="tabla-pedidos">
-      <thead><tr><th>Cliente</th><th class="n">Total</th><th>Pagos (monto, método, fecha)</th><th class="n">Por cobrar</th></tr></thead>
-      <tbody>${filas}</tbody></table></div></div>`;
-}
+window.addEventListener('resize', ()=>{ clearTimeout(window.__resRz); window.__resRz = setTimeout(dibujarGraficasResumen, 150); });

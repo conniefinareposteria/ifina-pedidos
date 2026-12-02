@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261201b">
-<link rel="stylesheet" href="css/tema.css?v=20261201b">
+<link rel="stylesheet" href="css/base.css?v=20261201c">
+<link rel="stylesheet" href="css/tema.css?v=20261201c">
 </head>
 <body>
 
@@ -445,15 +445,15 @@
   <!-- VISTA: POR HACER (producción y directora) -->
   <section id="view-porhacer" class="view">
     <div class="ph-tabs solo-director" id="ph-tabs">
-      <button type="button" data-ph="resumen" class="sel">Inicio</button>
-      <button type="button" data-ph="pasteles">Pasteles</button>
-      <button type="button" data-ph="cupcakes">Cupcakes</button>
-      <button type="button" data-ph="coronas">Coronas ámbar</button>
+      <button type="button" data-ph="resumen" class="sel">Por hacer hoy</button>
+      <button type="button" data-ph="pasteles">Metas de pasteles</button>
+      <button type="button" data-ph="cupcakes">Metas de cupcakes</button>
+      <button type="button" data-ph="coronas">Metas de coronas</button>
     </div>
     <div id="ph-panel-resumen">
       <div class="sub-titulo" id="ph-fecha" style="color:var(--amber); margin:0;"></div>
       <div style="font-family:'Tinos',Georgia,serif; font-size:28px;">Por hacer hoy</div>
-      <div class="hint solo-director" style="margin:2px 0 16px;">Por hacer = lo que debe haber − lo que hay.</div>
+      <div class="hint solo-director" style="margin:2px 0 6px;">Hacer = lo que debe haber − la existencia.</div>
       <div id="ph-contenido" class="loading">Cargando...</div>
     </div>
     <div id="ph-panel-metas" style="display:none;">
@@ -582,24 +582,22 @@
 
   <!-- VISTA: RESUMEN DE VENTAS -->
   <section id="view-resumen" class="view">
-    <div class="chip-group" style="margin-bottom:12px;">
-      <div class="chip" onclick="rangoResumenRapido('hoy')">Hoy</div>
-      <div class="chip" onclick="rangoResumenRapido('semana')">Esta semana</div>
-      <div class="chip" onclick="rangoResumenRapido('mes')">Este mes</div>
+    <div class="res-periodo">
+      <div class="res-rapido" id="res-rapido">
+        <button type="button" data-p="hoy" onclick="rangoResumenRapido('hoy')">Hoy</button>
+        <button type="button" data-p="semana" onclick="rangoResumenRapido('semana')">Esta semana</button>
+        <button type="button" data-p="mes" onclick="rangoResumenRapido('mes')">Este mes</button>
+        <button type="button" data-p="3m" onclick="rangoResumenRapido('3m')">3 meses</button>
+      </div>
+      <div class="res-fechas"><input type="date" id="resumen-desde" aria-label="Desde"><span>a</span><input type="date" id="resumen-hasta" aria-label="Hasta"></div>
     </div>
-    <div class="row2" style="margin-bottom:12px;">
-      <div class="field"><label>Desde</label><input type="date" id="resumen-desde"></div>
-      <div class="field"><label>Hasta</label><input type="date" id="resumen-hasta"></div>
+    <div class="res-tabs" id="res-tabs">
+      <button type="button" data-r="resumen" class="sel">Resumen</button>
+      <button type="button" data-r="ventas">Ventas</button>
+      <button type="button" data-r="productos">Productos</button>
+      <button type="button" data-r="gastos">Gastos</button>
     </div>
-    <button class="primary" onclick="generarResumen()">Ver resumen</button>
-    <div class="ph-tabs" id="res-tabs" style="margin:22px 0 18px;">
-      <button type="button" data-r="todo" class="sel">Todo</button>
-      <button type="button" data-r="local">Local</button>
-      <button type="button" data-r="pedidos">Pedidos</button>
-    </div>
-    <div id="res-panel-todo"><div id="res-todo-extra"></div><div id="resumen-contenido"></div></div>
-    <div id="res-panel-local" style="display:none;"></div>
-    <div id="res-panel-pedidos" style="display:none;"></div>
+    <div id="res-contenido"><div class="empty">Escoge un periodo.</div></div>
     <!-- Transferencias validadas con Banxico (transferencias.js, sql/041) -->
     <div class="tr-resumen">
       <h3 class="cf-sub" style="margin-top:26px;">Transferencias</h3>
@@ -724,28 +722,29 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261201b"></script>
-<script src="js/catalogos.js?v=20261201b"></script>
-<script src="js/cuentas.js?v=20261201b"></script>
-<script src="js/inventario.js?v=20261201b"></script>
-<script src="js/sesion.js?v=20261201b"></script>
-<script src="js/transferencias.js?v=20261201b"></script>
-<script src="js/liga-pago.js?v=20261201b"></script>
-<script src="js/nuevo-pedido.js?v=20261201b"></script>
-<script src="js/pedidos.js?v=20261201b"></script>
-<script src="js/solicitudes.js?v=20261201b"></script>
-<script src="js/clientes.js?v=20261201b"></script>
-<script src="js/fidelidad.js?v=20261201b"></script>
-<script src="js/productos-dia.js?v=20261201b"></script>
-<script src="js/resumen.js?v=20261201b"></script>
-<script src="js/tickets.js?v=20261201b"></script>
-<script src="js/punto-venta.js?v=20261201b"></script>
-<script src="js/produccion.js?v=20261201b"></script>
-<script src="js/catalogo-fotos.js?v=20261201b"></script>
-<script src="js/finanzas.js?v=20261201b"></script>
-<script src="js/compras.js?v=20261201b"></script>
-<script src="js/interfaz.js?v=20261201b"></script>
-<script src="js/inicio.js?v=20261201b"></script>
+<script src="js/nucleo.js?v=20261201c"></script>
+<script src="js/catalogos.js?v=20261201c"></script>
+<script src="js/cuentas.js?v=20261201c"></script>
+<script src="js/inventario.js?v=20261201c"></script>
+<script src="js/sesion.js?v=20261201c"></script>
+<script src="js/transferencias.js?v=20261201c"></script>
+<script src="js/liga-pago.js?v=20261201c"></script>
+<script src="js/nuevo-pedido.js?v=20261201c"></script>
+<script src="js/pedidos.js?v=20261201c"></script>
+<script src="js/solicitudes.js?v=20261201c"></script>
+<script src="js/clientes.js?v=20261201c"></script>
+<script src="js/fidelidad.js?v=20261201c"></script>
+<script src="js/productos-dia.js?v=20261201c"></script>
+<script src="js/resumen.js?v=20261201c"></script>
+<script src="js/historial.js?v=20261201c"></script>
+<script src="js/tickets.js?v=20261201c"></script>
+<script src="js/punto-venta.js?v=20261201c"></script>
+<script src="js/produccion.js?v=20261201c"></script>
+<script src="js/catalogo-fotos.js?v=20261201c"></script>
+<script src="js/finanzas.js?v=20261201c"></script>
+<script src="js/compras.js?v=20261201c"></script>
+<script src="js/interfaz.js?v=20261201c"></script>
+<script src="js/inicio.js?v=20261201c"></script>
 
 </body>
 </html>

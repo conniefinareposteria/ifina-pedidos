@@ -1,5 +1,5 @@
 // ---------- Base de datos simulada ----------
-const DB = { pago_ligas:[], pedidos:[], transferencias:[], avisos:[], perfiles:[{user_id:'u-dir', rol:'director'},{user_id:'u-colab', rol:'colaborador'}] };
+const DB = { clientes:[], clientes_acceso:[], pago_ligas:[], pedidos:[], transferencias:[], avisos:[], perfiles:[{user_id:'u-dir', rol:'director'},{user_id:'u-colab', rol:'colaborador'}] };
 let seq=100;
 function q(t){ const f=[]; let op='select', payload=null, single=false, maybe=false, lim=null, ord=null;
   const run=()=>{ let r=DB[t].filter(x=>f.every(fn=>fn(x)));
@@ -12,7 +12,10 @@ function q(t){ const f=[]; let op='select', payload=null, single=false, maybe=fa
     order(k,o){ord={k,asc:!o||o.ascending!==false};return b}, limit(n){lim=n;return b},
     insert(p){op='insert';payload=p;return b}, update(p){op='update';payload=p;return b}, single(){single=true;return b}, maybeSingle(){maybe=true;return b},
     then(res,rej){ return Promise.resolve(run()).then(res,rej);} }; return b; }
-globalThis.__ADMIN = { from:q, auth:{getUser:async(t)=>({data:{user:t?{id:'u-colab'}:null}})},
+const USERS=[], STORAGE={}; globalThis.__ADMIN = { from:q, storage:{ from:(b)=>({ upload: async(ruta, bytes)=>{ STORAGE[b+'/'+ruta]=bytes.length; return {error:null}; } }) }, auth:{getUser:async(t)=>({data:{user:t?{id: globalThis.__UID || 'u-colab'}:null}}),
+    admin:{ createUser: async(o)=>{ if(USERS.some(u=>u.email===o.email)) return {data:null,error:{message:'already registered'}}; const u={id:'user-'+(USERS.length+1), email:o.email, password:o.password}; USERS.push(u); return {data:{user:u},error:null}; },
+      updateUserById: async(id,o)=>{ const u=USERS.find(x=>x.id===id); if(!u) return {error:{message:'no user'}}; Object.assign(u,o); return {data:{user:u},error:null}; },
+      listUsers: async()=>({data:{users:USERS}}) } },
   rpc: async(fn,a)=>{ if(fn!=='registrar_pago_folio') return {error:{message:'?'}};
     const t=DB.transferencias.find(x=>x.id===a.p_transferencia);
     if(DB.transferencias.some(x=>x!==t&&x.clave_rastreo===t.clave_rastreo&&(x.pedido_id||x.venta_id))) return {error:{message:'transferencias_un_solo_uso'}};
@@ -123,7 +126,7 @@ r=await call({accion:'validar', archivos:A, monto_esperado:350});
 ok('la IA rápida regresa vacío: lee la de respaldo', r.estado==='liquidada', JSON.stringify(r));
 reset(); IA_FALLA={'claude-haiku-5-5':'error','claude-sonnet-5-5':'error'};
 r=await call({accion:'validar', archivos:A, monto_esperado:350});
-ok('fallan las dos IA: error claro', /No se pudo leer el comprobante/.test(r.error||''), JSON.stringify(r));
+ok('fallan las dos IA: se guarda la foto para revisar a mano', r.estado==='manual' && /No se pudo leer/.test(r.detalle) && (r.archivos||[]).length===1, JSON.stringify(r));
 
 reset(); DB.transferencias.length=0; LIMITE=0;
 r=await call({accion:'validar', archivos:A, monto_esperado:350});
@@ -162,8 +165,8 @@ ok('sin sesión: rechaza', /sesión/.test(r.error||''), JSON.stringify(r));
 console.log('\nLIGA DE CAJA (venta)');
 reset(); DB.transferencias.length=0;
 DB.pago_ligas.push({id:1, token:'tok_ventaventaventaventa1', tipo:'venta', monto:60, detalle:[{descripcion:'Cupcake Limón', precio:60}], intentos:0, activa:true, estado:'pendiente'});
-BANXICO.push({clave:'MBAN01002611300058171397', fecha:'2026-11-30', emisor:'40012', receptor:'40072', cuenta:'072730013832057231', monto:60, ordenante:'JOSE PABLO'});
-IA={es_comprobante:true, clave_rastreo:'MBAN01002611300058171397', fecha_operacion:'2026-11-30', hora:'13:25', monto:'$ 60.00', banco_origen:null, banco_destino:'Cuenta Banorte', cuenta_destino_ultimos:'•7231', concepto:'cupcake'};
+BANXICO.push({clave:'MBAN01002611300058171397', fecha:hoy, emisor:'40012', receptor:'40072', cuenta:'072730013832057231', monto:60, ordenante:'JOSE PABLO'});
+IA={es_comprobante:true, clave_rastreo:'MBAN01002611300058171397', fecha_operacion:hoy, hora:'13:25', monto:'$ 60.00', banco_origen:null, banco_destino:'Cuenta Banorte', cuenta_destino_ultimos:'•7231', concepto:'cupcake'};
 r=await call({accion:'liga_pagar', token:'tok_ventaventaventaventa1', archivos:A}, false);
 ok('BBVA $60 (sin banco escrito, fecha lunes) → pagado', r.resultado?.estado==='ok' && DB.pago_ligas[0].estado==='pagada', JSON.stringify(r.resultado)+' '+log);
 r=await call({accion:'liga_ver', token:'tok_ventaventaventaventa1'}, false);
@@ -241,5 +244,56 @@ fila.fecha = hoy; DB.transferencias.filter(t=>t.clave_rastreo==='MBANFUT1').forE
 BANXICO.push({clave:'MBANFUT1', fecha:hoy, emisor:'40012', receptor:'40072', cuenta:'072730013832057231', monto:60});
 reset(); r=await call({accion:'revisar'});
 ok('ese día, "Revisar transferencias" la confirma sola', DB.transferencias.filter(t=>t.clave_rastreo==='MBANFUT1').every(t=>t.estado==='liquidada'), JSON.stringify(r));
+
+
+// ===== CUENTAS DE CLIENTES =====
+console.log('\nCUENTAS DE CLIENTES');
+DB.clientes.push({id:1, nombre:'Juanita', apellido:'Pérez', telefono:'667 123 4567', user_id:null}, {id:2, nombre:'Juana', telefono:'+52 6671234567', user_id:null});
+const futuro=new Date(Date.now()+864e5).toISOString(), pasado=new Date(Date.now()-864e5).toISOString();
+DB.clientes_acceso.push({token:'acc_aaaaaaaaaaaaaaaaaaaaaaaaaaaa', cliente_id:1, expira:futuro, usado_at:null},
+  {token:'acc_vencidovencidovencidovencid', cliente_id:1, expira:pasado, usado_at:null},
+  {token:'acc_bbbbbbbbbbbbbbbbbbbbbbbbbbbb', cliente_id:2, expira:futuro, usado_at:null});
+r=await call({accion:'cuenta_ver', token:'acc_aaaaaaaaaaaaaaaaaaaaaaaaaaaa'}, false);
+ok('ver liga: nombre y sin cuenta', r.nombre==='Juanita' && r.tiene_cuenta===false && /4567/.test(r.telefono), JSON.stringify(r));
+r=await call({accion:'cuenta_activar', token:'acc_aaaaaaaaaaaaaaaaaaaaaaaaaaaa', password:'123'}, false);
+ok('contraseña corta: rechaza', /6 caracteres/.test(r.error||''), JSON.stringify(r));
+r=await call({accion:'cuenta_activar', token:'acc_aaaaaaaaaaaaaaaaaaaaaaaaaaaa', password:'secreta1'}, false);
+ok('activar: crea usuario y liga al cliente', r.ok && USERS[0].email==='6671234567@clientes.conniereposteria.com' && DB.clientes[0].user_id==='user-1', JSON.stringify(r)+JSON.stringify(USERS));
+r=await call({accion:'cuenta_activar', token:'acc_aaaaaaaaaaaaaaaaaaaaaaaaaaaa', password:'otra1234'}, false);
+ok('la misma liga no sirve dos veces', /ya no es válida/.test(r.error||''), JSON.stringify(r));
+r=await call({accion:'cuenta_ver', token:'acc_vencidovencidovencidovencid'}, false);
+ok('liga vencida', /ya no es válida/.test(r.error||''), JSON.stringify(r));
+r=await call({accion:'cuenta_ver', token:'acc_bbbbbbbbbbbbbbbbbbbbbbbbbbbb'}, false);
+ok('otro registro con el mismo número: ya tiene cuenta', r.tiene_cuenta===true, JSON.stringify(r));
+r=await call({accion:'cuenta_activar', token:'acc_bbbbbbbbbbbbbbbbbbbbbbbbbbbb', password:'nueva999'}, false);
+ok('olvidó contraseña (liga nueva): cambia la contraseña, no crea otro usuario', r.ok && USERS.length===1 && USERS[0].password==='nueva999', JSON.stringify(USERS));
+
+
+// ===== COMPROBANTES GUARDADOS Y PAGO DESDE MI CUENTA =====
+console.log('\nCOMPROBANTES GUARDADOS / PAGAR DESDE MI CUENTA');
+ok('cada comprobante subido queda guardado en la carpeta privada', DB.transferencias.filter(t=>t.id).every(t=>!t.estado || t.estado==='otra_cuenta' || (t.archivos||[]).length>=0) && Object.keys(STORAGE).length >= 10 && Object.keys(STORAGE).every(k=>k.startsWith('comprobantes/')), Object.keys(STORAGE).length+'');
+reset(); IA={es_comprobante:true, clave_rastreo:'MBANDOS', fecha_operacion:hoy, monto:'$50', banco_origen:'BBVA', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
+r=await call({accion:'validar', archivos:[{archivo:'QUJD',tipo:'image/jpeg'},{archivo:'REVG',tipo:'application/pdf'}], monto_esperado:50});
+ok('dos fotos → dos archivos guardados', (r.archivos||[]).length===2 && /\.pdf$/.test(r.archivos[1]), JSON.stringify(r.archivos));
+DB.pedidos.push({id:40, folio:90, created_at:'2026-11-28T18:00:00Z', nombre_cliente:'Juanita Pérez', telefono:'6671234567', cliente_id:1, categoria:'pastel', tamano_o_sabor:'chico', sabor:'pistache', precio:500, anticipo:0, pagos:[]});
+DB.pedidos.push({id:41, folio:91, created_at:'2026-11-28T18:00:00Z', nombre_cliente:'Otra', telefono:'6670000000', cliente_id:99, categoria:'pastel', precio:400, anticipo:0, pagos:[]});
+globalThis.__UID='user-1';
+r=await call({accion:'cuenta_pagar', folio:90});
+const ligaCliente = DB.pago_ligas.find(l=>l.folio===90);
+ok('Mi cuenta → pagar su pedido: crea la liga', !!r.token && ligaCliente && ligaCliente.token===r.token, JSON.stringify(r));
+const r2=await call({accion:'cuenta_pagar', folio:90});
+ok('  ...la segunda vez usa la misma liga', r2.token===r.token && DB.pago_ligas.filter(l=>l.folio===90).length===1, JSON.stringify(r2));
+r=await call({accion:'cuenta_pagar', folio:91});
+ok('no puede pagar (ni ver) un pedido de otra persona', /no está en tu cuenta/.test(r.error||''), JSON.stringify(r));
+globalThis.__UID='user-sin-cuenta'; r=await call({accion:'cuenta_pagar', folio:90});
+ok('usuario sin cuenta de cliente', /No encontramos/.test(r.error||''), JSON.stringify(r));
+globalThis.__UID=null;
+IA={es_comprobante:true, clave_rastreo:'MBANNOAPARECE', fecha_operacion:hoy, monto:'$300', banco_origen:'BBVA', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
+const avAntes=DB.avisos.length;
+reset(); r=await call({accion:'liga_pagar', token:ligaCliente.token, archivos:A}, false);
+ok('pedido: Banxico aún no la da → el cliente ve "espera" y les llega aviso para revisar a mano', r.resultado?.estado==='espera' && DB.avisos.length>avAntes && DB.avisos.some(a=>a.tipo==='revisar'&&/todavía no confirma/.test(a.texto)), JSON.stringify(r.resultado));
+const avMedio=DB.avisos.length;
+reset(); r=await call({accion:'liga_pagar', token:ligaCliente.token, archivos:A}, false);
+ok('  ...si lo vuelve a subir, no repite el aviso', DB.avisos.length===avMedio, DB.avisos.length+' vs '+avMedio);
 
 console.log('\n' + (fallas ? fallas+' FALLAS' : 'TODO BIEN'));

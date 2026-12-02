@@ -68,9 +68,12 @@ function pintar(){
   const fecha = d.fecha_entrega ? new Date(d.fecha_entrega).toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' }) : '';
   const entrega = { local:'Recoges en el local', casa:'Recoges en casa', domicilio:'Entrega a domicilio' }[d.entrega] || '';
   const res = resultado ? `<div class="res ${esc(resultado.estado)}"><b>${{ ok:'Pago recibido', mal:'No se pudo validar', espera:'Todavía no aparece', revision:'Comprobante recibido' }[resultado.estado] || ''}</b>${esc(resultado.texto)}</div>` : '';
+  const avisarWhats = resultado && d.tipo !== 'venta' && (resultado.estado === 'revision' || resultado.estado === 'espera')
+    ? `<a class="boton sec" style="margin-bottom:16px;" href="https://wa.me/526671390756?text=${encodeURIComponent(`Hola, ya subí mi comprobante de pago del pedido ${d.folio}. Quedo pendiente de su confirmación.`)}">Avisar por WhatsApp (opcional)</a>
+       <div class="nota" style="margin:-8px 0 16px;">Tu comprobante ya nos llegó; no necesitas mandarlo otra vez.</div>` : '';
   const venta = d.tipo === 'venta';
   let html = (venta ? `<h1>Pago de tu compra</h1><div class="nota">Transfiere el monto exacto y sube tu comprobante.</div>`
-      : `<h1>Hola${d.cliente ? ' ' + esc(d.cliente) : ''}</h1><div class="nota">Este es el resumen de tu pedido ${esc(d.folio)}.</div>`) + `${res}
+      : `<h1>Hola${d.cliente ? ' ' + esc(d.cliente) : ''}</h1><div class="nota">Este es el resumen de tu pedido ${esc(d.folio)}.</div>`) + `${res}${avisarWhats}
     <div class="caja"><h2>${venta ? 'Tu compra' : 'Tu pedido'}</h2>
       ${d.productos.map(p=> `<div class="linea"><span>${esc(p.descripcion)}</span><b>${dinero(p.precio)}</b></div>`).join('')}
       ${fecha ? `<div class="nota" style="margin-top:6px;">Para el ${esc(fecha)}${entrega ? ' · ' + esc(entrega) : ''}</div>` : ''}

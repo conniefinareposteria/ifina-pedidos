@@ -63,11 +63,27 @@ async function cargarAvisos(){
   caja.dataset.ids = ids;
   caja.innerHTML = (data || []).map(a=> `<div class="aviso-item ${a.tipo === 'revisar' ? 'revisar' : ''}">
       <div><b>${a.tipo === 'revisar' ? 'Revisar pago' : 'Pago recibido'}</b> ${escHtml(a.texto)}</div>
-      <div class="aviso-botones">${a.tipo === 'revisar' && a.transferencia_id
+      <div class="aviso-botones">${a.transferencia_id ? `<button type="button" class="no" onclick="verComprobante(${Number(a.transferencia_id)})">Ver comprobante</button>` : ''}${a.tipo === 'revisar' && a.transferencia_id
         ? `<button type="button" onclick="confirmarAviso(${a.id}, true, this)">Sí llegó, registrar</button><button type="button" class="no" onclick="confirmarAviso(${a.id}, false, this)">No llegó</button>`
         : `<button type="button" onclick="avisoVisto(${a.id})">Entendido</button>`}</div></div>`).join('');
   // Llegó un aviso nuevo: refrescar lo que se está viendo (el pago ya quedó en el pedido)
   if(ids && ids !== previos && previos !== '' && typeof refrescarVistaActual === 'function') refrescarVistaActual();
+}
+// Abre las fotos/PDF guardados de un comprobante (ligas temporales de 10 minutos; solo personal)
+async function verComprobante(transferenciaId){
+  const w = window.open('', '_blank');   // se abre antes de esperar, para que el navegador no la bloquee
+  const { data: t, error } = await sb.from('transferencias').select('archivos,clave_rastreo,monto,fecha,ordenante').eq('id', transferenciaId).maybeSingle();
+  const rutas = (t && t.archivos) || [];
+  if(error || !rutas.length){ if(w) w.close(); alert(error ? 'No se pudo abrir: ' + error.message : 'Este comprobante no tiene foto guardada (se subió antes de que se guardaran).'); return; }
+  const { data: firmadas, error: e2 } = await sb.storage.from('comprobantes').createSignedUrls(rutas, 600);
+  if(e2 || !firmadas){ if(w) w.close(); alert('No se pudo abrir: ' + (e2 ? e2.message : '')); return; }
+  const urls = firmadas.map(f => f.signedUrl).filter(Boolean);
+  if(!w){ urls.forEach(u => window.open(u, '_blank')); return; }
+  const cabeza = [t.clave_rastreo && 'Clave: ' + t.clave_rastreo, t.monto && 'Monto: ' + fmtDinero(t.monto), t.fecha && 'Fecha: ' + t.fecha, t.ordenante && 'Pagó: ' + t.ordenante].filter(Boolean).map(escHtml).join(' · ');
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comprobante</title>
+    <style>body{margin:0;background:#222;color:#eee;font:15px Arial,sans-serif;text-align:center;} p{padding:12px;margin:0;} img{max-width:100%;display:block;margin:0 auto 12px;} a{color:#fff;display:block;padding:14px;}</style></head>
+    <body><p>${cabeza}</p>${urls.map(u => /\.pdf\?/i.test(u) ? `<a href="${u}">Abrir PDF del comprobante</a>` : `<img src="${u}" alt="Comprobante">`).join('')}</body></html>`);
+  w.document.close();
 }
 async function avisoVisto(id){ await sb.from('avisos').update({ visto: true }).eq('id', id); cargarAvisos(); }
 async function confirmarAviso(id, llego, btn){

@@ -6,6 +6,7 @@ let clienteEditando = null;
 function abrirClientes(){
   activarVistaDirectora('tab-clientes', 'view-clientes');
   cargarClientes();
+  cargarConfigSellos();
 }
 async function cargarClientes(){
   const cont = document.getElementById('clientes-contenido');
@@ -43,6 +44,7 @@ function abrirClienteDetalle(c){
   document.getElementById('cd-msg').className = 'msg';
   activarVistaDirectora('tab-clientes', 'view-cliente-detalle');
   cargarPedidosCliente();
+  pintarTarjetaCliente();
 }
 async function guardarClienteEditado(){
   const c = clienteEditando; if(!c) return;

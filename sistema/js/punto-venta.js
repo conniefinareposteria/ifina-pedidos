@@ -694,7 +694,7 @@ function guardarBorradorPOS(){
     if(posEditando || !posVenta.length){ localStorage.removeItem(POS_BORRADOR); return; }
     localStorage.setItem(POS_BORRADOR, JSON.stringify({ dia: fechaHoyStr(), venta: posVenta, metodo: posMetodo, totalManual: posTotalManual,
       total: document.getElementById('pos-total').value, descuento: document.getElementById('pos-descuento').value,
-      div: Object.fromEntries(DIV_METODOS.map(m=> [m, document.getElementById('pos-div-' + m).value])), liga: compPOS.estadoLiga() }));
+      div: Object.fromEntries(DIV_METODOS.map(m=> [m, document.getElementById('pos-div-' + m).value])), liga: compPOS.estadoLiga(), cliente: posCliente }));
   } catch(e){ /* sin almacenamiento: no pasa nada */ }
 }
 function restaurarBorradorPOS(){
@@ -710,6 +710,7 @@ function restaurarBorradorPOS(){
     document.querySelectorAll('#pos-metodos .pos-chip').forEach(c=> c.classList.toggle('sel', c.dataset.m === b.metodo));
   }
   if(b.totalManual){ posTotalManual = true; document.getElementById('pos-total').value = b.total || ''; document.getElementById('pos-descuento').value = b.descuento || ''; }
+  if(b.cliente && b.cliente.id){ document.getElementById('pos-cli-tel').value = b.cliente.telefono || ''; elegirClientePOS(b.cliente); }
   return b.liga || null;
 }
 function vaciarVenta(recargar){
@@ -717,6 +718,7 @@ function vaciarVenta(recargar){
   posEditando = null;
   posVenta = []; posMetodo = null; posTotalManual = false;
   compPOS.reset();
+  quitarClientePOS();
   try { localStorage.removeItem(POS_BORRADOR); } catch(e){}
   alternarPagoDiferido(false);
   limpiarPct();
@@ -773,6 +775,7 @@ async function cobrarVenta(){
   posGuardando = false;
   if(error){ msg.className = 'msg err'; msg.textContent = 'No se pudo registrar: ' + error.message; actualizarBotonCobrar(); return; }
   if(conComprobante) await compPOS.vincular({ venta_id: folio });
+  await asignarClienteVentaPOS(folio);
   const metodoTxt = pagosFinal ? pagosFinal.map(x=> formatNombre(x.metodo) + ' ' + fmtDinero(x.monto)).join(' + ') : formatNombre(metodoFinal);
   const texto = soloEntrega ? (habiaLocal ? 'Cortesía registrada.' : 'Pedido entregado.') : `Venta registrada: ${fmtDinero(total)} en ${metodoTxt}.`;
   const recibe = Number(document.getElementById('pos-recibe').value) || 0;

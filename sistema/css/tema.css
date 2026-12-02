@@ -405,3 +405,8 @@ main:has(#view-finanzas.active){max-width:1180px;}
 .tr-liga-bts{display:flex; gap:8px; flex-wrap:wrap;} .tr-liga-bts .btn-secundario{margin:0;}
 .tr-espera{font-size:13.5px; font-weight:700; margin-top:10px; color:var(--cocoa);}
 .tr-o{font-size:12.5px; color:var(--cocoa-soft); margin:4px 0 6px; text-align:center;}
+
+/* Tarjeta de sellos (Clientes) */
+.sellos-mini{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px;}
+.sello-mini{width:30px; height:30px; border-radius:50%; border:2px dashed var(--line, #d8cfbf); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--muted, #8a8378);}
+.sello-mini.lleno{border:2px solid var(--cocoa); background:var(--cocoa); color:#fff; font-size:15px;}

@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261129a">
-<link rel="stylesheet" href="css/tema.css?v=20261129a">
+<link rel="stylesheet" href="css/base.css?v=20261201a">
+<link rel="stylesheet" href="css/tema.css?v=20261201a">
 </head>
 <body>
 
@@ -395,6 +395,9 @@
           </div>
           <div class="pos-row pos-big"><span id="pos-total-lbl">Total</span><input type="number" id="pos-total" inputmode="decimal"></div>
           <div class="pos-dif" id="pos-dif" style="display:none;"></div>
+          <div class="pos-lbl">Cliente (opcional, para su tarjeta de sellos)</div>
+          <input type="tel" id="pos-cli-tel" inputmode="numeric" placeholder="Teléfono a 10 dígitos" autocomplete="off" style="width:100%;">
+          <div id="pos-cli-info" style="margin:6px 0 4px;"></div>
           <div class="pos-lbl">Método de pago</div>
           <div class="pos-chips" id="pos-metodos">
             <div class="pos-chip" data-m="efectivo">Efectivo</div>
@@ -472,6 +475,7 @@
 
   <!-- VISTA: CLIENTES -->
   <section id="view-clientes" class="view">
+    <div id="sellos-config" style="background:var(--white, #fff); border:1px solid var(--line, #e2dacb); border-radius:14px; padding:14px; margin:0 0 14px;"></div>
     <div class="field" style="margin-bottom:12px;">
       <label>Buscar cliente</label>
       <input type="text" id="clientes-busqueda" placeholder="Nombre, apellido o teléfono" autocomplete="off">
@@ -513,6 +517,7 @@
       <div class="field c3" style="display:flex; align-items:flex-end;"><button type="button" class="primary" id="btn-cd-guardar" style="margin:0;" onclick="guardarClienteEditado()">Guardar cambios</button></div>
       <div class="msg c12" id="cd-msg" style="margin:0;"></div>
     </div>
+    <div id="cd-sellos" style="background:var(--white, #fff); border:1px solid var(--line, #e2dacb); border-radius:14px; padding:14px; margin:20px 0 0;"></div>
     <div style="display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin:24px 0 10px;">
       <div style="font-family:'Tinos',Georgia,serif; font-size:18px; font-weight:600;">Historial de pedidos</div>
       <div id="cd-resumen" class="hint" style="margin:0;"></div>
@@ -718,27 +723,28 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261129a"></script>
-<script src="js/catalogos.js?v=20261129a"></script>
-<script src="js/cuentas.js?v=20261129a"></script>
-<script src="js/inventario.js?v=20261129a"></script>
-<script src="js/sesion.js?v=20261129a"></script>
-<script src="js/transferencias.js?v=20261129a"></script>
-<script src="js/liga-pago.js?v=20261129a"></script>
-<script src="js/nuevo-pedido.js?v=20261129a"></script>
-<script src="js/pedidos.js?v=20261129a"></script>
-<script src="js/solicitudes.js?v=20261129a"></script>
-<script src="js/clientes.js?v=20261129a"></script>
-<script src="js/productos-dia.js?v=20261129a"></script>
-<script src="js/resumen.js?v=20261129a"></script>
-<script src="js/tickets.js?v=20261129a"></script>
-<script src="js/punto-venta.js?v=20261129a"></script>
-<script src="js/produccion.js?v=20261129a"></script>
-<script src="js/catalogo-fotos.js?v=20261129a"></script>
-<script src="js/finanzas.js?v=20261129a"></script>
-<script src="js/compras.js?v=20261129a"></script>
-<script src="js/interfaz.js?v=20261129a"></script>
-<script src="js/inicio.js?v=20261129a"></script>
+<script src="js/nucleo.js?v=20261201a"></script>
+<script src="js/catalogos.js?v=20261201a"></script>
+<script src="js/cuentas.js?v=20261201a"></script>
+<script src="js/inventario.js?v=20261201a"></script>
+<script src="js/sesion.js?v=20261201a"></script>
+<script src="js/transferencias.js?v=20261201a"></script>
+<script src="js/liga-pago.js?v=20261201a"></script>
+<script src="js/nuevo-pedido.js?v=20261201a"></script>
+<script src="js/pedidos.js?v=20261201a"></script>
+<script src="js/solicitudes.js?v=20261201a"></script>
+<script src="js/clientes.js?v=20261201a"></script>
+<script src="js/fidelidad.js?v=20261201a"></script>
+<script src="js/productos-dia.js?v=20261201a"></script>
+<script src="js/resumen.js?v=20261201a"></script>
+<script src="js/tickets.js?v=20261201a"></script>
+<script src="js/punto-venta.js?v=20261201a"></script>
+<script src="js/produccion.js?v=20261201a"></script>
+<script src="js/catalogo-fotos.js?v=20261201a"></script>
+<script src="js/finanzas.js?v=20261201a"></script>
+<script src="js/compras.js?v=20261201a"></script>
+<script src="js/interfaz.js?v=20261201a"></script>
+<script src="js/inicio.js?v=20261201a"></script>
 
 </body>
 </html>

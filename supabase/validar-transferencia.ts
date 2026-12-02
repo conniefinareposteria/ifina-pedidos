@@ -16,6 +16,12 @@
 //   ticket      { archivos, insumos, tiendas }                             sistema (directora): leer ticket de compra
 //   liga_ver    { token }                                                  público: liga de pago del cliente
 //   liga_pagar  { token, archivos }                                        público: el cliente sube su comprobante
+//   cuenta_ver     { token }                                               público: liga de acceso de "Mi cuenta" (quién es)
+//   cuenta_activar { token, password }                                     público: el cliente crea (o cambia) su contraseña
+//   cuenta_pagar   { folio }                                               cliente con sesión: liga de pago de SU pedido
+//
+// Todo comprobante que se sube se guarda en la carpeta privada "comprobantes" (transferencias.archivos),
+// para poder revisarlo a mano siempre.
 //
 // Secrets en Supabase:
 //   ANTHROPIC_API_KEY   llave de la IA
@@ -342,15 +348,20 @@ type Fila = Record<string, any>;
 // deno-lint-ignore no-explicit-any
 async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subidoPor: string | null; ligaId: number | null; montoEsperado: number }): Promise<Fila> {
   // 1. Leer
-  let L: Lectura;
-  try { L = await leerComprobante(archivos); }
-  catch (e) { return { error: "No se pudo leer el comprobante: " + String((e as Error).message || e) + ". Intenta de nuevo o sube otra foto." }; }
-
+  let L: Lectura | null = null;
   const guardar = async (fila: Fila): Promise<Fila> => {
-    const { data, error } = await admin.from("transferencias").insert([{ subido_por: ctx.subidoPor, liga_id: ctx.ligaId, lectura: L.crudo, ...fila }]).select().single();
+    const { data, error } = await admin.from("transferencias").insert([{ subido_por: ctx.subidoPor, liga_id: ctx.ligaId, lectura: L ? L.crudo : null, ...fila }]).select().single();
     if (error) { console.error("No se pudo guardar:", error.message); return { error: "No se pudo guardar: " + error.message }; }
+    const rutas = await guardarArchivos(admin, data.id, archivos);
+    if (rutas.length) { await admin.from("transferencias").update({ archivos: rutas }).eq("id", data.id); data.archivos = rutas; }
     return data;
   };
+  try { L = await leerComprobante(archivos); }
+  catch (e) {
+    // No se pudo leer (falla de la IA o foto muy borrosa): se guarda la foto para revisarla a mano
+    return guardar({ estado: "manual", detalle: "No se pudo leer el comprobante (" + String((e as Error).message || e).slice(0, 160) + "). Revísalo a mano o pide otra foto." });
+  }
+  if (!L) return { error: "No se pudo leer el comprobante." };
   if (!L.esComprobante) return { error: "Eso no parece un comprobante de transferencia." };
 
   // 2. Ordenar datos
@@ -422,6 +433,24 @@ const MARCA_FUTURA = "Banxico la registra el";
 function textoFutura(iso: string) {
   const dia = new Date(iso + "T12:00:00Z").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return `Transferencia de fin de semana o fuera de horario: ${MARCA_FUTURA} ${dia}. Revisa en la app del banco que el dinero llegó; ese día se confirma sola.`;
+}
+
+// Guarda las fotos/PDF del comprobante en la carpeta privada "comprobantes" (no detiene nada si falla)
+// deno-lint-ignore no-explicit-any
+async function guardarArchivos(admin: any, id: number, archivos: Archivo[]): Promise<string[]> {
+  const rutas: string[] = [];
+  const mes = hoyMx().slice(0, 7);
+  for (let i = 0; i < archivos.length; i++) {
+    try {
+      const a = archivos[i];
+      const bytes = Uint8Array.from(atob(a.archivo), (c) => c.charCodeAt(0));
+      const ext = /pdf/i.test(a.tipo) ? "pdf" : /png/i.test(a.tipo) ? "png" : "jpg";
+      const ruta = `${mes}/${id}-${i + 1}.${ext}`;
+      const { error } = await admin.storage.from("comprobantes").upload(ruta, bytes, { contentType: a.tipo || "image/jpeg", upsert: true });
+      if (error) console.error("No se pudo guardar el archivo:", error.message); else rutas.push(ruta);
+    } catch (e) { console.error("Archivo:", e); }
+  }
+  return rutas;
 }
 
 // Volver a preguntar a Banxico por una transferencia guardada (sin gastar en la IA)
@@ -536,6 +565,14 @@ async function accionLiga(admin: any, body: Fila) {
 
   const r = await validarComprobante(admin, archivos, { subidoPor: null, ligaId: d.liga.id, montoEsperado: d.liga.tipo === "venta" ? n(d.liga.monto) : 0 });
   if (d.liga.tipo === "venta") return { ...d.resumen, ...(await ligaVenta(admin, d, r)) };
+  // Pedido: si Banxico todavía no la da, se avisa para revisarla a mano (solo la primera vez que suben esa clave)
+  if (r.estado === "no_encontrada" && r.id) {
+    const { data: antes } = await admin.from("transferencias").select("id").eq("clave_rastreo", r.clave_rastreo).eq("liga_id", d.liga.id);
+    if ((antes || []).length <= 1) {
+      await avisar(admin, d.liga.creada_por, { tipo: "revisar", folio: d.liga.folio, transferencia_id: r.id,
+        texto: `Revisa en la app del banco: ${d.resumen.cliente || "Cliente"} · ${d.resumen.folio} subió un comprobante${r.monto ? " de " + fmt(n(r.monto)) : ""}${r.fecha ? " del " + r.fecha : ""} que Banxico todavía no confirma. ${r.detalle || ""}` });
+    }
+  }
   const res = respuestaComun(r) || (await ligaPedido(admin, d, r));
   const nuevo = await datosLiga(admin, String(body.token || ""));
   return { ...(nuevo ? nuevo.resumen : { ...d.resumen, falta: 0 }), resultado: res };
@@ -604,6 +641,75 @@ ${lista}`;
   return await preguntarIA(archivos, pide, 4000);
 }
 
+// ---------------------------------- Cuentas de clientes ("Mi cuenta") ----------------------------------
+// El cliente entra con su teléfono y contraseña. Por dentro, Supabase usa un correo que nadie ve ni recibe:
+// <10 dígitos>@clientes.conniereposteria.com. La cuenta solo se crea con una liga de acceso que manda el personal
+// (así se comprueba que el número es suyo). La misma liga sirve para cambiar la contraseña si se le olvida.
+const tel10 = (t: string) => String(t || "").replace(/\D/g, "").slice(-10);
+const correoCliente = (t: string) => `${tel10(t)}@clientes.conniereposteria.com`;
+// deno-lint-ignore no-explicit-any
+async function accesoValido(admin: any, token: string) {
+  if (!/^[A-Za-z0-9_-]{24,64}$/.test(token)) return null;
+  const { data: a } = await admin.from("clientes_acceso").select("*").eq("token", token).maybeSingle();
+  if (!a || a.usado_at || new Date(a.expira) < new Date()) return null;
+  const { data: c } = await admin.from("clientes").select("*").eq("id", a.cliente_id).maybeSingle();
+  if (!c || tel10(c.telefono).length !== 10) return null;
+  return { acceso: a, cliente: c };
+}
+// deno-lint-ignore no-explicit-any
+async function accionCuenta(admin: any, body: Fila) {
+  const v = await accesoValido(admin, String(body.token || ""));
+  if (!v) return { error: "Esta liga ya no es válida o ya se usó. Pídenos una nueva por WhatsApp." };
+  const { cliente } = v;
+  const tel = tel10(cliente.telefono);
+  // ¿Esta persona (mismo teléfono) ya tiene cuenta?
+  const { data: mismos } = await admin.from("clientes").select("id,user_id,telefono");
+  const ligado = (mismos || []).find((x: Fila) => x.user_id && tel10(x.telefono) === tel);
+  if (body.accion === "cuenta_ver") {
+    return { nombre: String(cliente.nombre || "").trim().split(/\s+/)[0], telefono: "•••• " + tel.slice(-4), tiene_cuenta: !!ligado };
+  }
+  const password = String(body.password || "");
+  if (password.length < 6) return { error: "La contraseña debe tener al menos 6 caracteres." };
+  let userId = ligado?.user_id as string | undefined;
+  if (userId) {
+    const { error } = await admin.auth.admin.updateUserById(userId, { password });
+    if (error) return { error: "No se pudo guardar la contraseña: " + error.message };
+  } else {
+    const { data, error } = await admin.auth.admin.createUser({ email: correoCliente(tel), password, email_confirm: true, user_metadata: { tipo: "cliente" } });
+    if (error) {
+      // Ya existía el usuario (sin ligar): se busca y se le pone la contraseña
+      const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const u = (lista?.users || []).find((x: Fila) => x.email === correoCliente(tel));
+      if (!u) return { error: "No se pudo crear la cuenta: " + error.message };
+      userId = u.id;
+      await admin.auth.admin.updateUserById(userId, { password });
+    } else userId = data.user.id;
+    const { error: e2 } = await admin.from("clientes").update({ user_id: userId }).eq("id", cliente.id);
+    if (e2) return { error: "No se pudo ligar la cuenta: " + e2.message };
+  }
+  await admin.from("clientes_acceso").update({ usado_at: new Date().toISOString() }).eq("token", v.acceso.token);
+  return { ok: true, telefono: tel };
+}
+
+// El cliente (con su sesión) quiere pagar un pedido suyo: se usa la liga activa del folio o se crea una
+// deno-lint-ignore no-explicit-any
+async function cuentaPagar(admin: any, userId: string, folio: number) {
+  const { data: yo } = await admin.from("clientes").select("id,telefono").eq("user_id", userId).maybeSingle();
+  if (!yo) return { error: "No encontramos tu cuenta." };
+  const { data: peds } = await admin.from("pedidos").select("id,folio,cliente_id,telefono").eq("folio", folio);
+  const { data: mios } = await admin.from("clientes").select("id,telefono");
+  const ids = new Set((mios || []).filter((c: Fila) => c.id === yo.id || (tel10(c.telefono).length === 10 && tel10(c.telefono) === tel10(yo.telefono))).map((c: Fila) => c.id));
+  const esMio = (peds || []).some((p: Fila) => ids.has(p.cliente_id) || (tel10(p.telefono).length === 10 && tel10(p.telefono) === tel10(yo.telefono)));
+  if (!esMio) return { error: "Ese pedido no está en tu cuenta." };
+  const { data: activa } = await admin.from("pago_ligas").select("token").eq("tipo", "pedido").eq("folio", folio).eq("activa", true).limit(1);
+  if (activa && activa.length) return { token: activa[0].token };
+  const b = new Uint8Array(18); crypto.getRandomValues(b);
+  const token = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const { error } = await admin.from("pago_ligas").insert([{ token, tipo: "pedido", folio, activa: true, creada_por: null }]);
+  if (error) return { error: "No se pudo preparar el pago: " + error.message };
+  return { token };
+}
+
 // ---------------------------------- Servidor ----------------------------------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -619,10 +725,20 @@ Deno.serve(async (req) => {
     catch (e) { console.error("liga:", e); return json({ error: "No se pudo cargar: " + String((e as Error).message || e) }, 500); }
   }
 
-  // Lo demás: solo directora y colaborador
+  if (body.accion === "cuenta_ver" || body.accion === "cuenta_activar") {
+    try { return json(await accionCuenta(admin, body)); }
+    catch (e) { console.error("cuenta:", e); return json({ error: "No se pudo: " + String((e as Error).message || e) }, 500); }
+  }
+
+  // Lo demás necesita sesión
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: u } = await admin.auth.getUser(token);
   if (!u?.user) return json({ error: "Inicia sesión otra vez." }, 401);
+  if (body.accion === "cuenta_pagar") {
+    try { return json(await cuentaPagar(admin, u.user.id, Number(body.folio))); }
+    catch (e) { return json({ error: "No se pudo: " + String((e as Error).message || e) }, 500); }
+  }
+  // Lo demás: solo personal (directora y colaborador)
   const { data: perfil } = await admin.from("perfiles").select("rol").eq("user_id", u.user.id).maybeSingle();
   if (!perfil || !["director", "colaborador"].includes(perfil.rol)) return json({ error: "Sin permiso." }, 403);
 

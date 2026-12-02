@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Mi cuenta · Connie Repostería Fina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{ --yeso:#D9CEBB; --char:#3D3A2F; --cream:#F7F2EA; --paper:#FFFDF8; --soft:#6A665E; --line:#E2DACB; --ok:#2F6B45; --ok-bg:#E3EEE5; --mal:#9A3B2E; --mal-bg:#F5E1DC; --esp:#9A5D0A; --esp-bg:#F6E7CF; }
+*{box-sizing:border-box;}
+body{margin:0; background:var(--cream); color:var(--char); font:17px/1.5 'Mulish',Arial,sans-serif;}
+header{background:var(--yeso); text-align:center; padding:22px 16px 18px;}
+header a{color:inherit; text-decoration:none;}
+.marca{font-family:'Cormorant Garamond',Georgia,serif; font-size:34px; font-weight:600; letter-spacing:.02em; line-height:1;}
+.sub{font-size:10px; letter-spacing:.42em; text-transform:uppercase; margin-top:6px; padding-left:.42em;}
+main{max-width:520px; margin:0 auto; padding:22px 16px 48px;}
+h1{font-family:'Cormorant Garamond',Georgia,serif; font-weight:600; font-size:30px; margin:0 0 4px;}
+.caja{background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:18px; margin:16px 0;}
+.caja h2{font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin:0 0 12px; color:var(--soft);}
+label{display:block; font-weight:700; font-size:14px; margin:12px 0 6px;}
+input{width:100%; font:17px 'Mulish',Arial,sans-serif; padding:14px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--char);}
+input:focus{outline:2px solid var(--char); outline-offset:1px;}
+.boton{display:block; width:100%; text-align:center; background:var(--char); color:var(--cream); border:none; padding:16px; margin-top:16px;
+  font:700 16px 'Mulish',Arial,sans-serif; border-radius:999px; cursor:pointer; text-decoration:none;}
+.boton.sec{background:#fff; color:var(--char); border:1px solid var(--char);}
+.boton:disabled{opacity:.5;}
+.nota{color:var(--soft); font-size:15px;}
+.res{border-radius:16px; padding:14px 16px; margin:14px 0; font-weight:600;}
+.res.ok{background:var(--ok-bg); color:var(--ok);} .res.mal{background:var(--mal-bg); color:var(--mal);} .res.esp{background:var(--esp-bg); color:var(--esp);}
+.cargando{text-align:center; padding:40px 0; color:var(--soft);}
+.sellos{display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin:6px 0 12px;}
+.sello{aspect-ratio:1; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--soft); font-size:14px;}
+.sello.lleno{border:2px solid var(--char); background:var(--char); color:var(--cream); font-size:22px;}
+.conteo{font-family:'Cormorant Garamond',Georgia,serif; font-size:24px; font-weight:600;}
+.ped{border-top:1px solid var(--line); padding:12px 0;}
+.ped:first-of-type{border-top:none; padding-top:0;}
+.ped .t{font-weight:700;}
+.ped .d{color:var(--soft); font-size:15px;}
+.etq{display:inline-block; font-size:12px; font-weight:700; padding:2px 10px; border-radius:999px; border:1px solid currentColor; margin-left:6px;}
+.etq.ok{color:var(--ok);} .etq.esp{color:var(--esp);}
+.fila{display:flex; justify-content:space-between; gap:10px;}
+.salir{display:block; text-align:center; color:var(--soft); margin-top:24px; font-size:15px;}
+</style>
+</head>
+<body>
+<header><a href="/"><div class="marca">Connie</div><div class="sub">Repostería fina</div></a></header>
+<main id="app"><div class="cargando">Cargando…</div></main>
+<script>
+const sb = supabase.createClient("https://cmdiowwxpectngfidpuc.supabase.co", "sb_publishable_Maj56l0lrEIGoIhKtAcJnw_HpkWaHIL");
+const WHATSAPP = '526671390756';
+const tokenAcceso = new URLSearchParams(location.search).get('a') || '';
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const dinero = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const tel10 = t => String(t || '').replace(/\D/g, '').slice(-10);
+const correo = t => tel10(t) + '@clientes.conniereposteria.com';
+const linkWhats = texto => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+const mayus = t => String(t || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+function descripcion(p){
+  if(p.categoria === 'pastel') return `Pastel ${mayus(p.tamano_o_sabor)}${p.sabor ? ' de ' + mayus(p.sabor).toLowerCase() : ''}`;
+  const tipo = ({ cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués' })[p.categoria] || mayus(p.categoria);
+  return tipo + (p.sabor ? ': ' + p.sabor : '');
+}
+const fechaLarga = f => f ? new Date(f).toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' }) : '';
+const fechaCorta = f => f ? new Date(String(f).length === 10 ? f + 'T12:00:00' : f).toLocaleDateString('es-MX', { day:'numeric', month:'short', year:'numeric' }) : '';
+
+async function llamar(body){
+  const { data, error } = await sb.functions.invoke('bright-task', { body });
+  if(error && !data) throw new Error('No se pudo conectar. Revisa tu internet e intenta de nuevo.');
+  if(data && data.error) throw new Error(data.error);
+  return data;
+}
+
+// ---------- Activar cuenta (liga que manda la repostería) ----------
+async function pantallaActivar(){
+  let info;
+  try { info = await llamar({ accion:'cuenta_ver', token: tokenAcceso }); }
+  catch(e){
+    app.innerHTML = `<div class="res mal">${esc(e.message)}</div><a class="boton sec" href="${linkWhats('Hola, ¿me pueden mandar una liga nueva para entrar a mi cuenta?')}">Pedir liga por WhatsApp</a>
+      <a class="boton sec" href="cuenta.html">Entrar con mi teléfono</a>`;
+    return;
+  }
+  app.innerHTML = `<h1>Hola${info.nombre ? ', ' + esc(info.nombre) : ''}</h1>
+    <div class="nota">${info.tiene_cuenta ? 'Crea una contraseña nueva para tu cuenta.' : 'Crea tu contraseña para ver tus pedidos y tu tarjeta de sellos.'}</div>
+    <div class="caja">
+      <div class="nota">Tu usuario es tu teléfono (termina en ${esc(String(info.telefono).replace(/\D/g, ""))}).</div>
+      <label for="p1">Contraseña (mínimo 6 caracteres)</label><input id="p1" type="password" autocomplete="new-password">
+      <label for="p2">Escríbela otra vez</label><input id="p2" type="password" autocomplete="new-password">
+      <div id="msg"></div>
+      <button class="boton" id="btn">Guardar y entrar</button>
+    </div>`;
+  document.getElementById('btn').onclick = async ()=>{
+    const p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value;
+    const msg = document.getElementById('msg'), btn = document.getElementById('btn');
+    if(p1.length < 6){ msg.innerHTML = '<div class="res mal">La contraseña debe tener al menos 6 caracteres.</div>'; return; }
+    if(p1 !== p2){ msg.innerHTML = '<div class="res mal">Las dos contraseñas no coinciden.</div>'; return; }
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try {
+      const r = await llamar({ accion:'cuenta_activar', token: tokenAcceso, password: p1 });
+      const { error } = await sb.auth.signInWithPassword({ email: correo(r.telefono), password: p1 });
+      if(error) throw new Error('Tu contraseña quedó guardada, pero no pudimos entrar: ' + error.message);
+      history.replaceState(null, '', 'cuenta.html');
+      pantallaCuenta();
+    } catch(e){ msg.innerHTML = `<div class="res mal">${esc(e.message)}</div>`; btn.disabled = false; btn.textContent = 'Guardar y entrar'; }
+  };
+}
+
+// ---------- Entrar ----------
+function pantallaEntrar(){
+  app.innerHTML = `<h1>Mi cuenta</h1><div class="nota">Consulta tus pedidos y tu tarjeta de sellos.</div>
+    <div class="caja">
+      <label for="tel">Teléfono (10 dígitos)</label><input id="tel" type="tel" inputmode="numeric" autocomplete="tel">
+      <label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">
+      <div id="msg"></div>
+      <button class="boton" id="btn">Entrar</button>
+    </div>
+    <div class="caja"><h2>¿Primera vez u olvidaste tu contraseña?</h2>
+      <div class="nota">Pídenos tu liga por WhatsApp y en un momento te la mandamos.</div>
+      <a class="boton sec" href="${linkWhats('Hola, quiero entrar a mi cuenta de Connie. ¿Me mandan mi liga?')}">Pedir mi liga por WhatsApp</a>
+    </div>`;
+  const entrar = async ()=>{
+    const tel = document.getElementById('tel').value, pw = document.getElementById('pw').value;
+    const msg = document.getElementById('msg'), btn = document.getElementById('btn');
+    if(tel10(tel).length !== 10){ msg.innerHTML = '<div class="res mal">Escribe tu teléfono a 10 dígitos.</div>'; return; }
+    btn.disabled = true; btn.textContent = 'Entrando…';
+    const { error } = await sb.auth.signInWithPassword({ email: correo(tel), password: pw });
+    if(error){ msg.innerHTML = '<div class="res mal">Teléfono o contraseña incorrectos. Si no recuerdas tu contraseña, pídenos tu liga por WhatsApp.</div>'; btn.disabled = false; btn.textContent = 'Entrar'; return; }
+    pantallaCuenta();
+  };
+  document.getElementById('btn').onclick = entrar;
+  document.getElementById('pw').addEventListener('keydown', e => { if(e.key === 'Enter') entrar(); });
+}
+
+// ---------- Mi cuenta ----------
+async function pantallaCuenta(){
+  app.innerHTML = '<div class="cargando">Cargando tu cuenta…</div>';
+  const { data: d, error } = await sb.rpc('mi_cuenta');
+  if(error){
+    await sb.auth.signOut();
+    app.innerHTML = `<div class="res mal">No encontramos tu cuenta. Pídenos tu liga por WhatsApp.</div>`;
+    setTimeout(pantallaEntrar, 2500);
+    return;
+  }
+  const t = d.tarjeta || {};
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const pedidos = d.pedidos || [];
+  const enCurso = pedidos.filter(p => !p.entregado && new Date(p.fecha_entrega) >= new Date(hoy.getTime() - 3*864e5));
+  const pasados = pedidos.filter(p => !enCurso.includes(p));
+  const meta = Number(t.meta || 10), llevo = Math.min(Number(t.sellos || 0), meta);
+  const tarjeta = t.activo === false ? '' : `<div class="caja"><h2>Tu tarjeta de sellos</h2>
+    <div class="conteo">${llevo} de ${meta} sellos</div>
+    <div class="sellos" role="img" aria-label="${llevo} de ${meta} sellos">${Array.from({ length: meta }, (_, i) => i < llevo ? '<div class="sello lleno">✓</div>' : `<div class="sello">${i + 1}</div>`).join('')}</div>
+    ${t.listo ? `<div class="res ok">¡Completaste tu tarjeta! Pasa por tu regalo: ${esc(t.premio)}.</div>`
+      : `<div class="nota">Cada compra de ${dinero(t.monto_minimo)} o más suma un sello (los pedidos cuentan cuando están pagados completos). Al juntar ${meta}: ${esc(t.premio)}.</div>`}
+  </div>`;
+  const filaPedido = p => {
+    const falta = Math.max(0, Number(p.precio || 0) - Number(p.pagado || 0));
+    const estado = p.entregado ? '<span class="etq ok">Entregado</span>' : falta > 0 ? `<span class="etq esp">Falta ${dinero(falta)}</span>` : '<span class="etq ok">Pagado</span>';
+    return `<div class="ped"><div class="t">${esc(descripcion(p))}${estado}</div>
+      <div class="d">${p.entregado ? fechaCorta(p.fecha_entrega) : 'Entrega: ' + esc(fechaLarga(p.fecha_entrega))}${p.folio ? ' · Pedido P-' + esc(p.folio) : ''}</div>
+      <div class="d">Total ${dinero(p.precio)}${Number(p.pagado) > 0 ? ' · Pagado ' + dinero(p.pagado) : ''}</div></div>`;
+  };
+  const debe = enCurso.some(p => Number(p.precio || 0) - Number(p.pagado || 0) > 0);
+  // Un botón de pago por pedido (folio) que tenga saldo
+  const folios = [...new Set(enCurso.filter(p => p.folio && Number(p.precio || 0) - Number(p.pagado || 0) > 0).map(p => p.folio))];
+  const faltaFolio = f => enCurso.filter(p => p.folio === f).reduce((a, p) => a + Math.max(0, Number(p.precio || 0) - Number(p.pagado || 0)), 0);
+  const compras = d.compras_mostrador || [];
+  app.innerHTML = `<h1>Hola, ${esc(String(d.nombre || '').split(' ')[0])}</h1><div class="nota">Esta es tu cuenta de Connie.</div>
+    ${tarjeta}
+    <div class="caja"><h2>Pedidos en curso</h2>
+      ${enCurso.length ? enCurso.map(filaPedido).join('') : '<div class="nota">No tienes pedidos pendientes.</div>'}
+      ${folios.map(f => `<button class="boton" onclick="pagarPedido(${Number(f)}, this)">Pagar con transferencia${folios.length > 1 ? ' · P-' + f : ''} (${dinero(faltaFolio(f))})</button>`).join('')}
+      ${debe ? `<a class="boton sec" href="${linkWhats('Hola, tengo una duda sobre el pago de mi pedido.')}">Dudas sobre el pago (WhatsApp)</a>` : ''}
+      <a class="boton sec" href="${linkWhats('Hola, quiero hacer un pedido.')}">Hacer un pedido</a>
+    </div>
+    ${pasados.length || compras.length ? `<div class="caja"><h2>Historial</h2>
+      ${pasados.map(filaPedido).join('')}
+      ${compras.map(v => `<div class="ped"><div class="fila"><span class="t">Compra en el local</span><b>${dinero(v.total)}</b></div><div class="d">${fechaCorta(v.fecha)}</div></div>`).join('')}
+    </div>` : ''}
+    <a href="#" class="salir" id="salir">Cerrar sesión</a>`;
+  document.getElementById('salir').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); pantallaEntrar(); };
+}
+
+async function pagarPedido(folio, btn){
+  btn.disabled = true; const antes = btn.textContent; btn.textContent = 'Preparando el pago…';
+  try { const r = await llamar({ accion:'cuenta_pagar', folio }); location.href = 'pago.html?t=' + encodeURIComponent(r.token); }
+  catch(e){ btn.disabled = false; btn.textContent = antes; alert(e.message); }
+}
+
+(async ()=>{
+  if(tokenAcceso) return pantallaActivar();
+  const { data } = await sb.auth.getSession();
+  if(data && data.session) return pantallaCuenta();
+  pantallaEntrar();
+})();
+</script>
+</body>
+</html>

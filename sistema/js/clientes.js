@@ -13,8 +13,11 @@ async function cargarClientes(){
   const texto = document.getElementById('clientes-busqueda').value;
   const q = texto.replace(/[,()"\\%*]/g, ' ').replace(/\s+/g,' ').trim();
   let consulta = sb.from('clientes').select('*').order('nombre').limit(300);
-  if(q) consulta = consulta.or(`nombre.ilike."${q}*",nombre.ilike."* ${q}*",apellido.ilike."${q}*",apellido.ilike."* ${q}*",telefono.ilike."*${q}*"`);
-  const { data, error } = await consulta;
+  const porNumero = /^#?\d{1,6}$/.test(q) ? `,numero.eq.${q.replace('#', '')}` : '';
+  if(q) consulta = consulta.or(`nombre.ilike."${q}*",nombre.ilike."* ${q}*",apellido.ilike."${q}*",apellido.ilike."* ${q}*",telefono.ilike."*${q}*"${porNumero}`);
+  const [{ data, error }, { count }] = await Promise.all([consulta, sb.from('clientes').select('id', { count: 'exact', head: true })]);
+  const cuenta = document.getElementById('clientes-total');
+  if(cuenta) cuenta.textContent = count != null ? `${Number(count).toLocaleString('es-MX')} clientes registrados` : '';
   if(document.getElementById('clientes-busqueda').value !== texto) return;
   if(error){ cont.className = 'empty'; cont.textContent = 'No se pudieron cargar los clientes: ' + error.message; return; }
   if(!data || !data.length){ cont.className = 'empty'; cont.textContent = q ? 'No se encontró ningún cliente.' : 'Todavía no hay clientes guardados.'; return; }
@@ -25,7 +28,7 @@ async function cargarClientes(){
     b.type = 'button';
     b.className = 'resultado-cliente';
     const dir = direccionDeCliente(c);
-    b.innerHTML = `<div class="rc-nombre">${escHtml(nombreCompleto(c))}</div>
+    b.innerHTML = `<div class="rc-nombre">${c.numero ? `<span class="rc-num">#${Number(c.numero)}</span> ` : ''}${escHtml(nombreCompleto(c))}</div>
       <div class="rc-sub">${escHtml(c.telefono || 'Sin teléfono')}${dir && dir.colonia ? ' · ' + escHtml(dir.colonia) : ''}</div>`;
     b.onclick = () => abrirClienteDetalle(c);
     cont.appendChild(b);

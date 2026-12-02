@@ -169,7 +169,7 @@ async function pantallaCuenta(){
   const folios = [...new Set(enCurso.filter(p => p.folio && Number(p.precio || 0) - Number(p.pagado || 0) > 0).map(p => p.folio))];
   const faltaFolio = f => enCurso.filter(p => p.folio === f).reduce((a, p) => a + Math.max(0, Number(p.precio || 0) - Number(p.pagado || 0)), 0);
   const compras = d.compras_mostrador || [];
-  app.innerHTML = `<h1>Hola, ${esc(String(d.nombre || '').split(' ')[0])}</h1><div class="nota">Esta es tu cuenta de Connie.</div>
+  app.innerHTML = `<h1>Hola, ${esc(String(d.nombre || '').split(' ')[0])}</h1><div class="nota">Esta es tu cuenta de Connie.${d.numero ? ` Tu número de cliente es el <b>${esc(d.numero)}</b>; dilo en caja para sumar tus sellos.` : ''}</div>
     ${tarjeta}
     <div class="caja"><h2>Pedidos en curso</h2>
       ${enCurso.length ? enCurso.map(filaPedido).join('') : '<div class="nota">No tienes pedidos pendientes.</div>'}

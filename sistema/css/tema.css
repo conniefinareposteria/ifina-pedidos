@@ -410,3 +410,4 @@ main:has(#view-finanzas.active){max-width:1180px;}
 .sellos-mini{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px;}
 .sello-mini{width:30px; height:30px; border-radius:50%; border:2px dashed var(--line, #d8cfbf); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--muted, #8a8378);}
 .sello-mini.lleno{border:2px solid var(--cocoa); background:var(--cocoa); color:#fff; font-size:15px;}
+.rc-num{display:inline-block; min-width:44px; font-weight:700; color:var(--cocoa);}

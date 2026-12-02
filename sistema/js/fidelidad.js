@@ -64,6 +64,7 @@ async function pintarTarjetaCliente(){
   const tel = telWhats(c.telefono || '');
   caja.innerHTML = `<div style="display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; align-items:flex-start;">
       <div>
+        ${c.numero ? `<div class="hint" style="margin:0 0 4px; font-weight:700;">Cliente número ${Number(c.numero)}</div>` : ''}
         <div style="font-family:'Tinos',Georgia,serif; font-size:18px; font-weight:600;">Tarjeta de sellos: ${llevo} de ${meta}</div>
         <div class="sellos-mini" role="img" aria-label="${llevo} de ${meta} sellos">${puntos}</div>
         ${t.activo === false ? '<div class="hint">La tarjeta está apagada.</div>' : t.listo ? `<div class="msg ok" style="display:block; margin:6px 0 0;">Completó su tarjeta: le toca ${escHtml(t.premio)}.</div>` : ''}
@@ -89,7 +90,7 @@ async function mandarAccesoCliente(){
   const texto = (c.user_id
       ? `Hola${nombre ? ' ' + nombre : ''}, aquí está tu liga para crear una contraseña nueva en tu cuenta de Connie Repostería Fina:`
       : `Hola${nombre ? ' ' + nombre : ''}, ya puedes ver tus pedidos y tu tarjeta de sellos en tu cuenta de Connie Repostería Fina. Entra aquí y crea tu contraseña:`)
-    + `\n${liga}\n\nTu usuario es tu número de teléfono. La liga sirve una sola vez durante 7 días.`;
+    + `\n${liga}\n\nTu usuario es tu número de teléfono.${c.numero ? ` Tu número de cliente es el ${Number(c.numero)}.` : ''} La liga sirve una sola vez durante 7 días.`;
   window.open(`https://wa.me/${telWhats(c.telefono)}?text=${encodeURIComponent(texto)}`, '_blank');
   msg.className = 'msg ok';
   msg.innerHTML = `Liga creada. Si no se abrió WhatsApp, <a href="#" onclick="navigator.clipboard.writeText(${escHtml(JSON.stringify(texto))}); this.textContent='Mensaje copiado'; return false;">copia el mensaje</a>.`;
@@ -112,12 +113,14 @@ function pintarClientePOS(html){ document.getElementById('pos-cli-info').innerHT
 async function buscarClientePOS(){
   const tel = telDigitos(document.getElementById('pos-cli-tel').value);
   posCliente = null; guardarBorradorPOS();
-  if(tel.length < 10){ pintarClientePOS(tel.length ? '<span class="hint" style="margin:0;">Escribe los 10 dígitos.</span>' : ''); return; }
+  const esNumero = tel.length >= 1 && tel.length <= 6;
+  if(!esNumero && tel.length < 10){ pintarClientePOS(tel.length ? '<span class="hint" style="margin:0;">Escribe el teléfono a 10 dígitos o el número de cliente.</span>' : ''); return; }
   pintarClientePOS('<span class="hint" style="margin:0;">Buscando…</span>');
   const { data, error } = await sb.rpc('buscar_cliente_tel', { p_tel: tel });
   if(telDigitos(document.getElementById('pos-cli-tel').value) !== tel) return;
   if(error){ pintarClientePOS(`<span class="hint" style="margin:0;">No se pudo buscar: ${escHtml(error.message)}</span>`); return; }
   if(data && data.length) return elegirClientePOS(data[0]);
+  if(esNumero){ pintarClientePOS(`<span class="hint" style="margin:0;">No hay cliente con el número ${escHtml(tel)}.</span>`); return; }
   pintarClientePOS(`<div class="hint" style="margin:0 0 6px;">No está registrado. ¿Lo registramos?</div>
     <div style="display:flex; gap:6px;">
       <input type="text" id="pos-cli-nombre" placeholder="Nombre" style="flex:1; min-width:0;">
@@ -127,7 +130,7 @@ async function buscarClientePOS(){
 }
 async function elegirClientePOS(c){
   posCliente = c; guardarBorradorPOS();
-  pintarClientePOS(`<div><b>${escHtml(nombreCompleto(c))}</b> <a href="#" class="hint" onclick="quitarClientePOS(); return false;">Quitar</a></div><div class="hint" id="pos-cli-sellos" style="margin:0;"></div>`);
+  pintarClientePOS(`<div><b>${c.numero ? '#' + Number(c.numero) + ' · ' : ''}${escHtml(nombreCompleto(c))}</b> <a href="#" class="hint" onclick="quitarClientePOS(); return false;">Quitar</a></div><div class="hint" id="pos-cli-sellos" style="margin:0;"></div>`);
   const { data: t } = await sb.rpc('tarjeta_cliente', { p_cliente: c.id });
   const el = document.getElementById('pos-cli-sellos');
   if(!t || !el || posCliente !== c || t.activo === false) return;
@@ -156,5 +159,5 @@ async function asignarClienteVentaPOS(folio){
 }
 document.getElementById('pos-cli-tel').addEventListener('input', ()=>{
   clearTimeout(posClienteTimer);
-  posClienteTimer = setTimeout(buscarClientePOS, 250);
+  posClienteTimer = setTimeout(buscarClientePOS, 500);
 });

@@ -206,6 +206,7 @@ function jsonDeTexto(texto: string): Record<string, unknown> {
 const PIDE_COMPROBANTE = `Es el comprobante de una transferencia bancaria en México. Responde SOLO un JSON (sin texto extra) con:
 {"es_comprobante": true/false,
  "clave_rastreo": "clave de rastreo completa, sin espacios (si viene partida en dos renglones, júntala). Si no hay clave de rastreo, null",
+ "clave_cortada": true/false — true si la clave de rastreo se ve CORTADA: toca la orilla de la foto, le tapa algo, termina en "..." o se ve que le faltan caracteres,
  "fecha_operacion": "AAAA-MM-DD: la 'fecha de operación' si el comprobante la trae; si no, la fecha de la transferencia",
  "hora": "HH:MM en formato 24 h, si aparece",
  "monto": "el monto transferido tal como aparece (ej. $350.00)",
@@ -217,7 +218,7 @@ const PIDE_COMPROBANTE = `Es el comprobante de una transferencia bancaria en Mé
  "concepto": "concepto, si aparece"}`;
 
 type Lectura = {
-  esComprobante: boolean; clave: string; fecha: string; monto: number; bancoOrigen: string; bancoDestino: string;
+  esComprobante: boolean; clave: string; claveCortada: boolean; fecha: string; monto: number; bancoOrigen: string; bancoDestino: string;
   ultimos: string; ordenante: string; concepto: string; crudo: Record<string, unknown>;
 };
 async function leerComprobante(archivos: Archivo[]): Promise<Lectura> {
@@ -225,7 +226,8 @@ async function leerComprobante(archivos: Archivo[]): Promise<Lectura> {
   const L = await preguntarIA(archivos, varias + PIDE_COMPROBANTE, 1500);
   return {
     esComprobante: L.es_comprobante !== false,
-    clave: String(L.clave_rastreo || "").replace(/\s+/g, "").replace(/^null$/i, ""),
+    clave: String(L.clave_rastreo || "").replace(/\s+/g, "").replace(/\.+$/, "").replace(/^null$/i, ""),
+    claveCortada: L.clave_cortada === true || /\.\.\.|…/.test(String(L.clave_rastreo || "")),
     fecha: aFecha(L.fecha_operacion ?? L.fecha),
     monto: aNumero(L.monto),
     bancoOrigen: String(L.banco_origen || "").replace(/^null$/i, ""),
@@ -391,8 +393,10 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
     if (ok) return ok;
   }
 
-  // ¿Qué falta para poder preguntar a Banxico?
-  const faltan = [!L.clave && "la clave de rastreo", !L.fecha && "la fecha", !monto && "el monto"].filter(Boolean) as string[];
+  // ¿Qué falta para poder preguntar a Banxico? (dice exactamente qué no se ve)
+  const cortada = !!L.clave && (L.claveCortada || claveIncompleta(L.clave, emisorLeido));
+  const faltan = [!L.clave && "la clave de rastreo", cortada && `la clave de rastreo completa (en la foto se ve cortada: ${L.clave}…)`,
+    !L.fecha && "la fecha", !monto && "el monto"].filter(Boolean) as string[];
   if (faltan.length) {
     return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve ${unir(faltan)}. Pide otra foto donde se vea (se pueden subir 2 fotos).` })), faltan };
   }
@@ -404,8 +408,8 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
       detalle: "Es del mismo banco que la cuenta del negocio: no pasa por Banxico. Revísala a mano en la app del banco." });
   }
 
-  // 5. Banxico
-  const montos = [...new Set([monto, ctx.montoEsperado].filter((m) => m > 0))];
+  // 5. Banxico: solo con el monto del comprobante (el que se escribió en el sistema solo se compara, no se busca)
+  const montos = [monto];
   const emisores = emisorLeido ? [emisorLeido] : BANCOS_COMUNES;
   const b = await buscarEnBanxico({ fecha: L.fecha, clave: L.clave, emisores, destinos: porSpei, montos });
 
@@ -426,8 +430,18 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
     return guardar({ ...base, banco_emisor: emisorLeido || null, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
       estado: "manual", revisado_at: new Date().toISOString(), detalle: textoFutura(L.fecha) });
   }
+  const conQue = b.peor === "no_encontrada"
+    ? ` Se buscó con: clave ${L.clave}, ${fechaCorta(L.fecha)}, ${fmt(monto)}${L.bancoOrigen ? ", desde " + L.bancoOrigen : ""}${L.ultimos ? ", a la cuenta que termina en " + L.ultimos.slice(-4) : ""}. Si uno de estos datos no es igual al del comprobante, ese es el problema.`
+    : "";
   return guardar({ ...base, banco_emisor: emisorLeido || null, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
-    estado: "no_encontrada", revisado_at: new Date().toISOString(), detalle: TEXTO_BUSQUEDA[b.peor] });
+    estado: "no_encontrada", revisado_at: new Date().toISOString(), detalle: TEXTO_BUSQUEDA[b.peor] + conQue });
+}
+const fechaCorta = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: "UTC" });
+// Claves con formato conocido que salen más cortas de lo normal = la foto la cortó
+// (Scotiabank: AAAAMMDD + 40044 + 17 caracteres = 30)
+function claveIncompleta(clave: string, emisor: string): boolean {
+  if (emisor === "40044" || /^20\d{6}40044/.test(clave)) return clave.length < 30;
+  return false;
 }
 const MARCA_FUTURA = "Banxico la registra el";
 function textoFutura(iso: string) {

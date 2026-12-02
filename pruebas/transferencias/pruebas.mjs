@@ -115,6 +115,13 @@ ok('sin clave de rastreo: dice qué falta', r.estado==='manual' && (r.faltan||[]
 IA.clave_rastreo='50113310TRANSBPI17631230';
 
 reset(); DB.transferencias.length=0;
+IA={...IA, clave_rastreo:'2026120140044B36L00', banco_origen:'Scotiabank'}; r=await call({accion:'validar', archivos:A, monto_esperado:350});
+ok('Scotiabank con la clave cortada en la foto: dice que está cortada, sin gastar consultas a Banxico', r.estado==='manual' && /completa/.test((r.faltan||[]).join()) && /B36L00/.test(r.detalle), JSON.stringify(r));
+IA={...IA, clave_rastreo:'2026120140044B36L00...', banco_origen:'BBVA'}; reset(); DB.transferencias.length=0; r=await call({accion:'validar', archivos:A, monto_esperado:350});
+ok('clave con "..." al final: también se marca como cortada', r.estado==='manual' && /cortada/.test(r.detalle), JSON.stringify(r));
+IA.clave_rastreo='50113310TRANSBPI17631230'; delete IA.banco_origen;
+
+reset(); DB.transferencias.length=0;
 BANXICO.push({clave:'BNET123', fecha:'2026-11-27', emisor:'40072', receptor:'40072', cuenta:'072730013832057231', monto:200});
 IA={es_comprobante:true, clave_rastreo:'BNET123', fecha_operacion:'2026-11-27', monto:'200', banco_origen:'Banorte', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
 r=await call({accion:'validar', archivos:A, monto_esperado:200});

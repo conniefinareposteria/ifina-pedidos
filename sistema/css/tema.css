@@ -510,3 +510,11 @@ main:has(#view-finanzas.active){max-width:1180px;}
 .res-fechas input{width:auto;}
 @media (max-width:700px){ .res-arriba{gap:14px;} }
 @media (max-width:500px){ .res-fechas{width:100%;} .res-fechas input{flex:1 1 0; min-width:0;} }
+/* Comprobante: botón legible aunque esté dentro de .field, y aviso de monto que no coincide */
+.field label.tr-subir, label.tr-subir{display:inline-flex; color:#FFF8EC; font-size:15px; letter-spacing:normal; text-transform:none; font-weight:700; margin:0;}
+label.tr-subir span{color:inherit;}
+.tr-monto-mal{margin-top:10px; padding:12px 14px; border:2px solid var(--jam-deep,#9E3B2F); border-radius:12px; background:#fff;}
+.tr-monto-mal > b{display:block; font-size:16px; color:var(--jam-deep,#9E3B2F); margin-bottom:4px;}
+.tr-monto-mal .tr-poner{width:100%; margin:10px 0 0;}
+.tr-aproposito{display:block; width:100%; margin-top:8px; background:none; border:none; color:var(--cocoa-soft); text-decoration:underline; font:inherit; font-size:14px; padding:8px; cursor:pointer;}
+.tr-pasos{margin:6px 0 0; padding-left:18px;} .tr-pasos li{margin:2px 0;}

@@ -441,7 +441,7 @@ document.querySelectorAll('#metodo-pago-chips .chip').forEach(chip=>{
   });
 });
 // Comprobante obligatorio si el anticipo/pago es por transferencia (transferencias.js)
-const compNP = crearComprobante('np-comprobante', ()=> leerNum('anticipo'), { fechaMinima: ()=> fechaHoyStr() });
+const compNP = crearComprobante('np-comprobante', ()=> leerNum('anticipo'), { campoMonto:'anticipo', fechaMinima: ()=> fechaHoyStr() });
 let pagoDadoActual = null;
 document.querySelectorAll('#pago-si-no-chips .chip').forEach(chip=>{
   chip.addEventListener('click', ()=>{

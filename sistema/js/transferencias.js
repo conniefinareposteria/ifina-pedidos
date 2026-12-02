@@ -2,6 +2,8 @@
 // La función de Supabase "validar-transferencia" lo lee con IA y le pregunta a Banxico si de verdad llegó (sql/041).
 // Uso: const c = crearComprobante('id-del-contenedor', ()=> montoEsperado, opciones);  c.mostrar(true/false);
 //   opciones.estricto (caja): solo transferencias de HOY, que Banxico ya confirme y por el monto EXACTO; sin excepciones.
+//   opciones.campoMonto: id del campo donde se escribe el monto — si no coincide con el comprobante NO se deja guardar
+//     (botón "Poner $X" para corregirlo, o "El monto es distinto a propósito").
 //   opciones.fechaMinima: ()=> 'AAAA-MM-DD' — si la transferencia es de antes (ej. de antes de capturar el pedido), se avisa.
 //   opciones.liga: ()=> [{descripcion, precio}] — agrega "Mandar liga al cliente": el cliente paga y sube su comprobante
 //     desde su celular (pago.html) y aquí se ve "Sí llegó" solo, sin recargar (sql/045, tipo 'venta').
@@ -16,7 +18,9 @@ const TR_TEXTO = {
 
 function crearComprobante(contId, montoEsperado, opc = {}){
   const cont = document.getElementById(contId);
-  const c = { registro:null, leyendo:false, archivos:[] };
+  const c = { registro:null, leyendo:false, archivos:[], montoAProposito:false };
+  const campo = opc.campoMonto ? document.getElementById(opc.campoMonto) : null;
+  if(campo) campo.addEventListener('input', ()=>{ if(c.registro) pintar(); });
   cont.className = 'tr-box';
   cont.innerHTML = `<div class="tr-tit">Comprobante de la transferencia <span>(obligatorio)</span></div>
     ${opc.liga ? '<button type="button" class="tr-liga-btn">Mandar liga al cliente (WhatsApp)</button><div class="tr-liga"></div><div class="tr-o">o sube tú el comprobante:</div>' : ''}
@@ -39,12 +43,19 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     const datos = [r.monto ? fmtDinero(r.monto) : '', r.ordenante ? 'de ' + r.ordenante : '', r.banco_emisor_nombre ? '(' + r.banco_emisor_nombre + ')' : ''].filter(Boolean).join(' ');
     res.innerHTML = `<div class="tr-card ${t.clase}">
       <b>${t.icono} ${t.titulo}</b>${datos ? `<div>${escHtml(datos)}</div>` : ''}
-      <div class="hint" style="margin:4px 0 0;">${escHtml(r.detalle || '')}${r.clave_rastreo ? ' · Clave: ' + escHtml(r.clave_rastreo) : ''}</div>
-      ${difMonto ? `<div class="tr-dif">Ojo: el comprobante es por ${fmtDinero(r.monto)} y aquí se está registrando ${fmtDinero(esperado)}.${opc.estricto ? ' Tienen que ser iguales.' : ''}</div>` : ''}
+      <div class="hint" style="margin:4px 0 0;">${escHtml(r.detalle || '')}${r.clave_rastreo && !String(r.detalle || '').includes(r.clave_rastreo) ? ' · Clave: ' + escHtml(r.clave_rastreo) : ''}</div>
+      ${difMonto && !c.montoAProposito ? `<div class="tr-monto-mal"><b>El monto no coincide</b><div>El comprobante es por <b>${fmtDinero(r.monto)}</b> y escribiste <b>${fmtDinero(esperado)}</b>. ${opc.estricto ? 'Tienen que ser iguales.' : 'Así no se puede guardar.'}</div>
+        ${campo ? `<button type="button" class="primary tr-poner">Poner ${fmtDinero(r.monto)}</button>` : ''}
+        ${campo && !opc.estricto ? '<button type="button" class="tr-aproposito">El monto es distinto a propósito</button>' : ''}</div>` : ''}
+      ${difMonto && c.montoAProposito ? `<div class="tr-dif">Se va a registrar ${fmtDinero(esperado)} aunque el comprobante es por ${fmtDinero(r.monto)}.</div>` : ''}
       ${avisoFecha(r) ? `<div class="tr-dif">${escHtml(avisoFecha(r))}</div>` : ''}
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
       ${faltan && c.archivos.length === 1 ? '<label class="tr-subir tr-otra" style="margin-top:8px;"><input type="file" accept="image/*,application/pdf"><span>Agregar segunda foto</span></label>' : ''}
     </div>`;
+    const poner = res.querySelector('.tr-poner');
+    if(poner) poner.onclick = ()=>{ campo.value = String(Number(r.monto)); campo.dispatchEvent(new Event('input', { bubbles:true })); campo.dispatchEvent(new Event('change', { bubbles:true })); pintar(); };
+    const apro = res.querySelector('.tr-aproposito');
+    if(apro) apro.onclick = ()=>{ if(confirm(`¿Seguro? Se registrará ${fmtDinero(esperado)} y el comprobante es por ${fmtDinero(r.monto)}.`)){ c.montoAProposito = true; pintar(); } };
     const re = res.querySelector('.tr-re');
     if(re) re.onclick = ()=> llamar({ accion:'reintentar', id: r.id });
     const otra = res.querySelector('.tr-otra input');
@@ -81,6 +92,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
 
   // Manda 1 o 2 fotos del mismo comprobante
   function enviar(lista){
+    c.montoAProposito = false;
     c.archivos = lista.slice(0, 2);
     return llamar({ accion:'validar', archivos: c.archivos.map(a=>({ archivo: a.base64, tipo: a.tipo })), monto_esperado: Number(montoEsperado ? montoEsperado() : 0) || 0 });
   }
@@ -160,7 +172,7 @@ ${URL_PAGO}${data.token}` });
     clearInterval(c.timer); c.timer = setInterval(revisarLiga, 4000); revisarLiga();
   };
   c.mostrar = on => { cont.style.display = on ? 'block' : 'none'; };
-  c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.leyendo = false; c.archivos = []; pintar(); };
+  c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.montoAProposito = false; c.leyendo = false; c.archivos = []; pintar(); };
   // Antes de guardar el pago: true si se puede seguir
   c.revisarAntesDeGuardar = async ()=>{
     const r = c.registro;
@@ -185,8 +197,8 @@ ${URL_PAGO}${data.token}` });
     if(r.error){ return confirm('No se pudo revisar el comprobante (' + r.error + ').\n¿Guardar el pago de todas formas? Revísalo a mano en el banco.'); }
     const min = opc.fechaMinima ? opc.fechaMinima() : '';
     if(r.fecha && min && r.fecha < min && !confirm('Ojo: la transferencia es de antes de que se capturara el pedido.\nPuede ser un comprobante viejo que ya se usó para otra cosa. ¿Seguro que es de este pedido?')) return false;
-    if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009 &&
-       !confirm(`El comprobante es por ${fmtDinero(r.monto)} y se está registrando ${fmtDinero(esperado)}. ¿Seguir así?`)) return false;
+    if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009 && !c.montoAProposito){
+      alert(`El comprobante es por ${fmtDinero(r.monto)} y escribiste ${fmtDinero(esperado)}.\nCorrige el monto (botón "Poner ${fmtDinero(r.monto)}").`); return false; }
     if(r.estado === 'no_encontrada') return confirm('Banxico todavía no encuentra esta transferencia.\n¿Guardar el pago de todas formas? Quedará pendiente y se puede volver a revisar.');
     return true;
   };

@@ -2,7 +2,7 @@
 // Edge Function "bright-task" (validar transferencias) — Connie Repostería Fina
 // -------------------------------------------------------------------------------------
 // Qué hace, en orden:
-//   1. LEER      La IA lee el comprobante (1 o 2 fotos, o PDF) y saca los datos.
+//   1. LEER      La IA lee el comprobante (hasta 10 fotos, o PDF) y saca los datos.
 //   2. ORDENAR   Se limpian los datos (monto, fecha, clave) y se ve qué falta.
 //   3. CUENTA    Se revisa que sea a una cuenta del negocio (CLABE o tarjeta).
 //   4. REPETIDO  Un comprobante solo puede pagar una vez.
@@ -165,7 +165,7 @@ const fechaBanxico = (iso: string) => { const [a, m, d] = iso.split("-"); return
 
 // ---------------------------------- 1. LEER (IA) ----------------------------------
 type Archivo = { archivo: string; tipo: string };
-function archivosDe(body: Record<string, unknown>, max = 2): Archivo[] {
+function archivosDe(body: Record<string, unknown>, max = 10): Archivo[] {
   const lista = Array.isArray(body.archivos) ? body.archivos as Archivo[] : [{ archivo: String(body.archivo || ""), tipo: String(body.tipo || "image/jpeg") }];
   return lista.filter((a) => a && a.archivo).slice(0, max).map((a) => ({ archivo: String(a.archivo), tipo: String(a.tipo || "image/jpeg") }));
 }
@@ -316,9 +316,9 @@ async function consultarBanxico(p: { fecha: string; clave: string; emisor: strin
 // Prueba las combinaciones posibles (fechas × banco emisor × cuenta × monto) con un tope de consultas.
 // Para en cuanto la encuentra o Banxico avisa del límite.
 type Busqueda = { encontrada: Extract<Consulta, { tipo: "liquidada" }> | null; emisor: string; destino: Destino | null; peor: Consulta["tipo"]; consultas: number; detalle?: string };
-async function buscarEnBanxico(p: { fecha: string; clave: string; emisores: string[]; destinos: Destino[]; montos: number[] }): Promise<Busqueda> {
+async function buscarEnBanxico(p: { fecha: string; fechas?: string[]; clave: string; emisores: string[]; destinos: Destino[]; montos: number[] }): Promise<Busqueda> {
   const intentos: { fecha: string; emisor: string; destino: Destino; monto: number }[] = [];
-  for (const monto of p.montos) for (const fecha of fechasPosibles(p.fecha)) for (const emisor of p.emisores)
+  for (const monto of p.montos) for (const fecha of (p.fechas || fechasPosibles(p.fecha))) for (const emisor of p.emisores)
     for (const destino of p.destinos) if (destino.receptor !== emisor) intentos.push({ fecha, emisor, destino, monto });
   // orden: primero lo más probable (fecha del comprobante, banco leído, primer monto), ya viene así por los ciclos
   let peor: Consulta["tipo"] = "no_encontrada", detalle = "", consultas = 0;
@@ -396,9 +396,10 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   // ¿Qué falta para poder preguntar a Banxico? (dice exactamente qué no se ve)
   const cortada = !!L.clave && (L.claveCortada || claveIncompleta(L.clave, emisorLeido));
   const faltan = [!L.clave && "la clave de rastreo", cortada && `la clave de rastreo completa (en la foto se ve cortada: ${L.clave}…)`,
-    !L.fecha && "la fecha", !monto && "el monto"].filter(Boolean) as string[];
+    // sin fecha sí se busca (hoy, ayer y antier); solo se pide si de todos modos hace falta otra foto
+    !L.fecha && (!L.clave || cortada || !monto) && "la fecha", !monto && "el monto"].filter(Boolean) as string[];
   if (faltan.length) {
-    return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve ${unir(faltan)}. Pide otra foto donde se vea (se pueden subir 2 fotos).` })), faltan };
+    return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve ${unir(faltan)}. Pide otra foto donde se vea (se pueden subir varias fotos).` })), faltan };
   }
 
   // Del mismo banco que la cuenta que recibe: no pasa por Banxico (no es SPEI) → a mano
@@ -411,7 +412,9 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   // 5. Banxico: solo con el monto del comprobante (el que se escribió en el sistema solo se compara, no se busca)
   const montos = [monto];
   const emisores = emisorLeido ? [emisorLeido] : BANCOS_COMUNES;
-  const b = await buscarEnBanxico({ fecha: L.fecha, clave: L.clave, emisores, destinos: porSpei, montos });
+  const sinFecha = !L.fecha;
+  const b = await buscarEnBanxico({ fecha: L.fecha || hoyMx(), fechas: sinFecha ? [hoyMx(), sumarDias(hoyMx(), -1), sumarDias(hoyMx(), -2)] : undefined,
+    clave: L.clave, emisores, destinos: porSpei, montos });
 
   // 6. Guardar
   if (b.encontrada) {
@@ -431,7 +434,7 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
       estado: "manual", revisado_at: new Date().toISOString(), detalle: textoFutura(L.fecha) });
   }
   const conQue = b.peor === "no_encontrada"
-    ? ` Se buscó con: clave ${L.clave}, ${fechaCorta(L.fecha)}, ${fmt(monto)}${L.bancoOrigen ? ", desde " + L.bancoOrigen : ""}${L.ultimos ? ", a la cuenta que termina en " + L.ultimos.slice(-4) : ""}. Si uno de estos datos no es igual al del comprobante, ese es el problema.`
+    ? ` Se buscó con: clave ${L.clave}, ${sinFecha ? "hoy, ayer y antier (el comprobante no trae fecha; si es más vieja, pide foto donde se vea la fecha)" : fechaCorta(L.fecha)}, ${fmt(monto)}${L.bancoOrigen ? ", desde " + L.bancoOrigen : ""}${L.ultimos ? ", a la cuenta que termina en " + L.ultimos.slice(-4) : ""}. Si uno de estos datos no es igual al del comprobante, ese es el problema.`
     : "";
   return guardar({ ...base, banco_emisor: emisorLeido || null, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
     estado: "no_encontrada", revisado_at: new Date().toISOString(), detalle: TEXTO_BUSQUEDA[b.peor] + conQue });
@@ -548,7 +551,7 @@ async function avisar(admin: any, para: string | null, aviso: Fila) {
 }
 const palabras = (t: string) => norm(t).split(" ").filter((w) => w.length >= 3);
 function mismoNombre(a: string, b: string) { const pa = palabras(a), pb = new Set(palabras(b)); return !pa.length || !pb.size || pa.some((w) => pb.has(w)); }
-const textoCliente = (faltan: string[]) => `En tu comprobante no alcanzamos a ver ${unir(faltan)}. Sube otra foto donde se vea completo; si no cabe en una, puedes subir 2 fotos.`;
+const textoCliente = (faltan: string[]) => `En tu comprobante no alcanzamos a ver ${unir(faltan)}. Sube otra foto donde se vea completo; si no cabe en una, puedes subir varias fotos.`;
 const textoEspera = (r: Fila) => /DEVUELTA/.test(r.detalle || "") ? "Banxico indica que tu transferencia fue devuelta: el dinero no llegó. Revisa con tu banco."
   : /EN PROCESO/.test(r.detalle || "") ? "Tu transferencia está en proceso en Banxico. Vuelve a subir el comprobante en unos minutos."
   : /esperar/.test(r.detalle || "") ? "Estamos revisando muchas transferencias. Vuelve a subir tu comprobante en 1 o 2 minutos."

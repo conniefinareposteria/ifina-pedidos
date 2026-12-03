@@ -121,6 +121,16 @@ IA={...IA, clave_rastreo:'2026120140044B36L00...', banco_origen:'BBVA'}; reset()
 ok('clave con "..." al final: también se marca como cortada', r.estado==='manual' && /cortada/.test(r.detalle), JSON.stringify(r));
 IA.clave_rastreo='50113310TRANSBPI17631230'; delete IA.banco_origen;
 
+{ const ayer=new Date(Date.now()-864e5).toLocaleDateString('en-CA',{timeZone:'America/Mazatlan'});
+  const guardado={...IA};
+  BANXICO.push({clave:'085909406324333561', fecha:ayer, emisor:'40002', receptor:'40072', cuenta:'072730013832057231', monto:1460});
+  IA={es_comprobante:true, clave_rastreo:'085909406324333561', fecha_operacion:null, monto:'$1,460.00', banco_origen:'Banamex', cuenta_destino_ultimos:'**231'};
+  reset(); DB.transferencias.length=0; r=await call({accion:'validar', archivos:A, monto_esperado:1460});
+  ok('comprobante SIN fecha (Banamex): la busca con hoy, ayer y antier y la confirma', r.estado==='liquidada', JSON.stringify(r));
+  IA={...IA, clave_rastreo:'085909406324339999'}; reset(); DB.transferencias.length=0; r=await call({accion:'validar', archivos:A, monto_esperado:1460});
+  ok('sin fecha y no aparece: dice que buscó con hoy, ayer y antier', r.estado==='no_encontrada' && /antier/.test(r.detalle), JSON.stringify(r));
+  IA=guardado; }
+
 reset(); DB.transferencias.length=0;
 BANXICO.push({clave:'BNET123', fecha:'2026-11-27', emisor:'40072', receptor:'40072', cuenta:'072730013832057231', monto:200});
 IA={es_comprobante:true, clave_rastreo:'BNET123', fecha_operacion:'2026-11-27', monto:'200', banco_origen:'Banorte', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};

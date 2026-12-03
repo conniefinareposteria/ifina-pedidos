@@ -97,11 +97,11 @@ function pintar(){
       <div class="nota" style="margin-bottom:8px;">Sube la captura o el PDF de tu comprobante. Lo revisamos con Banxico al momento.</div>
       <div class="nota" style="margin-bottom:12px;">Para poder confirmarlo, en el comprobante deben verse completos estos datos:
         <ul style="margin:6px 0 6px 18px; padding:0;"><li>Monto</li><li>Fecha</li><li>Clave de rastreo</li><li>Banco desde donde transferiste</li><li>Cuenta o CLABE a la que transferiste</li></ul>
-        Si no caben en una sola captura, puedes subir 2 fotos.</div>
+        Si no caben en una sola captura, puedes subir varias fotos (hasta 10).</div>
       ${d.estado === 'revision' || d.estado === 'revisar' ? '<div class="nota" style="margin-bottom:12px;"><b>Ya recibimos tu comprobante; lo están confirmando.</b></div>' : ''}
       ${subiendo ? '<div class="cargando" style="padding:14px 0;">Revisando tu comprobante… (puede tardar unos segundos)</div>'
-        : `<label class="boton">Subir comprobante (1 o 2 fotos)<input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="subir(this)"></label>
-          ${resultado && resultado.estado === 'mal' && ultimos.length === 1 ? '<label class="boton sec">Agregar segunda foto del mismo comprobante<input type="file" accept="image/*,application/pdf" style="display:none;" onchange="subir(this, true)"></label>' : ''}`}
+        : `<label class="boton">Subir comprobante (una o varias fotos)<input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="subir(this)"></label>
+          ${resultado && resultado.estado === 'mal' && ultimos.length && ultimos.length < 10 ? '<label class="boton sec">Agregar otra foto del mismo comprobante<input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="subir(this, true)"></label>' : ''}`}
     </div>`;
   app.innerHTML = html;
 }
@@ -132,14 +132,14 @@ function leerArchivo(f){
   });
 }
 let ultimos = [];
-// Sube 1 o 2 fotos del mismo comprobante; "agregar" junta la nueva con la anterior
+// Sube hasta 10 fotos del mismo comprobante; "agregar" junta la nueva con la anterior
 async function subir(input, agregar){
-  const fs = Array.from(input.files || []).slice(0, 2); input.value = '';
+  const fs = Array.from(input.files || []).slice(0, 10); input.value = '';
   if(!fs.length) return;
   subiendo = true; resultado = null; pintar();
   try {
     const nuevos = await Promise.all(fs.map(leerArchivo));
-    ultimos = (agregar ? ultimos.concat(nuevos) : nuevos).slice(0, 2);
+    ultimos = (agregar ? ultimos.concat(nuevos) : nuevos).slice(0, 10);
     const r = await llamar({ accion: 'liga_pagar', token, archivos: ultimos.map(a=>({ archivo: a.base64, tipo: a.tipo })) });
     resultado = r.resultado || null;
     datos = r.folio ? r : datos;

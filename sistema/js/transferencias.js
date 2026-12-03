@@ -1,3 +1,4 @@
+const TR_MAX_FOTOS = 10;   // fotos por comprobante (cuando no cabe en una captura)
 // Comprobante de transferencia: cuando el pago es por transferencia hay que subir la foto o PDF del comprobante.
 // La función de Supabase "validar-transferencia" lo lee con IA y le pregunta a Banxico si de verdad llegó (sql/041).
 // Uso: const c = crearComprobante('id-del-contenedor', ()=> montoEsperado, opciones);  c.mostrar(true/false);
@@ -50,7 +51,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       ${difMonto && c.montoAProposito ? `<div class="tr-dif">Se va a registrar ${fmtDinero(esperado)} aunque el comprobante es por ${fmtDinero(r.monto)}.</div>` : ''}
       ${avisoFecha(r) ? `<div class="tr-dif">${escHtml(avisoFecha(r))}</div>` : ''}
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
-      ${faltan && c.archivos.length === 1 ? '<label class="tr-subir tr-otra" style="margin-top:8px;"><input type="file" accept="image/*,application/pdf"><span>Agregar segunda foto</span></label>' : ''}
+      ${(faltan || r.estado === 'no_encontrada') && c.archivos.length && c.archivos.length < TR_MAX_FOTOS ? '<label class="tr-subir tr-otra" style="margin-top:8px;"><input type="file" accept="image/*,application/pdf" multiple><span>Agregar otra foto del mismo comprobante</span></label>' : ''}
     </div>`;
     const poner = res.querySelector('.tr-poner');
     if(poner) poner.onclick = ()=>{ campo.value = String(Number(r.monto)); campo.dispatchEvent(new Event('input', { bubbles:true })); campo.dispatchEvent(new Event('change', { bubbles:true })); pintar(); };
@@ -60,8 +61,8 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     if(re) re.onclick = ()=> llamar({ accion:'reintentar', id: r.id });
     const otra = res.querySelector('.tr-otra input');
     if(otra) otra.addEventListener('change', async ()=>{
-      const f = otra.files && otra.files[0]; if(!f) return;
-      try{ enviar([c.archivos[0], await archivoABase64(f)]); }catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
+      const fs = Array.from(otra.files || []); if(!fs.length) return;
+      try{ enviar(c.archivos.concat(await Promise.all(fs.map(archivoABase64)))); }catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
     });
   }
 
@@ -90,14 +91,14 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     c.leyendo = false; pintar();
   }
 
-  // Manda 1 o 2 fotos del mismo comprobante
+  // Manda hasta 10 fotos del mismo comprobante
   function enviar(lista){
     c.montoAProposito = false;
-    c.archivos = lista.slice(0, 2);
+    c.archivos = lista.slice(0, TR_MAX_FOTOS);
     return llamar({ accion:'validar', archivos: c.archivos.map(a=>({ archivo: a.base64, tipo: a.tipo })), monto_esperado: Number(montoEsperado ? montoEsperado() : 0) || 0 });
   }
   input.addEventListener('change', async ()=>{
-    const fs = Array.from(input.files || []).slice(0, 2); input.value = '';
+    const fs = Array.from(input.files || []).slice(0, TR_MAX_FOTOS); input.value = '';
     if(!fs.length) return;
     try{ await enviar(await Promise.all(fs.map(archivoABase64))); }
     catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
@@ -182,7 +183,7 @@ ${URL_PAGO}${data.token}` });
     if(r.estado === 'otra_cuenta'){ alert('El comprobante es a otra cuenta, no a la del negocio.'); return false; }
     const esperado = Number(montoEsperado ? montoEsperado() : 0) || 0;
     const faltan = Array.isArray(r.faltan) && r.faltan.length ? r.faltan.join(', ') : '';
-    if(faltan && opc.estricto){ alert('En el comprobante no se ve: ' + faltan + '.\nPide otra foto donde se vea (puedes agregar una segunda foto). No se puede cobrar hasta que Banxico la confirme.'); return false; }
+    if(faltan && opc.estricto){ alert('En el comprobante no se ve: ' + faltan + '.\nPide otra foto donde se vea (puedes agregar más fotos). No se puede cobrar hasta que Banxico la confirme.'); return false; }
     if(faltan && !confirm('En el comprobante no se ve: ' + faltan + '. No se pudo confirmar con Banxico.\n¿Guardar el pago de todas formas? Revísalo en la app del banco.')) return false;
     // Caja: sin excepciones (la venta no se guarda hasta que la transferencia esté confirmada)
     if(opc.estricto){

@@ -59,6 +59,14 @@
 
   let folioSim = 100;
   const rpcs = {
+    domicilios_lista: () => { const h = new Date(); const iso = (d, hh) => { const x = new Date(h); x.setDate(h.getDate() + d); x.setHours(hh, 0, 0, 0); return x.toISOString(); };
+      return [
+        { id: 901, folio: 320, fecha_entrega: iso(0, 17), nombre_cliente: 'Lucía Bisbardis', telefono: '6671234567', recibe_nombre: null, recibe_telefono: null, direccion: 'San Pablo 120, La Primavera', categoria: 'cupcake', tamano_o_sabor: null, sabor: '30 surtidos', notas: 'Dejar en caseta', total_pedido: 1560, falta: 0, domicilio_costo: 60, domicilio_quien: 'Pedro', domicilio_estado: 'pendiente', domicilio_pagado_at: null, domicilio_pagado_a: null, entregado: false },
+        { id: 902, folio: 321, fecha_entrega: iso(0, 12), nombre_cliente: 'Ana López', telefono: '6679876543', recibe_nombre: 'Mariana', recibe_telefono: '6670001122', direccion: 'Blvd. Pedro Infante 2500, Desarrollo Urbano Tres Ríos', categoria: 'pastel', tamano_o_sabor: 'chico', sabor: 'bi cajeta', notas: '', total_pedido: 760, falta: 380, domicilio_costo: 80, domicilio_quien: 'Pedro', domicilio_estado: 'cobrado', domicilio_pagado_at: new Date().toISOString(), domicilio_pagado_a: 'cliente', entregado: true },
+        { id: 903, folio: 300, fecha_entrega: iso(-1, 16), nombre_cliente: 'Beto Ramos', telefono: '6675554433', recibe_nombre: null, recibe_telefono: null, direccion: 'Río Culiacán 45, Guadalupe', categoria: 'pastel', tamano_o_sabor: 'mini', sabor: 'white velvet', notas: '', total_pedido: 510, falta: 0, domicilio_costo: 60, domicilio_quien: 'Juan', domicilio_estado: 'pagado', domicilio_pagado_at: new Date().toISOString(), domicilio_pagado_a: 'Pedro', entregado: true },
+        { id: 904, folio: 330, fecha_entrega: iso(1, 11), nombre_cliente: 'Carmen Díaz', telefono: '6671112233', recibe_nombre: null, recibe_telefono: null, direccion: 'Av. Obregón 800, Centro', categoria: 'pastel', tamano_o_sabor: 'mediano', sabor: 'chocolate', notas: '', total_pedido: 900, falta: 450, domicilio_costo: 0, domicilio_quien: 'Pedro', domicilio_estado: 'pendiente', domicilio_pagado_at: null, domicilio_pagado_a: null, entregado: false },
+      ]; },
+    domicilio_marcar: () => 1,
     folio_nuevo_pedido: () => ++folioSim,
     confirmar_aviso_transferencia: (a) => { const x = tablas.avisos.find(v=> v.id === a.p_aviso); if(x) x.visto = true; return 'ok'; },
     crear_solicitud: (a) => { const f = ++folioSim; tablas.solicitudes.push({ ...a.p, id: 50 + tablas.solicitudes.length, estado:'nueva', folio: f }); return f; },
@@ -71,7 +79,7 @@
   };
 
   function consulta(tabla){
-    const filtros = []; let uno = false, soloUno = false, limite = null, orden = null, desc = false, accion = 'select', datos = null, conSelect = false;
+    const filtros = []; let uno = false, soloUno = false, limite = null, rango = null, orden = null, desc = false, accion = 'select', datos = null, conSelect = false;
     const q = {
       select(){ conSelect = true; return q; },
       eq(c,v){ filtros.push(r=> r[c] == v); return q; },
@@ -83,8 +91,9 @@
       in(c,v){ filtros.push(r=> v.includes(r[c])); return q; },
       ilike(c,v){ const t = String(v).replace(/%/g,'').toLowerCase(); filtros.push(r=> String(r[c]||'').toLowerCase().includes(t)); return q; },
       or(){ return q; }, match(o){ Object.entries(o).forEach(([c,v])=> filtros.push(r=> r[c] == v)); return q; },
-      order(c,o){ orden = c; desc = !!(o && o.ascending === false); return q; },
+      order(c,o){ if(orden === null){ orden = c; desc = !!(o && o.ascending === false); } return q; },
       limit(n){ limite = n; return q; },
+      range(a,b){ rango = [a,b]; return q; },
       single(){ uno = true; soloUno = true; return q; },
       maybeSingle(){ uno = true; return q; },
       insert(x){ accion = 'insert'; datos = x; log('insert', tabla, x); return q; },
@@ -110,6 +119,7 @@
         else if(accion === 'upsert'){ r = Array.isArray(datos) ? datos : [datos]; }
         if(orden) r = r.slice().sort((a,b)=> (a[orden] > b[orden] ? 1 : a[orden] < b[orden] ? -1 : 0) * (desc ? -1 : 1));
         if(limite) r = r.slice(0, limite);
+        if(rango) r = r.slice(rango[0], rango[1] + 1);
         let data = uno ? (r[0] || null) : r;
         if(tabla === 'perfiles') data = soloUno ? { rol: window.__ROL || 'director' } : data;
         if(accion !== 'select' && !conSelect) data = null;
@@ -128,7 +138,10 @@
       if(body.accion === 'ticket') return new Promise(res=> setTimeout(()=> res({ data: { lectura: JSON.parse(JSON.stringify(window.__TICKET || {})) }, error: null }), 30));
       const r = Object.assign({ id: 77, estado:'liquidada', monto: 450, ordenante:'ANA LOPEZ', banco_emisor_nombre:'BBVA', clave_rastreo:'MBAN01TEST', detalle:'Banxico confirma que sí llegó.' }, window.__TR || {});
       return new Promise(res=> setTimeout(()=> res({ data: r, error: null }), 30)); } },
-    rpc(nombre, args){ log('rpc', nombre, args); const f = rpcs[nombre]; return Promise.resolve({ data: f ? JSON.parse(JSON.stringify(f(args||{}))) : null, error: null }); },
+    rpc(nombre, args){ log('rpc', nombre, args); const f = rpcs[nombre]; let rg = null;
+      const res = ()=>{ let d = f ? JSON.parse(JSON.stringify(f(args||{}))) : null; if(rg && Array.isArray(d)) d = d.slice(rg[0], rg[1] + 1); return { data: d, error: null }; };
+      const b = { order(){ return b; }, range(x, y){ rg = [x, y]; return b; }, then(ok, fail){ return Promise.resolve(res()).then(ok, fail); } };
+      return b; },
     // Almacenamiento de fotos: solo anota lo que se sube o se borra
     storage: { from: (bucket) => ({
       upload(ruta, archivo, o){ log('subir', bucket, { ruta: ruta.replace(/\d{13}-[a-z0-9]+/, 'X'), tipo: o && o.contentType }); return Promise.resolve({ data:{ path: ruta }, error:null }); },

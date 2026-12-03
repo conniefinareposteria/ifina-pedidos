@@ -250,7 +250,7 @@ async function cargarTransferencias(){
   const revisar = filas.filter(t=> t.estado !== 'liquidada');
   cont.innerHTML = `<div class="hint" style="margin:0 0 8px;">Último mes: <b>${cuenta('liquidada')}</b> confirmadas · <b>${cuenta('no_encontrada')}</b> sin encontrar · <b>${cuenta('manual')}</b> para revisar a mano · <b>${cuenta('otra_cuenta')}</b> a otra cuenta</div>`
     + (revisar.length ? `<table class="tr-tabla"><thead><tr><th>Fecha</th><th>Monto</th><th>Quién pagó</th><th>Estado</th><th>Pago</th></tr></thead><tbody>${revisar.map(t=>
-      `<tr><td>${escHtml(t.fecha || '')}</td><td>${t.monto ? fmtDinero(t.monto) : '—'}</td><td>${escHtml(t.ordenante || '—')}<small>${escHtml(t.banco_emisor_nombre || '')}</small></td>
+      `<tr><td style="white-space:nowrap;">${escHtml(fechaDia(t.fecha))}</td><td>${t.monto ? fmtDinero(t.monto) : '—'}</td><td>${escHtml(t.ordenante || '—')}<small>${escHtml(t.banco_emisor_nombre || '')}</small></td>
       <td><b>${escHtml((TR_TEXTO[t.estado] || TR_TEXTO.manual).titulo)}</b><small>${escHtml(t.detalle || '')}</small></td>
       <td>${t.venta_id ? 'Ticket ' + folioLoc(t.venta_id) : t.pedido_id ? 'Pedido' : 'Sin ligar'}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Todas las transferencias del último mes están confirmadas.</div>');

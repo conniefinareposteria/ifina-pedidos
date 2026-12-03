@@ -15,6 +15,21 @@ let panquesData = [];
 let PANQUE_PRODUCTOS = []; // se llena desde la tabla "panques" de Supabase
 let INDIVIDUAL_PRODUCTOS = []; // se llena desde la tabla "individuales" de Supabase
 let catalogosListos = null;
+// Fecha corta con día de la semana: '2026-12-03' → 'Jue 3 dic'
+function fechaDia(f){ if(!f) return ''; const d = new Date(String(f).slice(0, 10) + 'T12:00:00'); if(isNaN(d)) return String(f); return ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][d.getDay()] + ' ' + d.getDate() + ' ' + ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()]; }
+// Número de cliente con 3 dígitos: 1 → 001
+function numCliente(n){ return String(Number(n) || 0).padStart(3, '0'); }
+// Supabase regresa máximo 1000 renglones por consulta: esto trae TODOS, de 1000 en 1000.
+// armar = ()=> sb.from('tabla').select(...).filtros  (sin .range)
+async function traerTodas(armar){
+  const out = [];
+  for(let i = 0; ; i += 1000){
+    const r = await armar().order('id', { ascending:true }).range(i, i + 999);
+    if(r.error) return { data:null, error:r.error };
+    out.push(...(r.data || []));
+    if((r.data || []).length < 1000) return { data:out, error:null };
+  }
+}
 function formatNombre(s){
   if(!s) return '';
   if(s === 'terminal') return 'Tarjeta';

@@ -38,7 +38,7 @@ async function existenciaInicial(fecha){
   let vend = {}, mer = {}, cor = {};
   const diasConPOS = new Set();
   if(lista.length){
-    const { data: ventas, error: e2 } = await sb.from('ventas').select('fecha,items').gte('fecha', lista[0].fecha).lt('fecha', fecha);
+    const { data: ventas, error: e2 } = await traerTodas(()=> sb.from('ventas').select('fecha,items').gte('fecha', lista[0].fecha).lt('fecha', fecha));
     if(e2) throw e2;
     vend = vendidosPorDia(ventas, 'v'); mer = vendidosPorDia(ventas, 'm'); cor = vendidosPorDia(ventas, 'c');
     (ventas||[]).forEach(v=> diasConPOS.add(v.fecha));

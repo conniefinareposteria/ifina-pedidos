@@ -279,8 +279,8 @@ async function cargarFinanzas(){
   // Ventas de los últimos 6 meses (para la venta promedio del mes)
   const ini = new Date(); ini.setMonth(ini.getMonth() - 6, 1); const desde = ini.toISOString().slice(0, 10);
   const [rv, rp] = await Promise.all([
-    sb.from('ventas').select('fecha,monto_local').gte('fecha', desde),
-    sb.from('pedidos').select('fecha_entrega,precio').gte('fecha_entrega', new Date(desde + 'T00:00:00').toISOString())
+    traerTodas(()=> sb.from('ventas').select('fecha,monto_local').gte('fecha', desde)),
+    traerTodas(()=> sb.from('pedidos').select('fecha_entrega,precio').gte('fecha_entrega', new Date(desde + 'T00:00:00').toISOString()))
   ]);
   fin.ventasMes = {};
   const mesDe = f=> String(f || '').slice(0, 7);

@@ -172,7 +172,7 @@ async function buscarPedidosPOS(){
   if(posTab === 'pedidos') pintarCatalogoPOS();
 }
 function filaPedidoPOS(p, conFecha){
-  const tot = Number(p.precio)||0, falta = Math.max(0, tot - pagadoDe(p));
+  const tot = totalPagarDe(p), falta = faltaDe(p);
   const enVenta = posVenta.some(x=>x.tipo==='pedido' && x.pedido_id === p.id);
   const d = p.fecha_entrega ? new Date(p.fecha_entrega) : null;
   const hora = d ? d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}) : '';
@@ -399,7 +399,7 @@ function alternarPedidoEnVenta(p){
   pintarVenta(); pintarCatalogoPOS();
 }
 function agregarPedidoAVenta(p){
-  const tot = Number(p.precio)||0;
+  const tot = totalPagarDe(p);
   const finHoy = new Date(); finHoy.setHours(23,59,59,999);
   // Si el pedido es para hoy o ya pasó, se entrega; si es de días adelante, solo se cobra (se puede cambiar)
   const esLocal = esEntregaLocal(p);

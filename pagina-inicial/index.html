@@ -531,6 +531,7 @@ body.tecleando .barra{display:none}
     <h2 class="serif">Mi pedido</h2>
     <div id="pd-items"></div>
     <div class="totl"><span style="color:var(--soft)">Total estimado</span><span class="serif" id="pd-total">$0</span></div>
+    <div id="pd-cuenta" class="nota-tel" style="display:none; margin:0 0 10px;"></div>
     <input id="pd-nombre" placeholder="Tu nombre" autocomplete="name" maxlength="80">
     <input id="pd-tel" type="tel" inputmode="tel" placeholder="Celular con WhatsApp" autocomplete="tel" maxlength="20" style="margin-bottom:4px">
     <div class="nota-tel">Escribe el celular con el WhatsApp desde el que nos vas a mandar el pedido. Por ahí te daremos seguimiento.</div>
@@ -966,6 +967,40 @@ document.getElementById('hoja-ped').addEventListener('input', guardarLocal);
   restaurando = false;
   actualizarBarra();
 })();
+// ===== Cliente con cuenta: si ya entró en "Mi cuenta", el pedido sale a su nombre y teléfono =====
+let CLIENTE = null;
+async function cargarClienteCuenta(){
+  try {
+    const { data } = await sb.auth.getSession();
+    const email = data && data.session && data.session.user && data.session.user.email || '';
+    const m = email.match(/^(\d{10})@clientes\.conniereposteria\.com$/);
+    if(!m) return;
+    const r = await sb.rpc('mi_cuenta');
+    if(r.error || !r.data) return;
+    CLIENTE = { nombre: r.data.nombre || '', tel: m[1], numero: r.data.numero, dir: r.data.direccion || null };
+    // Dirección base de su cuenta: se pone sola en los campos de domicilio (si están vacíos)
+    if(CLIENTE.dir) ['calle','numero_exterior','numero_interior','colonia','codigo_postal','ciudad','referencias'].forEach(k=>{ const el = document.getElementById('pd-' + k); if(el && !el.value && CLIENTE.dir[k]) el.value = CLIENTE.dir[k]; });
+    pintarClienteCuenta();
+    const a = document.querySelector('#menu a[href="cuenta.html"]');
+    if(a && CLIENTE.nombre) a.textContent = 'Mi cuenta · ' + CLIENTE.nombre.split(' ')[0];
+  } catch(_){}
+}
+function pintarClienteCuenta(){
+  const caja = document.getElementById('pd-cuenta'), n = document.getElementById('pd-nombre'), t = document.getElementById('pd-tel');
+  if(!CLIENTE){ caja.style.display = 'none'; t.readOnly = false; return; }
+  if(CLIENTE.nombre) n.value = CLIENTE.nombre;
+  t.value = CLIENTE.tel; t.readOnly = true;
+  caja.style.display = 'block';
+  caja.innerHTML = `Pides con tu cuenta: <b>${esc(CLIENTE.nombre || 'cliente')}</b>${CLIENTE.numero ? ' · cliente ' + String(CLIENTE.numero).padStart(3, '0') : ''}. Cuando lo confirmemos aparecerá en <a href="cuenta.html" style="color:inherit;text-decoration:underline">Mi cuenta</a>. <a href="#" onclick="noSoyYo(); return false;" style="color:inherit;text-decoration:underline">No soy yo</a>`;
+  guardarLocal();
+}
+async function noSoyYo(){
+  try { await sb.auth.signOut(); } catch(_){}
+  CLIENTE = null; document.getElementById('pd-tel').value = ''; document.getElementById('pd-nombre').value = '';
+  pintarClienteCuenta();
+  const a = document.querySelector('#menu a[href="cuenta.html"]'); if(a) a.textContent = 'Mi cuenta';
+}
+cargarClienteCuenta();
 function abrirPedido(){
   const d = new Date(); const f = x => x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
   document.getElementById('pd-fecha').min = f(d);

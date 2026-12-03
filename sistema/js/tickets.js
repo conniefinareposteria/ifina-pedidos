@@ -10,7 +10,7 @@ function entregaTxtPedido(p){
 // Pedido como renglón de ticket (comprobante): precio completo, lo ya pagado y nada cobrado hoy
 function itemTicketPedido(p){
   return { tipo:'pedido', nombre: p.nombre_cliente || 'Sin nombre', cobrado:0, montoBase:0,
-    total: Number(p.precio)||0, pagadoAntes: pagadoDe(p), lineas: lineasTicketPedido(p), entregaTxt: entregaTxtPedido(p) };
+    total: totalPagarDe(p), pagadoAntes: pagadoDe(p), lineas: lineasTicketPedido(p), entregaTxt: entregaTxtPedido(p) };
 }
 function lineasTicketPedido(p){
   const tot = Number(p.precio)||0;
@@ -18,6 +18,7 @@ function lineasTicketPedido(p){
   const precioCor = Number(p.corona_precio)||0;
   const lineas = [{ txt: detallePedidoPOS(p) + (p.decorado ? ' · Decorado' : ''), monto: Math.max(0, tot - precioCor) }];
   if(cor) lineas.push({ txt: cor, monto: precioCor });
+  if(domicilioDe(p) > 0) lineas.push({ txt: 'Servicio a domicilio', monto: domicilioDe(p) });
   return lineas;
 }
 // ---------- Ticket en la impresora Epson del local (ePOS-Print por la red) ----------

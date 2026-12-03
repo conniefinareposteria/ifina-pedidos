@@ -515,11 +515,17 @@ async function datosLiga(admin: any, token: string) {
         total: n(liga.monto), pagado: pagada ? n(liga.monto) : 0, falta: pagada ? 0 : n(liga.monto), exacto: true, estado: liga.estado, ...cuenta } };
   }
   const { data: peds } = await admin.from("pedidos")
-    .select("id,folio,created_at,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos")
+    .select("id,folio,created_at,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,entrega,precio,anticipo,pago_entrega,descuento_entrega,pagos,domicilio_costo,domicilio_estado")
     .eq("folio", liga.folio).order("id");
   if (!peds || !peds.length) return null;
   // deno-lint-ignore no-explicit-any
-  const total = peds.reduce((a: number, p: any) => a + n(p.precio), 0), pagado = peds.reduce((a: number, p: any) => a + pagadoDe(p), 0);
+  // El servicio a domicilio se cobra junto con el pedido (si el repartidor no lo cobró directo)
+  // deno-lint-ignore no-explicit-any
+  const domicilioDe = (p: any) => p.domicilio_estado === "cobrado" ? 0 : n(p.domicilio_costo);
+  // deno-lint-ignore no-explicit-any
+  const domicilio = peds.reduce((a: number, p: any) => a + domicilioDe(p), 0);
+  // deno-lint-ignore no-explicit-any
+  const total = peds.reduce((a: number, p: any) => a + n(p.precio), 0) + domicilio, pagado = peds.reduce((a: number, p: any) => a + pagadoDe(p), 0);
   // deno-lint-ignore no-explicit-any
   const capturado = peds.map((p: any) => p.created_at).filter(Boolean).sort()[0];
   return {
@@ -528,7 +534,8 @@ async function datosLiga(admin: any, token: string) {
     resumen: {
       tipo: "pedido", folio: "P-" + liga.folio, cliente: String(peds[0].nombre_cliente || "").trim().split(/\s+/)[0] || "",
       // deno-lint-ignore no-explicit-any
-      productos: peds.map((p: any) => ({ descripcion: descripcion(p), precio: n(p.precio) })),
+      productos: [...peds.map((p: any) => ({ descripcion: descripcion(p), precio: n(p.precio) })),
+        ...(domicilio > 0 ? [{ descripcion: "Servicio a domicilio", precio: domicilio }] : [])],
       fecha_entrega: peds[0].fecha_entrega, entrega: peds[0].entrega, total, pagado, falta: Math.max(0, total - pagado), ...cuenta,
     },
   };

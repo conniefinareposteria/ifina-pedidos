@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261203a">
-<link rel="stylesheet" href="css/tema.css?v=20261203a">
+<link rel="stylesheet" href="css/base.css?v=20261203b">
+<link rel="stylesheet" href="css/tema.css?v=20261203b">
 </head>
 <body>
 
@@ -80,6 +80,7 @@
   <button id="tab-catalogo" onclick="abrirCatalogo()" style="display:none;">Catálogo</button>
   <button id="tab-finanzas" onclick="abrirFinanzas()" style="display:none;">Finanzas</button>
   <button id="tab-compras" onclick="abrirCompras()" style="display:none;">Compras</button>
+  <button id="tab-domicilios" onclick="abrirDomicilios()" style="display:none;">Domicilios</button>
 </nav>
 <div id="avisos-barra" aria-live="polite"></div>
 <div id="debug-banner" style="display:none; background:#F7E4E8; color:#8F2E44; padding:12px 18px; font-size:13px; font-weight:600; border-bottom:1px solid #E0A8B5;"></div>
@@ -264,6 +265,14 @@
         <div class="hint" id="dir-edicion-hint" style="display:none; margin-top:0;"></div>
       </div>
 
+      <div id="domicilio-costo-wrap" class="cliente-nuevo" style="display:none; margin:-6px 0 18px;">
+        <div class="row2">
+          <div class="field"><label>Servicio a domicilio ($)</label><input type="number" id="domicilio_costo" inputmode="numeric" placeholder="0"></div>
+          <div class="field"><label>¿Quién lo lleva?</label><input type="text" id="domicilio_quien" placeholder="Pedro" maxlength="60"></div>
+        </div>
+        <div class="hint" style="margin:0;">Es del repartidor: se cobra al cliente pero no cuenta como venta. Si todavía no sabes cuánto es, déjalo vacío y lo pones después editando el pedido.</div>
+      </div>
+
       <div class="row2">
         <div class="field">
           <label>Fecha de entrega</label>
@@ -277,6 +286,7 @@
       <div class="hint" id="hora-hint" style="margin:-10px 0 18px;">Si no especificas hora, se agenda por default a las 11:00 am.</div>
 
       <div class="hint" id="pago-edicion" style="display:none; margin:0 0 18px;"></div>
+      <div id="np-totales" class="np-totales" style="display:none;"></div>
       <div id="pago-nuevo-wrap">
       <div class="field">
         <label>¿Dio anticipo o ya pagó completo?</label>
@@ -489,6 +499,19 @@
     <div id="insumos-contenido" class="loading">Cargando...</div>
   </section>
 
+  <!-- VISTA: DOMICILIOS (directora y repartidor) -->
+  <section id="view-domicilios" class="view">
+    <div class="res-periodo">
+      <div class="res-rapido" id="dom-rapido">
+        <button type="button" data-p="semana" onclick="rangoDomicilios('semana')">Esta semana</button>
+        <button type="button" data-p="pasada" onclick="rangoDomicilios('pasada')">Semana pasada</button>
+        <button type="button" data-p="mes" onclick="rangoDomicilios('mes')">Este mes</button>
+      </div>
+      <div class="res-fechas"><input type="date" id="dom-desde" aria-label="Desde"><span>a</span><input type="date" id="dom-hasta" aria-label="Hasta"></div>
+    </div>
+    <div id="dom-contenido" style="margin-top:14px;"><div class="loading">Cargando...</div></div>
+  </section>
+
   <!-- VISTA: COMPRAS (solo directora) -->
   <section id="view-compras" class="view">
     <div id="compras-contenido" class="loading">Cargando...</div>
@@ -697,7 +720,7 @@
 <div class="ep-hoja" id="pg-hoja" role="dialog" aria-modal="true" style="width:min(480px,94vw);">
   <h2 id="pg-titulo">Ingresar pago</h2>
   <div class="ep-sub" id="pg-sub"></div>
-  <div class="pg-resumen"><div>Total<b id="pg-total">$0</b></div><div>Pagado<b id="pg-pagado">$0</b></div><div>Falta<b id="pg-falta">$0</b></div></div>
+  <div class="pg-resumen"><div>Total<b id="pg-total">$0</b><small id="pg-total-nota" style="display:block; font-size:12px; color:var(--cocoa-soft);"></small></div><div>Pagado<b id="pg-pagado">$0</b></div><div>Falta<b id="pg-falta">$0</b></div></div>
   <div id="pg-historial" class="hint" style="margin:0 0 12px;"></div>
   <label for="pg-monto">Monto que pagó</label>
   <input id="pg-monto" type="number" inputmode="decimal">
@@ -722,29 +745,30 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261203a"></script>
-<script src="js/catalogos.js?v=20261203a"></script>
-<script src="js/cuentas.js?v=20261203a"></script>
-<script src="js/inventario.js?v=20261203a"></script>
-<script src="js/sesion.js?v=20261203a"></script>
-<script src="js/transferencias.js?v=20261203a"></script>
-<script src="js/liga-pago.js?v=20261203a"></script>
-<script src="js/nuevo-pedido.js?v=20261203a"></script>
-<script src="js/pedidos.js?v=20261203a"></script>
-<script src="js/solicitudes.js?v=20261203a"></script>
-<script src="js/clientes.js?v=20261203a"></script>
-<script src="js/fidelidad.js?v=20261203a"></script>
-<script src="js/productos-dia.js?v=20261203a"></script>
-<script src="js/resumen.js?v=20261203a"></script>
-<script src="js/historial.js?v=20261203a"></script>
-<script src="js/tickets.js?v=20261203a"></script>
-<script src="js/punto-venta.js?v=20261203a"></script>
-<script src="js/produccion.js?v=20261203a"></script>
-<script src="js/catalogo-fotos.js?v=20261203a"></script>
-<script src="js/finanzas.js?v=20261203a"></script>
-<script src="js/compras.js?v=20261203a"></script>
-<script src="js/interfaz.js?v=20261203a"></script>
-<script src="js/inicio.js?v=20261203a"></script>
+<script src="js/nucleo.js?v=20261203b"></script>
+<script src="js/catalogos.js?v=20261203b"></script>
+<script src="js/cuentas.js?v=20261203b"></script>
+<script src="js/inventario.js?v=20261203b"></script>
+<script src="js/sesion.js?v=20261203b"></script>
+<script src="js/transferencias.js?v=20261203b"></script>
+<script src="js/liga-pago.js?v=20261203b"></script>
+<script src="js/nuevo-pedido.js?v=20261203b"></script>
+<script src="js/pedidos.js?v=20261203b"></script>
+<script src="js/solicitudes.js?v=20261203b"></script>
+<script src="js/clientes.js?v=20261203b"></script>
+<script src="js/fidelidad.js?v=20261203b"></script>
+<script src="js/productos-dia.js?v=20261203b"></script>
+<script src="js/resumen.js?v=20261203b"></script>
+<script src="js/historial.js?v=20261203b"></script>
+<script src="js/domicilios.js?v=20261203b"></script>
+<script src="js/tickets.js?v=20261203b"></script>
+<script src="js/punto-venta.js?v=20261203b"></script>
+<script src="js/produccion.js?v=20261203b"></script>
+<script src="js/catalogo-fotos.js?v=20261203b"></script>
+<script src="js/finanzas.js?v=20261203b"></script>
+<script src="js/compras.js?v=20261203b"></script>
+<script src="js/interfaz.js?v=20261203b"></script>
+<script src="js/inicio.js?v=20261203b"></script>
 
 </body>
 </html>

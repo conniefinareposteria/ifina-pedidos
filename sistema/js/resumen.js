@@ -56,7 +56,9 @@ const resMes = m => ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct'
 // Productos vendidos: mostrador (items del punto de venta) + pedidos entregados
 function resProductos(ventas, pedidos){
   const P = {};
-  const add = (n, c, q, v, f) => { const x = (P[n] = P[n] || { n, c, u:0, v:0, dias:{} }); x.u += q; x.v += v; x.dias[f] = (x.dias[f] || 0) + v; };
+  const llave = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const bonito = n => String(n || '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/(^|\s)(\S)/g, (m, a, b)=> a + b.toUpperCase()).replace(/\b(Mini|Chico|Mediano|Grande|Plancha)\b/g, w=> w.toLowerCase()).replace(/^pastel/i, 'Pastel');
+  const add = (n, c, q, v, f) => { const k = llave(n); const x = (P[k] = P[k] || { n: bonito(n), c, u:0, v:0, dias:{} }); x.u += q; x.v += v; x.dias[f] = (x.dias[f] || 0) + v; };
   const catLocal = { cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', pastel:'Pasteles' };
   ventas.forEach(v=> (v.items || []).forEach(i=>{
     if(i.tipo !== 'local' || i.merma || i.cortesia) return;
@@ -75,8 +77,8 @@ async function resCargarPeriodo(desde, hasta){
   const ini = new Date(desde + 'T00:00:00').toISOString(), fin = new Date(hasta + 'T23:59:59').toISOString();
   const [dias, rv, rp] = await Promise.all([
     ventaPorDia(desde, hasta),
-    sb.from('ventas').select('fecha,items,total,monto_local').gte('fecha', desde).lte('fecha', hasta),
-    sb.from('pedidos').select('id,categoria,tamano_o_sabor,sabor,precio,descuento_entrega,fecha_entrega').gte('fecha_entrega', ini).lte('fecha_entrega', fin)
+    traerTodas(()=> sb.from('ventas').select('fecha,items,total,monto_local').gte('fecha', desde).lte('fecha', hasta)),
+    traerTodas(()=> sb.from('pedidos').select('id,categoria,tamano_o_sabor,sabor,precio,descuento_entrega,fecha_entrega').gte('fecha_entrega', ini).lte('fecha_entrega', fin))
   ]);
   if(rv.error) throw rv.error; if(rp.error) throw rp.error;
   const t = sumarDias(dias);
@@ -97,11 +99,11 @@ async function generarResumen(){
   try {
     [act, ant, tk, fijos, cierres, ins, hist] = await Promise.all([
       resCargarPeriodo(desde, hasta), resCargarPeriodo(pDesde, pHasta),
-      sb.from('compras_tickets').select('fecha,total,tienda_nombre').gte('fecha', desde).lte('fecha', hasta),
+      traerTodas(()=> sb.from('compras_tickets').select('fecha,total,tienda_nombre').gte('fecha', desde).lte('fecha', hasta)),
       sb.from('fin_costos_fijos').select('concepto,costo_mensual,prestacion').order('orden'),
-      sb.from('cierres_dia').select('fecha,corte_caja').gte('fecha', desde).lte('fecha', hasta),
+      traerTodas(()=> sb.from('cierres_dia').select('fecha,corte_caja').gte('fecha', desde).lte('fecha', hasta)),
       sb.from('insumos').select('id,nombre,unidad'),
-      sb.from('insumos_historial').select('insumo_id,fecha,cantidad,precio').gte('fecha', new Date(antesIns + 'T00:00:00').toISOString()).lte('fecha', fin).order('fecha')
+      traerTodas(()=> sb.from('insumos_historial').select('insumo_id,fecha,cantidad,precio').gte('fecha', new Date(antesIns + 'T00:00:00').toISOString()).lte('fecha', fin).order('fecha'))
     ]);
   } catch(e){ cont.innerHTML = `<div class="empty">No se pudo calcular: ${escHtml(e.message || String(e))}</div>`; return; }
   if(document.getElementById('resumen-desde').value !== desde || document.getElementById('resumen-hasta').value !== hasta) return;
@@ -138,7 +140,10 @@ function pintarResumen(){
   // Top 5
   const prods = Object.values(A.prods).sort((a, b)=> b.v - a.v);
   const maxV = prods.length ? prods[0].v : 1;
-  const barras = (arr, tot) => arr.map(([txt, v, extra])=> `<div class="res-barra"><span>${txt}</span><div><i style="width:${tot ? Math.max(1, v / tot * 100) : 0}%"></i></div><b>${fmtDinero(Math.round(v))}${extra || ''}</b></div>`).join('');
+  // Tabla simple: concepto | monto | % (con total abajo si se pide)
+  const tabla = (cab, filas, tot, conTotal) => `<div class="hz-scroll"><table class="hz-tabla"><thead><tr><th class="hz-izq">${cab}</th><th>Monto</th><th>%</th></tr></thead><tbody>
+    ${filas.map(([txt, v])=> `<tr><td class="hz-izq">${txt}</td><td>${fmtDinero(Math.round(v))}</td><td>${resPct(v, tot) || '—'}</td></tr>`).join('')}
+    ${conTotal ? `<tr class="hz-tot"><td class="hz-izq">Total</td><td>${fmtDinero(Math.round(tot))}</td><td>100%</td></tr>` : ''}</tbody></table></div>`;
   const rango = `${resF(R.desde).toLocaleDateString('es-MX', { day:'numeric', month:'long' })} al ${resF(R.hasta).toLocaleDateString('es-MX', { day:'numeric', month:'long', year:'numeric' })}`;
   const porDia = R.n <= 45;
 
@@ -146,6 +151,8 @@ function pintarResumen(){
   const metodos = [['Transferencia', t.metodos.transferencia], ['Efectivo', t.metodos.efectivo], ['Tarjeta', t.metodos.tarjeta], ...(t.metodos.otro ? [['Sin método', t.metodos.otro]] : []), ...(t.pedidos.porCobrar ? [['Pedidos por cobrar', t.pedidos.porCobrar]] : [])];
   const dsem = [0, 0, 0, 0, 0, 0, 0];
   Object.entries(A.dias).forEach(([f, d])=> dsem[resF(f).getDay()] += d.total);
+  const nsem = [0, 0, 0, 0, 0, 0, 0];
+  for(let f = R.desde; f <= R.hasta; f = resSumarDias(f, 1)) nsem[resF(f).getDay()]++;
   const nomDia = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
   const ordenSem = [1, 2, 3, 4, 5, 6, 0];
   const maxSem = Math.max(...dsem, 1);
@@ -174,20 +181,23 @@ function pintarResumen(){
     <div class="hz-dos res-arriba">
       <div class="hz-card"><h3 class="hz-h3">Estado de resultados</h3><div class="hint" style="margin:-6px 0 8px;">${rango}</div>
         <div class="res-er-fila res-er-cab"><span></span><span>Monto</span><span>%</span></div>${er}
-        <div class="hint" style="margin:10px 0 0;">Compras = tickets subidos en Compras. Costos fijos = los de Finanzas, en proporción a los días del periodo.</div></div>
+        <div class="hint" style="margin:10px 0 0;">Compras = tickets subidos en Compras. Costos fijos = los de Finanzas, en proporción a los días del periodo.</div>
+        ${t.pedidos.domicilio > 0 ? `<div class="hint" style="margin:6px 0 0;">Aparte se cobraron <b>${fmtDinero(Math.round(t.pedidos.domicilio))}</b> de servicio a domicilio. Es del repartidor: no cuenta como venta ni utilidad (ver Domicilios).</div>` : ''}</div>
       <div class="hz-card"><h3 class="hz-h3">Ventas del periodo</h3><div class="hint" style="margin:-6px 0 8px;">${porDia ? 'Por día' : 'Por mes'} · toca una barra para ${porDia ? 'abrir ese día en el Historial' : 'ver el detalle'}</div>
         <div class="res-fig"><svg id="res-graf"></svg></div>
         <div class="res-leyenda"><span><i class="ped"></i>Pedidos (abajo)</span><span><i class="mos"></i>Vitrina (arriba)</span>${porDia ? '<span><i class="ant"></i>Periodo anterior</span>' : ''}</div>
         <div class="hint" id="res-graf-sel" style="margin:6px 0 0;"></div></div>
     </div>
     <div class="hz-card"><h3 class="hz-h3">Lo más vendido</h3><div class="hint" style="margin:-6px 0 8px;">Top 5 por dinero. La lista completa está en Productos.</div>
-      ${prods.length ? barras(prods.slice(0, 5).map(p=> [escHtml(p.n), p.v, ` · ${p.u.toLocaleString('es-MX')} ${p.u === 1 ? 'pza' : 'pzas'}`]), maxV) : '<div class="hint">Sin ventas en este periodo.</div>'}</div>
+      ${prods.length ? `<div class="hz-scroll"><table class="hz-tabla"><thead><tr><th>#</th><th class="hz-izq">Producto</th><th>Piezas</th><th>Ventas</th><th>% del total</th></tr></thead><tbody>
+        ${prods.slice(0, 5).map((p, i)=> `<tr><td>${i + 1}</td><td class="hz-izq">${escHtml(p.n)}</td><td>${p.u.toLocaleString('es-MX')}</td><td>${fmtDinero(Math.round(p.v))}</td><td>${resPct(p.v, ventas)}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="hint">Sin ventas en este periodo.</div>'}</div>
   </section>
 
   <section id="res-v-ventas">
     <div class="hz-dos">
-      <div class="hz-card"><h3 class="hz-h3">¿Dónde se vendió?</h3>${barras([['Pedidos entregados', t.pedidos.venta, ' · ' + resPct(t.pedidos.venta, ventas)], ['Vitrina / mostrador', t.mostrador.total, ' · ' + resPct(t.mostrador.total, ventas)]], ventas)}</div>
-      <div class="hz-card"><h3 class="hz-h3">¿Cómo pagaron?</h3>${barras(metodos.map(([n, v])=> [n, v, ' · ' + resPct(v, ventas)]), ventas)}</div>
+      <div class="hz-card"><h3 class="hz-h3">¿Dónde se vendió?</h3>${tabla('Canal', [['Pedidos entregados', t.pedidos.venta], ['Vitrina / mostrador', t.mostrador.total]], ventas, true)}</div>
+      <div class="hz-card"><h3 class="hz-h3">¿Cómo pagaron?</h3>${tabla('Método', metodos, ventas, true)}</div>
     </div>
     <div class="hz-card"><h3 class="hz-h3">Ticket promedio</h3><div class="hz-scroll"><table class="hz-tabla">
       <thead><tr><th class="hz-izq">Canal</th><th>Ventas</th><th>Tickets / pedidos</th><th>Promedio</th><th>Periodo anterior</th></tr></thead><tbody>
@@ -195,7 +205,9 @@ function pintarResumen(){
         .map(([c, v, q, va, qa])=> `<tr><td class="hz-izq">${c}</td><td>${fmtDinero(Math.round(v))}</td><td>${q.toLocaleString('es-MX')}</td><td><b>${q ? fmtDinero(Math.round(v / q)) : '—'}</b></td><td>${qa ? fmtDinero(Math.round(va / qa)) : '—'}</td></tr>`).join('')}
     </tbody></table></div></div>
     <div class="hz-card"><h3 class="hz-h3">Ventas por día de la semana</h3><div class="hint" style="margin:-6px 0 8px;">Suma del periodo. Sirve para planear producción y personal.</div>
-      ${ordenSem.map(i=> `<div class="res-barra"><span>${nomDia[i]}</span><div><i style="width:${dsem[i] / maxSem * 100}%"></i></div><b>${fmtDinero(Math.round(dsem[i]))}</b></div>`).join('')}</div>
+      <div class="hz-scroll"><table class="hz-tabla"><thead><tr><th class="hz-izq">Día</th><th>Ventas</th><th>Días en el periodo</th><th>Promedio por día</th><th>%</th></tr></thead><tbody>
+      ${ordenSem.map(i=> `<tr><td class="hz-izq">${nomDia[i]}</td><td>${fmtDinero(Math.round(dsem[i]))}</td><td>${nsem[i]}</td><td>${nsem[i] ? fmtDinero(Math.round(dsem[i] / nsem[i])) : '—'}</td><td>${resPct(dsem[i], ventas) || '—'}</td></tr>`).join('')}
+      </tbody></table></div></div>
   </section>
 
   <section id="res-v-productos">
@@ -209,7 +221,7 @@ function pintarResumen(){
 
   <section id="res-v-gastos">
     <div class="hz-dos">
-      <div class="hz-card"><h3 class="hz-h3">Compras por tienda</h3>${tiendasArr.length ? barras(tiendasArr, compras) + `<div class="hz-fila hz-total"><span>Total</span><b>${fmtDinero(Math.round(compras))}</b></div>` : '<div class="hint">No hay tickets de compra en este periodo. Se suben en Compras → Tickets y gastos.</div>'}</div>
+      <div class="hz-card"><h3 class="hz-h3">Compras por tienda</h3>${tiendasArr.length ? tabla('Tienda', tiendasArr.map(([n, v])=> [escHtml(n), v]), compras, true) : '<div class="hint">No hay tickets de compra en este periodo. Se suben en Compras → Tickets y gastos.</div>'}</div>
       <div class="hz-card"><h3 class="hz-h3">Costos fijos</h3><div class="hint" style="margin:-6px 0 8px;">Mensuales, de Finanzas → Costos fijos. Ahí se cambian.</div>
         ${R.fijos.length ? R.fijos.map(f=> `<div class="hz-fila"><span>${escHtml(f.concepto)}</span><b>${fmtDinero(Math.round((Number(f.costo_mensual) || 0) * (1 + (Number(f.prestacion) || 0))))}</b></div>`).join('') + `<div class="hz-fila hz-total"><span>Total al mes</span><b>${fmtDinero(Math.round(totFijos / factor))}</b></div>` : '<div class="hint">Todavía no hay costos fijos en Finanzas.</div>'}</div>
     </div>
@@ -258,7 +270,7 @@ function resSerie(dias, desde, hasta, n){
   // [{e:etiqueta, f:fecha o mes, a:vitrina, b:pedidos}]
   const out = [];
   if(n <= 45){
-    for(let f = desde; f <= hasta; f = resSumarDias(f, 1)){ const d = dias[f]; out.push({ e: String(resF(f).getDate()), f, a: d ? d.mostrador.total : 0, b: d ? d.pedidos.venta : 0 }); }
+    for(let f = desde; f <= hasta; f = resSumarDias(f, 1)){ const d = dias[f]; out.push({ e: ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][resF(f).getDay()] + ' ' + resF(f).getDate(), f, a: d ? d.mostrador.total : 0, b: d ? d.pedidos.venta : 0 }); }
   } else {
     const m = {};
     Object.entries(dias).forEach(([f, d])=>{ const k = f.slice(0, 7); (m[k] = m[k] || { e: resMes(k), f: k, a:0, b:0 }); m[k].a += d.mostrador.total; m[k].b += d.pedidos.venta; });
@@ -272,7 +284,7 @@ function resBarras(svg, serie, previo, alTocar){
   const max = Math.max(1, ...serie.map(x=> x.a + x.b), ...(previo || [])) * 1.1;
   const bw = (W - pl) / Math.max(1, serie.length), y = v => H - pb - (v / max) * (H - pb - pt);
   let s = [0, .5, 1].map(f=> max * f).map(v=> `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--cocoa-soft)">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`).join('');
-  const cada = Math.max(1, Math.ceil(serie.length / (W < 520 ? 7 : 16)));
+  const cada = Math.max(1, Math.ceil(serie.length / Math.max(1, Math.floor((W - pl) / 54))));   // que no se encimen las etiquetas
   serie.forEach((x, i)=>{
     const bx = pl + i * bw + bw * .15, w = Math.max(2, bw * .7);
     s += `<g data-i="${i}" class="res-bar"><rect x="${bx}" y="${y(x.b)}" width="${w}" height="${Math.max(0, y(0) - y(x.b))}" fill="var(--cocoa)" rx="2"/>`

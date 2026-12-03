@@ -44,6 +44,14 @@ input:focus{outline:2px solid var(--char); outline-offset:1px;}
 .etq.ok{color:var(--ok);} .etq.esp{color:var(--esp);}
 .fila{display:flex; justify-content:space-between; gap:10px;}
 .salir{display:block; text-align:center; color:var(--soft); margin-top:24px; font-size:15px;}
+.pwcaja{position:relative;}
+.pwcaja input{padding-right:48px;}
+.pwcaja .ojo{position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:none; background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; color:inherit; opacity:.7;}
+.pwcaja .ojo.on{opacity:1;}
+.num-cliente{color:var(--soft); font-size:16px; margin:-4px 0 6px;}
+.num-cliente b{color:var(--char); font-size:18px; letter-spacing:.04em;}
+.fijo{background:#f1ede6; color:#5f5a52; border:1px solid var(--line); border-radius:12px; padding:13px 14px; font-size:16px; min-height:48px;}
+.nota.chica{font-size:13.5px; margin-top:6px;}
 </style>
 </head>
 <body>
@@ -85,11 +93,11 @@ async function pantallaActivar(){
     return;
   }
   app.innerHTML = `<h1>Hola${info.nombre ? ', ' + esc(info.nombre) : ''}</h1>
-    <div class="nota">${info.tiene_cuenta ? 'Crea una contraseña nueva para tu cuenta.' : 'Crea tu contraseña para ver tus pedidos y tu tarjeta de sellos.'}</div>
+    <div class="nota">${info.tiene_cuenta ? 'Crea una contraseña nueva para tu cuenta.' : 'Crea tu contraseña para ver tus datos y tus pedidos.'}</div>
     <div class="caja">
       <div class="nota">Tu usuario es tu teléfono (termina en ${esc(String(info.telefono).replace(/\D/g, ""))}).</div>
-      <label for="p1">Contraseña (mínimo 6 caracteres)</label><input id="p1" type="password" autocomplete="new-password">
-      <label for="p2">Escríbela otra vez</label><input id="p2" type="password" autocomplete="new-password">
+      <label for="p1">Contraseña (mínimo 6 caracteres)</label><div class="pwcaja"><input id="p1" type="password" autocomplete="new-password"><button type="button" class="ojo" onclick="verPw(this)" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <label for="p2">Escríbela otra vez</label><div class="pwcaja"><input id="p2" type="password" autocomplete="new-password"><button type="button" class="ojo" onclick="verPw(this)" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div id="msg"></div>
       <button class="boton" id="btn">Guardar y entrar</button>
     </div>`;
@@ -111,10 +119,10 @@ async function pantallaActivar(){
 
 // ---------- Entrar ----------
 function pantallaEntrar(){
-  app.innerHTML = `<h1>Mi cuenta</h1><div class="nota">Consulta tus pedidos y tu tarjeta de sellos.</div>
+  app.innerHTML = `<h1>Mi cuenta</h1><div class="nota">Consulta tus datos y tus pedidos.</div>
     <div class="caja">
       <label for="tel">Teléfono (10 dígitos)</label><input id="tel" type="tel" inputmode="numeric" autocomplete="tel">
-      <label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">
+      <label for="pw">Contraseña</label><div class="pwcaja"><input id="pw" type="password" autocomplete="current-password"><button type="button" class="ojo" onclick="verPw(this)" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div id="msg"></div>
       <button class="boton" id="btn">Entrar</button>
     </div>
@@ -145,37 +153,31 @@ async function pantallaCuenta(){
     setTimeout(pantallaEntrar, 2500);
     return;
   }
-  const t = d.tarjeta || {};
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   const pedidos = d.pedidos || [];
   const enCurso = pedidos.filter(p => !p.entregado && new Date(p.fecha_entrega) >= new Date(hoy.getTime() - 3*864e5));
   const pasados = pedidos.filter(p => !enCurso.includes(p));
-  const meta = Number(t.meta || 10), llevo = Math.min(Number(t.sellos || 0), meta);
-  const tarjeta = t.activo === false ? '' : `<div class="caja"><h2>Tu tarjeta de sellos</h2>
-    <div class="conteo">${llevo} de ${meta} sellos</div>
-    <div class="sellos" role="img" aria-label="${llevo} de ${meta} sellos">${Array.from({ length: meta }, (_, i) => i < llevo ? '<div class="sello lleno">✓</div>' : `<div class="sello">${i + 1}</div>`).join('')}</div>
-    ${t.listo ? `<div class="res ok">¡Completaste tu tarjeta! Pasa por tu regalo: ${esc(t.premio)}.</div>`
-      : `<div class="nota">Cada compra de ${dinero(t.monto_minimo)} o más suma un sello (los pedidos cuentan cuando están pagados completos). Al juntar ${meta}: ${esc(t.premio)}.</div>`}
-  </div>`;
   const filaPedido = p => {
-    const falta = Math.max(0, Number(p.precio || 0) - Number(p.pagado || 0));
+    const falta = Math.max(0, (Number(p.precio || 0) + Number(p.domicilio || 0)) - Number(p.pagado || 0));
     const estado = p.entregado ? '<span class="etq ok">Entregado</span>' : falta > 0 ? `<span class="etq esp">Falta ${dinero(falta)}</span>` : '<span class="etq ok">Pagado</span>';
     return `<div class="ped"><div class="t">${esc(descripcion(p))}${estado}</div>
       <div class="d">${p.entregado ? fechaCorta(p.fecha_entrega) : 'Entrega: ' + esc(fechaLarga(p.fecha_entrega))}${p.folio ? ' · Pedido P-' + esc(p.folio) : ''}</div>
-      <div class="d">Total ${dinero(p.precio)}${Number(p.pagado) > 0 ? ' · Pagado ' + dinero(p.pagado) : ''}</div></div>`;
+      <div class="d">Total ${dinero(Number(p.precio || 0) + Number(p.domicilio || 0))}${Number(p.domicilio) > 0 ? ' (incluye ' + dinero(p.domicilio) + ' de servicio a domicilio)' : ''}${Number(p.pagado) > 0 ? ' · Pagado ' + dinero(p.pagado) : ''}</div></div>`;
   };
-  const debe = enCurso.some(p => Number(p.precio || 0) - Number(p.pagado || 0) > 0);
+  const debe = enCurso.some(p => (Number(p.precio || 0) + Number(p.domicilio || 0)) - Number(p.pagado || 0) > 0);
   // Un botón de pago por pedido (folio) que tenga saldo
-  const folios = [...new Set(enCurso.filter(p => p.folio && Number(p.precio || 0) - Number(p.pagado || 0) > 0).map(p => p.folio))];
-  const faltaFolio = f => enCurso.filter(p => p.folio === f).reduce((a, p) => a + Math.max(0, Number(p.precio || 0) - Number(p.pagado || 0)), 0);
+  const folios = [...new Set(enCurso.filter(p => p.folio && (Number(p.precio || 0) + Number(p.domicilio || 0)) - Number(p.pagado || 0) > 0).map(p => p.folio))];
+  const faltaFolio = f => enCurso.filter(p => p.folio === f).reduce((a, p) => a + Math.max(0, (Number(p.precio || 0) + Number(p.domicilio || 0)) - Number(p.pagado || 0)), 0);
   const compras = d.compras_mostrador || [];
-  app.innerHTML = `<h1>Hola, ${esc(String(d.nombre || '').split(' ')[0])}</h1><div class="nota">Esta es tu cuenta de Connie.${d.numero ? ` Tu número de cliente es el <b>${esc(d.numero)}</b>; dilo en caja para sumar tus sellos.` : ''}</div>
-    ${tarjeta}
+  CUENTA = d;
+  app.innerHTML = `<h1>Hola, ${esc(String(d.nombre_pila || d.nombre || '').trim().split(' ')[0])}</h1>
+    ${d.numero ? `<div class="num-cliente">Número de cliente <b>${esc(String(d.numero).padStart(3, '0'))}</b></div>` : ''}
+    <div class="caja" id="mis-datos">${htmlMisDatos(false)}</div>
     <div class="caja"><h2>Pedidos en curso</h2>
       ${enCurso.length ? enCurso.map(filaPedido).join('') : '<div class="nota">No tienes pedidos pendientes.</div>'}
       ${folios.map(f => `<button class="boton" onclick="pagarPedido(${Number(f)}, this)">Pagar con transferencia${folios.length > 1 ? ' · P-' + f : ''} (${dinero(faltaFolio(f))})</button>`).join('')}
       ${debe ? `<a class="boton sec" href="${linkWhats('Hola, tengo una duda sobre el pago de mi pedido.')}">Dudas sobre el pago (WhatsApp)</a>` : ''}
-      <a class="boton sec" href="${linkWhats('Hola, quiero hacer un pedido.')}">Hacer un pedido</a>
+      <a class="boton sec" href="index.html#catalogo">Hacer un pedido</a>
     </div>
     ${pasados.length || compras.length ? `<div class="caja"><h2>Historial</h2>
       ${pasados.map(filaPedido).join('')}
@@ -183,6 +185,53 @@ async function pantallaCuenta(){
     </div>` : ''}
     <a href="#" class="salir" id="salir">Cerrar sesión</a>`;
   document.getElementById('salir').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); pantallaEntrar(); };
+}
+
+// ---------- Mis datos: nombre y dirección base (se ven en gris; con "Editar" se pueden cambiar) ----------
+let CUENTA = null;
+const CAMPOS_DIR = [['calle','Calle'],['numero_exterior','Número exterior'],['numero_interior','Número interior (opcional)'],['colonia','Colonia o fraccionamiento'],
+  ['codigo_postal','Código postal'],['ciudad','Ciudad'],['referencias','Referencias (entre calles, color de fachada, privada…)']];
+function textoDir(x){
+  x = x || {};
+  let t = [x.calle, x.numero_exterior].filter(Boolean).join(' ') + (x.numero_interior ? ' int. ' + x.numero_interior : '');
+  t = [t, x.colonia ? 'Col. ' + x.colonia : '', x.codigo_postal ? 'C.P. ' + x.codigo_postal : '', x.ciudad].filter(Boolean).join(', ');
+  return t + (x.referencias ? '. Ref: ' + x.referencias : '');
+}
+function htmlMisDatos(editando, msg){
+  const d = CUENTA || {}, dir = d.direccion || {};
+  if(!editando) return `<h2>Tus datos</h2>
+    <label>Nombre</label><div class="fijo">${esc([d.nombre_pila, d.apellido].filter(Boolean).join(' ') || d.nombre || '—')}</div>
+    <div class="nota chica">A veces podemos escuchar o escribir mal tu nombre. Si está mal, corrígelo aquí.</div>
+    <label>Dirección de entrega</label><div class="fijo">${esc(textoDir(dir)) || 'Todavía no tenemos tu dirección.'}</div>
+    <div class="nota chica">Aquí te enviamos tus pedidos a domicilio, a menos que al pedir nos digas otra.</div>
+    ${msg ? `<div class="res ok" style="margin-top:12px;">${esc(msg)}</div>` : ''}
+    <button class="boton sec" onclick="editarDatos()">Editar mis datos</button>`;
+  return `<h2>Editar tus datos</h2>
+    <label for="md-nombre">Nombre</label><input id="md-nombre" maxlength="80" value="${esc(d.nombre_pila || '')}" autocomplete="given-name">
+    <label for="md-apellido">Apellido</label><input id="md-apellido" maxlength="80" value="${esc(d.apellido || '')}" autocomplete="family-name">
+    <div class="nota chica" style="margin-top:14px;"><b>Dirección de entrega.</b> Será tu dirección base para los pedidos a domicilio.</div>
+    ${CAMPOS_DIR.map(([k, l])=> `<label for="md-${k}">${l}</label><input id="md-${k}" maxlength="${k === 'referencias' ? 300 : 120}" value="${esc(dir[k] || '')}"${k === 'codigo_postal' ? ' inputmode="numeric"' : ''}>`).join('')}
+    <div class="res mal" id="md-msg" style="display:none; margin-top:12px;"></div>
+    <button class="boton" id="md-guardar" onclick="guardarDatos()">Guardar</button>
+    <button class="boton sec" onclick="document.getElementById('mis-datos').innerHTML = htmlMisDatos(false)">Cancelar</button>`;
+}
+function editarDatos(){ const c = document.getElementById('mis-datos'); c.innerHTML = htmlMisDatos(true); c.scrollIntoView({ behavior:'smooth', block:'start' }); }
+async function guardarDatos(){
+  const v = id => (document.getElementById(id).value || '').trim();
+  const p = { nombre: v('md-nombre'), apellido: v('md-apellido') };
+  CAMPOS_DIR.forEach(([k])=> p[k] = v('md-' + k));
+  const m = document.getElementById('md-msg');
+  if(!p.nombre){ m.style.display = 'block'; m.textContent = 'Escribe tu nombre.'; return; }
+  const algoDir = CAMPOS_DIR.some(([k])=> p[k]);
+  const falta = [['calle','la calle'],['numero_exterior','el número exterior'],['colonia','la colonia']].filter(([k])=> !p[k]).map(x=> x[1]);
+  if(algoDir && falta.length){ m.style.display = 'block'; m.textContent = 'A la dirección le falta ' + falta.join(', ') + '.'; return; }
+  const b = document.getElementById('md-guardar'); b.disabled = true; b.textContent = 'Guardando…';
+  const { error } = await sb.rpc('mi_cuenta_guardar', { p });
+  if(error){ b.disabled = false; b.textContent = 'Guardar'; m.style.display = 'block'; m.textContent = 'No se pudo guardar: ' + error.message; return; }
+  CUENTA.nombre_pila = p.nombre; CUENTA.apellido = p.apellido; CUENTA.nombre = [p.nombre, p.apellido].filter(Boolean).join(' ');
+  CUENTA.direccion = {}; CAMPOS_DIR.forEach(([k])=> CUENTA.direccion[k] = p[k]);
+  document.querySelector('h1').textContent = 'Hola, ' + p.nombre.split(' ')[0];
+  document.getElementById('mis-datos').innerHTML = htmlMisDatos(false, 'Listo, guardamos tus datos.');
 }
 
 async function pagarPedido(folio, btn){
@@ -197,6 +246,16 @@ async function pagarPedido(folio, btn){
   if(data && data.session) return pantallaCuenta();
   pantallaEntrar();
 })();
+
+// Mostrar / ocultar la contraseña mientras se escribe
+function verPw(b){
+  const i = b.parentNode.querySelector('input'); const ver = i.type === 'password';
+  i.type = ver ? 'text' : 'password'; b.classList.toggle('on', ver);
+  b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  b.innerHTML = ver
+    ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a20.8 20.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a20.9 20.9 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+    : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
 </script>
 </body>
 </html>

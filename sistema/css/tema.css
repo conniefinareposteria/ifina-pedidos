@@ -518,3 +518,31 @@ label.tr-subir span{color:inherit;}
 .tr-monto-mal .tr-poner{width:100%; margin:10px 0 0;}
 .tr-aproposito{display:block; width:100%; margin-top:8px; background:none; border:none; color:var(--cocoa-soft); text-decoration:underline; font:inherit; font-size:14px; padding:8px; cursor:pointer;}
 .tr-pasos{margin:6px 0 0; padding-left:18px;} .tr-pasos li{margin:2px 0;}
+.hz-dos .hz-tabla th{white-space:normal; line-height:1.2;}
+.hz-resumen-dia{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:12px 0;}
+.hz-resumen-dia small{display:block; color:var(--cocoa-soft); font-weight:600;}
+.hz-resumen-dia b{display:block; font-family:'Tinos',Georgia,serif; font-size:28px;}
+@media (max-width:600px){ .hz-resumen-dia{grid-template-columns:1fr;} }
+/* Nuevo pedido: desglose pedido + domicilio */
+.np-totales{border:1px solid var(--line); border-radius:12px; background:var(--paper); padding:10px 14px; margin:0 0 18px;}
+.np-totales div{display:flex; justify-content:space-between; padding:4px 0;}
+.np-totales div.tot{border-top:1px solid var(--line); margin-top:4px; padding-top:8px; font-weight:700;}
+/* Domicilios */
+.dom-tabla tr.dom-dia td{background:var(--cream-2, #f3ede3); font-size:14px;}
+.dom-tabla td{vertical-align:top;}
+.dom-pagar{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;}
+.dom-pagar-form{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.dom-pagar-form input{padding:8px 10px; border:1px solid var(--line); border-radius:10px; min-height:40px; font-size:16px; width:auto;}
+.dom-pagar-form button{min-height:40px; width:auto; margin:0;}
+.dom-chk{width:22px; height:22px;}
+.dom-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px;}
+.dom-grid .dom-card{margin:0; display:flex; flex-direction:column; gap:8px;}
+.dom-dia{margin:22px 0 10px;}
+.dom-top{display:flex; justify-content:space-between; align-items:baseline;}
+.dom-hora{font-size:18px;}
+.dom-costo{font-family:'Tinos',Georgia,serif; font-size:22px; font-weight:700;}
+.dom-card .hz-etq{align-self:flex-start;}
+.dom-linea small{display:block; font-size:12px; font-weight:700; color:var(--cocoa-soft); text-transform:uppercase; letter-spacing:.04em;}
+.dom-acc{display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:auto; padding-top:6px; border-top:1px solid var(--line);}
+.dom-acc button{width:auto; margin:0; min-height:42px;}
+.dom-sel{display:flex; gap:8px; align-items:center; font-weight:600; font-size:15px; text-transform:none; letter-spacing:0; margin:0; color:inherit;}

@@ -428,6 +428,8 @@ document.querySelectorAll('#entrega-chips .chip').forEach(chip=>{
     actualizarDireccionUI();
     const esDom = entregaActual === 'domicilio';
     document.getElementById('recibe-wrap').style.display = esDom ? 'block' : 'none';
+    document.getElementById('domicilio-costo-wrap').style.display = esDom ? 'block' : 'none';
+    actualizarFaltaPago();
     if(!esDom) ponerRecibe('cliente');
     document.getElementById('hora-label').textContent = 'Hora';
   });
@@ -459,12 +461,25 @@ document.querySelectorAll('#pago-si-no-chips .chip').forEach(chip=>{
     actualizarFaltaPago();
   });
 });
+// Domicilio: lo que se cobra por el viaje (es del repartidor). Solo cuenta si la entrega es a domicilio.
+function domicilioCapturado(){ return entregaActual === 'domicilio' ? (parseFloat(document.getElementById('domicilio_costo').value) || 0) : 0; }
 function actualizarFaltaPago(){
-  const total = (parseFloat(document.getElementById('precio').value) || 0) + productosPedido.reduce((a, x)=> a + (Number(x.precio)||0), 0);
+  const pedido = (parseFloat(document.getElementById('precio').value) || 0) + productosPedido.reduce((a, x)=> a + (Number(x.precio)||0), 0);
+  const dom = domicilioCapturado();
+  const total = pedido + dom;
   const pagado = parseFloat(document.getElementById('anticipo').value) || 0;
   const falta = Math.max(0, total - pagado);
   document.getElementById('falta-pago-display').textContent = '$' + falta;
+  // Desglose: total del pedido, servicio a domicilio y total a pagar
+  const caja = document.getElementById('np-totales');
+  if(entregaActual === 'domicilio'){
+    caja.style.display = 'block';
+    caja.innerHTML = `<div><span>Total del pedido</span><b>${fmtDinero(pedido)}</b></div>
+      <div><span>Servicio a domicilio</span><b>${dom ? fmtDinero(dom) : 'por definir'}</b></div>
+      <div class="tot"><span>Total a pagar</span><b>${fmtDinero(total)}</b></div>`;
+  } else { caja.style.display = 'none'; caja.innerHTML = ''; }
 }
+document.getElementById('domicilio_costo').addEventListener('input', actualizarFaltaPago);
 document.getElementById('anticipo').addEventListener('input', actualizarFaltaPago);
 document.getElementById('precio').addEventListener('input', actualizarFaltaPago);
 document.querySelectorAll('#categoria-chips .chip').forEach(chip=>{
@@ -604,7 +619,8 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     recibe_nombre: recibeNombre || null,
     recibe_telefono: recibeTelefono || null,
     metodo_pago: metodoPagoActual || '',
-    notas: document.getElementById('notas').value
+    notas: document.getElementById('notas').value,
+    domicilio_quien: entregaActual === 'domicilio' ? (document.getElementById('domicilio_quien').value.trim() || 'Pedro') : null
   };
   // Un renglón por producto. El anticipo se reparte proporcional al precio de cada uno.
   const anticipoTotal = Number(document.getElementById('anticipo').value) || 0;
@@ -618,6 +634,8 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     anticipo: String(partes[k]),
     ...(grupo ? { grupo, grupo_parte: k + 1, grupo_total: productos.length } : {})
   }));
+  // El servicio a domicilio va una sola vez (en el primer producto del folio)
+  filas.forEach((f, k)=> f.domicilio_costo = k === 0 ? domicilioCapturado() : 0);
   const pedido = filas[0];
 
   btn.disabled = true;
@@ -663,7 +681,7 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     if(errSolicitud){ document.getElementById('conf-msg').className = 'msg err'; document.getElementById('conf-msg').textContent = 'El pedido sí se guardó, pero sigue en "Por confirmar": ' + errSolicitud + ' Cancélalo ahí para que no se repita.'; }
     // En el local: si dejó anticipo (o pagó completo), ofrecer el comprobante impreso
     if(rolActual === 'colaborador' && anticipoTotal > 0){
-      const totalTodo = filas.reduce((a, f)=> a + (Number(f.precio)||0), 0);
+      const totalTodo = filas.reduce((a, f)=> a + (Number(f.precio)||0) + (Number(f.domicilio_costo)||0), 0);
       ticketPendiente = { comprobante:true, folio, folioTxt: folioPed(folio), fecha:new Date(), items:filas.map(itemTicketPedido), subtotal:0, cort:0, total:0, metodo:null,
         metodoAnticipo: pedido.metodo_pago || null, recibe:0, msgId:'conf-msg', nota:'El pedido sí quedó guardado.' };
       document.getElementById('tk-sub').textContent = `${pedido.nombre_cliente || 'Pedido'} · pagó ${fmtDinero(anticipoTotal)} de ${fmtDinero(totalTodo)}`;
@@ -691,6 +709,8 @@ function limpiarFormularioPedido(){
   document.getElementById('direccion-wrap').style.display = 'none';
   document.getElementById('pago-detalle').style.display = 'none';
   document.getElementById('recibe-wrap').style.display = 'none';
+  document.getElementById('domicilio-costo-wrap').style.display = 'none';
+  document.getElementById('np-totales').style.display = 'none';
   reiniciarCorona();
   document.getElementById('falta-pago-display').textContent = '$0';
   clearTimeout(busquedaTimer);
@@ -899,6 +919,9 @@ async function editarPedidoEnFormulario(p){
       h.textContent = 'Dirección guardada en el pedido: ' + p.direccion + '. Llena los campos solo si la quieres cambiar.';
       h.style.display = 'block';
     }
+    document.getElementById('domicilio_costo').value = Number(p.domicilio_costo) || '';
+    document.getElementById('domicilio_quien').value = p.domicilio_quien || '';
+    actualizarFaltaPago();
     if(p.recibe_nombre){
       ponerRecibe('otra');
       document.getElementById('recibe-nombre').value = p.recibe_nombre || '';
@@ -913,7 +936,7 @@ async function editarPedidoEnFormulario(p){
   // Pagos: no se editan aquí
   document.getElementById('pago-nuevo-wrap').style.display = 'none';
   const pago = document.getElementById('pago-edicion');
-  pago.textContent = `Pagado hasta ahora: ${fmtDinero(pagadoDe(p))}. Los pagos se registran en Pedidos con "Ingresar monto pagado".`;
+  pago.textContent = `Pagado hasta ahora: ${fmtDinero(pagadoDe(p))}${domicilioDe(p) > 0 ? ' (el total a pagar incluye ' + fmtDinero(domicilioDe(p)) + ' de domicilio)' : ''}. Los pagos se registran en Pedidos con "Ingresar monto pagado".`;
   pago.style.display = 'block';
 
   pedidoEnEdicion = p;

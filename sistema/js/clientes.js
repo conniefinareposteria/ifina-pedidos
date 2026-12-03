@@ -13,13 +13,16 @@ async function cargarClientes(){
   const texto = document.getElementById('clientes-busqueda').value;
   const q = texto.replace(/[,()"\\%*]/g, ' ').replace(/\s+/g,' ').trim();
   let consulta = sb.from('clientes').select('*').order('nombre').limit(300);
-  const porNumero = /^#?\d{1,6}$/.test(q) ? `,numero.eq.${q.replace('#', '')}` : '';
+  const numBuscado = /^#?\d{1,6}$/.test(q) ? Number(q.replace('#', '')) : null;   // 1, 01, 001 o #001
+  const porNumero = numBuscado != null ? `,numero.eq.${numBuscado}` : '';
   if(q) consulta = consulta.or(`nombre.ilike."${q}*",nombre.ilike."* ${q}*",apellido.ilike."${q}*",apellido.ilike."* ${q}*",telefono.ilike."*${q}*"${porNumero}`);
   const [{ data, error }, { count }] = await Promise.all([consulta, sb.from('clientes').select('id', { count: 'exact', head: true })]);
   const cuenta = document.getElementById('clientes-total');
   if(cuenta) cuenta.textContent = count != null ? `${Number(count).toLocaleString('es-MX')} clientes registrados` : '';
   if(document.getElementById('clientes-busqueda').value !== texto) return;
   if(error){ cont.className = 'empty'; cont.textContent = 'No se pudieron cargar los clientes: ' + error.message; return; }
+  // El cliente con ese número exacto va primero
+  if(numBuscado != null && data) data.sort((a, b)=> (b.numero == numBuscado) - (a.numero == numBuscado));
   if(!data || !data.length){ cont.className = 'empty'; cont.textContent = q ? 'No se encontró ningún cliente.' : 'Todavía no hay clientes guardados.'; return; }
   cont.className = 'lista-resultados visible';
   cont.innerHTML = '';
@@ -28,7 +31,7 @@ async function cargarClientes(){
     b.type = 'button';
     b.className = 'resultado-cliente';
     const dir = direccionDeCliente(c);
-    b.innerHTML = `<div class="rc-nombre">${c.numero ? `<span class="rc-num">#${Number(c.numero)}</span> ` : ''}${escHtml(nombreCompleto(c))}</div>
+    b.innerHTML = `<div class="rc-nombre">${c.numero ? `<span class="rc-num">#${numCliente(c.numero)}</span> ` : ''}${escHtml(nombreCompleto(c))}</div>
       <div class="rc-sub">${escHtml(c.telefono || 'Sin teléfono')}${dir && dir.colonia ? ' · ' + escHtml(dir.colonia) : ''}</div>`;
     b.onclick = () => abrirClienteDetalle(c);
     cont.appendChild(b);
@@ -86,7 +89,7 @@ async function cargarPedidosCliente(){
   if(error){ cont.className = 'empty'; cont.textContent = 'No se pudieron cargar los pedidos: ' + error.message; return; }
   if(!data || !data.length){ cont.className = 'empty'; cont.textContent = 'Este cliente todavía no tiene pedidos.'; return; }
   const total = data.reduce((a,p)=>a+(Number(p.precio)||0),0);
-  const falta = data.reduce((a,p)=>a+Math.max(0,(Number(p.precio)||0)-pagadoDe(p)),0);
+  const falta = data.reduce((a,p)=>a+faltaDe(p),0);
   res.textContent = `${data.length} pedido${data.length===1?'':'s'} · Total ${fmtDinero(total)}` + (falta>0 ? ` · Falta por pagar ${fmtDinero(falta)}` : '');
   let filas = '';
   data.forEach(p=>{
@@ -98,7 +101,7 @@ async function cargarPedidosCliente(){
     const tamano = p.categoria === 'pastel' ? formatNombre(p.tamano_o_sabor) : '—';
     const sabor = p.categoria === 'pastel' ? formatNombre(p.sabor) + (textoCorona(p) ? ' · ' + textoCorona(p) : '') : (p.sabor || '');
     const entrega = p.entrega === 'domicilio' ? 'Domicilio' : p.entrega === 'casa' ? 'Recoger en casa' : 'Recoge en local';
-    const tot = Number(p.precio)||0, pag = pagadoDe(p), fal = Math.max(0, tot-pag);
+    const tot = totalPagarDe(p), pag = pagadoDe(p), fal = Math.max(0, tot-pag);
     const metodo = pag > 0 && p.metodo_pago ? `<span class="sub">${escHtml(formatNombre(p.metodo_pago))}</span>` : '';
     filas += `<tr>
       <td class="c"><button type="button" class="btn-editar-fila" onclick="elegirAccionPedido(${Number(p.id)})">Editar</button></td>

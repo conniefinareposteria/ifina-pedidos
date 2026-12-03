@@ -339,7 +339,8 @@ main:has(#view-lista.active),
 main:has(#view-resumen.active),
 main:has(#view-historial.active),
 main:has(#view-historial-detalle.active),
-main:has(#view-cliente-detalle.active){max-width:1240px;}
+main:has(#view-cliente-detalle.active),
+main:has(#view-domicilios.active){max-width:1240px;}
 #view-resumen > .chip-group, #view-resumen > .row2, #view-resumen > button.primary{max-width:640px;}
 
 /* Líneas verticales y detalles de tabla */

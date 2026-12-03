@@ -19,7 +19,7 @@ function armarTextoRepartidor(fechaTitulo, pedidos){
   lineas.push(`${pedidos.length} ${pedidos.length === 1 ? 'entrega' : 'entregas'}`);
   pedidos.forEach((p, i)=>{
     const hora = p.fecha_entrega ? new Date(p.fecha_entrega).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}) : '';
-    const falta = Math.max(0, (Number(p.precio)||0) - pagadoDe(p));
+    const falta = faltaDe(p);
     lineas.push('');
     if(p.recibe_nombre){
       lineas.push(`*${i+1}. Entregar a: ${p.recibe_nombre}*${hora ? ' — ' + hora : ''}`);
@@ -128,7 +128,7 @@ function pintarPedidosPorDia(data, cont){
     const cobrado = { efectivo:0, transferencia:0, tarjeta:0 };
     let totalDia = 0, faltaDia = 0;
     grupos[fecha].forEach(p=>{
-      const total = Number(p.precio)||0;
+      const total = totalPagarDe(p);
       const pagado = pagadoDe(p);
       totalDia += total;
       faltaDia += Math.max(0, total - pagado);
@@ -147,7 +147,7 @@ function pintarPedidosPorDia(data, cont){
         : p.entrega === 'casa' ? 'Recoger en casa'
         : 'Recoge en local';
       const direccion = p.entrega === 'domicilio' && p.direccion ? `<span class="sub">${esc(p.direccion)}</span>` : '';
-      const total = Number(p.precio)||0;
+      const total = totalPagarDe(p);
       const pagado = pagadoDe(p);
       const falta = Math.max(0, total - pagado);
       const metodos = [Number(p.anticipo) > 0 ? p.metodo_pago : '', Number(p.pago_entrega) > 0 ? p.metodo_entrega : '', ...pagosDe(p).map(x=>x.metodo)].filter(Boolean).map(formatNombre);
@@ -166,7 +166,7 @@ function pintarPedidosPorDia(data, cont){
           <td class="det">${esc(sabor)}${p.decorado && p.decorado_descripcion ? `<span class="sub">${esc(p.decorado_descripcion)}</span>` : ''}</td>
           <td class="nowrap">${hora}</td>
           <td class="nowrap">${entrega}${direccion}</td>
-          <td class="dinero">${dinero(total)}</td>
+          <td class="dinero">${dinero(total)}${domicilioDe(p) > 0 ? `<span class="sub">incluye domicilio ${dinero(domicilioDe(p))}</span>` : (p.entrega === 'domicilio' && !Number(p.domicilio_costo) ? '<span class="sub">falta el costo del domicilio</span>' : '')}</td>
           <td class="dinero">${dinero(pagado)}${metodo}</td>
           <td class="dinero">${faltaHtml}</td>
           <td class="coment">${esc(p.notas || '')}</td>
@@ -269,7 +269,7 @@ function elegirAccionPedido(id){
   const p = pedidosPorId[id]; if(!p) return;
   pedidoAccion = p;
   document.getElementById('acc-titulo').textContent = p.nombre_cliente || 'Pedido';
-  const tot = Number(p.precio)||0, falta = Math.max(0, tot - pagadoDe(p));
+  const tot = totalPagarDe(p), falta = faltaDe(p);
   document.getElementById('acc-sub').textContent = detallePedidoPOS(p) + ' · Total ' + fmtDinero(tot) + (falta > 0 ? ' · Falta ' + fmtDinero(falta) : ' · Pagado');
   abrirModal('acc');
 }
@@ -277,10 +277,11 @@ function accionEditarPedido(){ cerrarModal('acc'); if(pedidoAccion) abrirEditarP
 function accionRegistrarPago(){
   cerrarModal('acc');
   const p = pedidoAccion; if(!p) return;
-  const tot = Number(p.precio)||0, pag = pagadoDe(p), falta = Math.max(0, tot - pag);
+  const tot = totalPagarDe(p), pag = pagadoDe(p), falta = Math.max(0, tot - pag);
   document.getElementById('pg-titulo').textContent = 'Ingresar pago — ' + (p.nombre_cliente || 'Pedido');
   document.getElementById('pg-sub').textContent = detallePedidoPOS(p) + (p.fecha_entrega ? ' · para el ' + new Date(p.fecha_entrega).toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'}) : '');
   document.getElementById('pg-total').textContent = fmtDinero(tot);
+  document.getElementById('pg-total-nota').textContent = domicilioDe(p) > 0 ? `Pedido ${fmtDinero(Number(p.precio)||0)} + domicilio ${fmtDinero(domicilioDe(p))}` : '';
   document.getElementById('pg-pagado').textContent = fmtDinero(pag);
   document.getElementById('pg-falta').textContent = falta > 0 ? fmtDinero(falta) : '✓ $0';
   const hist = [];
@@ -332,7 +333,7 @@ function imprimirPedidosDia(titulo, pedidos){
     const hora = p.fecha_entrega ? new Date(p.fecha_entrega).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}) : '';
     const ent = p.entrega === 'domicilio' ? `<b>Domicilio${hora ? ' · ' + hora : ''}</b>` : p.entrega === 'casa' ? 'Recoger en casa' : 'Recoger en local';
     const corona = p.categoria === 'pastel' ? (textoCorona(p) || 'Sin corona') : '';
-    const pagado = pagadoDe(p), falta = Math.max(0, (Number(p.precio)||0) - pagado);
+    const pagado = pagadoDe(p), falta = faltaDe(p);
     const pago = falta <= 0 ? '<b>Pagado</b>'
       : pagado > 0 ? `Anticipo ${fmtDinero(pagado)}<small><b>Falta ${fmtDinero(falta)}</b></small>`
       : `<b>No ha pagado</b><small>Falta ${fmtDinero(falta)}</small>`;

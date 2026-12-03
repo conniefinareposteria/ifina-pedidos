@@ -60,11 +60,11 @@ async function pintarTarjetaCliente(){
   if(error || !t){ caja.innerHTML = `<div class="hint" style="margin:0;">No se pudo cargar la tarjeta${error ? ': ' + escHtml(error.message) : '.'}</div>`; return; }
   const meta = Number(t.meta || 10), llevo = Math.min(Number(t.sellos || 0), meta);
   const puntos = Array.from({ length: meta }, (_, i) => `<span class="sello-mini${i < llevo ? ' lleno' : ''}">${i < llevo ? '✓' : i + 1}</span>`).join('');
-  const compras = (t.compras || []).slice(-12).reverse().map(x => `<div class="hint" style="margin:2px 0;">${escHtml(x.fecha)} · ${x.tipo === 'pedido' ? 'Pedido P-' + escHtml(x.referencia) : 'Mostrador, folio ' + escHtml(x.referencia)} · ${fmtDinero(x.monto)}</div>`).join('');
+  const compras = (t.compras || []).slice(-12).reverse().map(x => `<div class="hint" style="margin:2px 0;">${escHtml(fechaDia(x.fecha))} · ${x.tipo === 'pedido' ? 'Pedido P-' + escHtml(x.referencia) : 'Mostrador, folio ' + escHtml(x.referencia)} · ${fmtDinero(x.monto)}</div>`).join('');
   const tel = telWhats(c.telefono || '');
   caja.innerHTML = `<div style="display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; align-items:flex-start;">
       <div>
-        ${c.numero ? `<div class="hint" style="margin:0 0 4px; font-weight:700;">Cliente número ${Number(c.numero)}</div>` : ''}
+        ${c.numero ? `<div class="hint" style="margin:0 0 4px; font-weight:700;">Cliente número ${numCliente(c.numero)}</div>` : ''}
         <div style="font-family:'Tinos',Georgia,serif; font-size:18px; font-weight:600;">Tarjeta de sellos: ${llevo} de ${meta}</div>
         <div class="sellos-mini" role="img" aria-label="${llevo} de ${meta} sellos">${puntos}</div>
         ${t.activo === false ? '<div class="hint">La tarjeta está apagada.</div>' : t.listo ? `<div class="msg ok" style="display:block; margin:6px 0 0;">Completó su tarjeta: le toca ${escHtml(t.premio)}.</div>` : ''}
@@ -89,8 +89,8 @@ async function mandarAccesoCliente(){
   const nombre = String(c.nombre || '').trim().split(/\s+/)[0];
   const texto = (c.user_id
       ? `Hola${nombre ? ' ' + nombre : ''}, aquí está tu liga para crear una contraseña nueva en tu cuenta de Connie Repostería Fina:`
-      : `Hola${nombre ? ' ' + nombre : ''}, ya puedes ver tus pedidos y tu tarjeta de sellos en tu cuenta de Connie Repostería Fina. Entra aquí y crea tu contraseña:`)
-    + `\n${liga}\n\nTu usuario es tu número de teléfono.${c.numero ? ` Tu número de cliente es el ${Number(c.numero)}.` : ''} La liga sirve una sola vez durante 7 días.`;
+      : `Hola${nombre ? ' ' + nombre : ''}, ya puedes ver tus datos y tus pedidos en tu cuenta de Connie Repostería Fina. Entra aquí y crea tu contraseña:`)
+    + `\n${liga}\n\nTu usuario es tu número de teléfono.${c.numero ? ` Tu número de cliente es el ${numCliente(c.numero)}.` : ''} La liga sirve una sola vez durante 7 días.`;
   window.open(`https://wa.me/${telWhats(c.telefono)}?text=${encodeURIComponent(texto)}`, '_blank');
   msg.className = 'msg ok';
   msg.innerHTML = `Liga creada. Si no se abrió WhatsApp, <a href="#" onclick="navigator.clipboard.writeText(${escHtml(JSON.stringify(texto))}); this.textContent='Mensaje copiado'; return false;">copia el mensaje</a>.`;
@@ -130,7 +130,7 @@ async function buscarClientePOS(){
 }
 async function elegirClientePOS(c){
   posCliente = c; guardarBorradorPOS();
-  pintarClientePOS(`<div><b>${c.numero ? '#' + Number(c.numero) + ' · ' : ''}${escHtml(nombreCompleto(c))}</b> <a href="#" class="hint" onclick="quitarClientePOS(); return false;">Quitar</a></div><div class="hint" id="pos-cli-sellos" style="margin:0;"></div>`);
+  pintarClientePOS(`<div><b>${c.numero ? '#' + numCliente(c.numero) + ' · ' : ''}${escHtml(nombreCompleto(c))}</b> <a href="#" class="hint" onclick="quitarClientePOS(); return false;">Quitar</a></div><div class="hint" id="pos-cli-sellos" style="margin:0;"></div>`);
   const { data: t } = await sb.rpc('tarjeta_cliente', { p_cliente: c.id });
   const el = document.getElementById('pos-cli-sellos');
   if(!t || !el || posCliente !== c || t.activo === false) return;

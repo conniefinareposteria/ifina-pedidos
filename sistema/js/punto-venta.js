@@ -364,23 +364,51 @@ async function accionPedidoPOS(cual){
   await cargarDatosPOS();
   if(posBusqueda) buscarPedidosPOS();
 }
+// ---- Calendario: escoger un día y ver todos sus pedidos (para cobrar o consultar)
+let posDiaSel = null;      // 'YYYY-MM-DD' del día escogido (null = hoy)
+let posDiaPedidos = [];
+document.getElementById('pos-dia').addEventListener('change', e=> verPedidosDiaPOS(e.target.value));
+document.getElementById('pos-dia-hoy').addEventListener('click', ()=> verPedidosDiaPOS(''));
+async function verPedidosDiaPOS(f){
+  const inp = document.getElementById('pos-dia');
+  if(!f || f === fechaHoyStr()){ posDiaSel = null; posDiaPedidos = []; inp.value = ''; document.getElementById('pos-dia-hoy').style.display = 'none'; pintarCatalogoPOS(); return; }
+  posDiaSel = f; posDiaPedidos = null; inp.value = f;
+  document.getElementById('pos-dia-hoy').style.display = '';
+  pintarCatalogoPOS();
+  const ini = new Date(f + 'T00:00:00'), fin = new Date(ini); fin.setDate(fin.getDate() + 1);
+  const { data, error } = await sb.rpc('pedidos_entrega_hoy', { desde: ini.toISOString(), hasta: fin.toISOString() });
+  if(posDiaSel !== f) return;
+  posDiaPedidos = error ? { error: error.message } : (data || []);
+  pintarCatalogoPOS();
+}
 function pintarPedidosPOS(cont){
   cont.className = 'pos-plist'; cont.innerHTML = '';
+  const titulo = (txt, arriba)=>{ const t = document.createElement('div'); t.className = 'sub-titulo'; if(arriba) t.style.marginTop = '14px'; t.textContent = txt; cont.appendChild(t); };
+  const aviso = txt=>{ const e = document.createElement('div'); e.className = txt === 'Cargando...' ? 'loading' : 'empty'; e.textContent = txt; cont.appendChild(e); };
   if(posBusqueda){
-    const t = document.createElement('div'); t.className = 'sub-titulo'; t.textContent = 'Resultados de la búsqueda'; cont.appendChild(t);
-    if(posBusqueda.error){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No se pudo buscar: ' + posBusqueda.error; cont.appendChild(e); }
-    else if(!posBusqueda.length){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No se encontraron pedidos pendientes con ese nombre o teléfono.'; cont.appendChild(e); }
+    titulo('Resultados de la búsqueda');
+    if(posBusqueda.error) aviso('No se pudo buscar: ' + posBusqueda.error);
+    else if(!posBusqueda.length) aviso('No se encontraron pedidos pendientes con ese nombre o teléfono.');
     else posBusqueda.forEach(p=> cont.appendChild(filaPedidoPOS(p, true)));
-    const t2 = document.createElement('div'); t2.className = 'sub-titulo'; t2.style.marginTop = '14px'; t2.textContent = 'Pedidos de hoy'; cont.appendChild(t2);
   }
-  if(!posPedidos.length){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No hay pedidos para recoger en el local hoy.'; cont.appendChild(e); return; }
+  if(posDiaSel){
+    const nom = new Date(posDiaSel + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
+    titulo('Pedidos del ' + nom, !!posBusqueda);
+    if(posDiaPedidos === null) aviso('Cargando...');
+    else if(posDiaPedidos.error) aviso('No se pudieron cargar: ' + posDiaPedidos.error);
+    else if(!posDiaPedidos.length) aviso('No hay pedidos para ese día.');
+    else posDiaPedidos.forEach(p=> cont.appendChild(filaPedidoPOS(p, false)));
+    return;
+  }
+  if(posBusqueda) titulo('Pedidos de hoy', true);
+  if(!posPedidos.length){ aviso('No hay pedidos para recoger en el local hoy.'); return; }
   posPedidos.forEach(p=> cont.appendChild(filaPedidoPOS(p, false)));
 }
 // Pedidos agendados juntos (misma persona, varios productos): al tocar uno se agregan los demás
 // que sigan pendientes; cada uno se puede quitar tocándolo otra vez.
 function pedidosDelGrupo(p){
   if(!p.grupo) return [p];
-  const todos = [...posPedidos, ...(Array.isArray(posBusqueda) ? posBusqueda : [])];
+  const todos = [...posPedidos, ...(Array.isArray(posBusqueda) ? posBusqueda : []), ...(Array.isArray(posDiaPedidos) ? posDiaPedidos : [])];
   const vistos = new Set();
   return todos.filter(x=> x.grupo === p.grupo && !x.entregado && !vistos.has(x.id) && vistos.add(x.id))
     .sort((a, b)=> (Number(a.grupo_parte)||0) - (Number(b.grupo_parte)||0));

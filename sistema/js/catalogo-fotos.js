@@ -25,8 +25,8 @@ let fotosCatalogo = [];   // renglones de fotos_catalogo
 let textosPagina = {};    // clave -> texto (sql/029)
 // Textos de la página que se editan aquí, en el orden en que aparecen en la página
 const TEXTOS_PAGINA = {
-  bienvenida: { titulo:'Bienvenida', nota:'Va debajo de la foto principal.', campos:[
-    { clave:'bienvenida_titulo', label:'Título', ph:'Título de bienvenida', lineas:2 },
+  bienvenida: { titulo:'Bienvenida', nota:'Va debajo de la foto principal, en fondo oscuro: "Para" + una palabra que va cambiando.', campos:[
+    { clave:'bienvenida_palabras', label:'Palabras que van cambiando después de "Para" (separadas por coma)', ph:'celebrar, consentirte, regalar, un antojo', lineas:2 },
     { clave:'bienvenida_texto',  label:'Texto de presentación', ph:'Una descripción corta de la repostería', lineas:4 } ] },
   visitanos: { titulo:'Visítanos (textos)', nota:'Al final de la página, arriba de la foto del local.', campos:[
     { clave:'visitanos_direccion', label:'Dirección', ph:'Dirección del local', lineas:2 },

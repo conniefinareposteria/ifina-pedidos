@@ -15,7 +15,7 @@
    {
     "paso": "pos abrir",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
     "modales": [],
     "log": [
      [
@@ -88,7 +88,7 @@
    {
     "paso": "pos cupcakes",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -98,7 +98,7 @@
    {
     "paso": "pos agrega 2 cupcakes",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nCupcake Limón LOCAL\n$45 c/u\n−\n2\n+\n$90\nSubtotal\n$90\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nLimón\n$45\nQuedan 20\n2\nPistache\n$45\nQuedan 16",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nCupcake Limón LOCAL\n$45 c/u\n−\n2\n+\n$90\nSubtotal\n$90\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nLimón\n$45\nQuedan 20\n2\nPistache\n$45\nQuedan 16",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -108,7 +108,7 @@
    {
     "paso": "pos descuento 10%",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nCupcake Limón LOCAL\n$45 c/u\n−\n2\n+\n$90\nSubtotal\n$90\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nLimón\n$45\nQuedan 20\n2\nPistache\n$45\nQuedan 16",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nCupcake Limón LOCAL\n$45 c/u\n−\n2\n+\n$90\nSubtotal\n$90\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nLimón\n$45\nQuedan 20\n2\nPistache\n$45\nQuedan 16",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -118,7 +118,7 @@
    {
     "paso": "pos efectivo recibe 200",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nCupcake Limón LOCAL\n$45 c/u\n−\n2\n+\n$90\nSubtotal\n$90\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nRecibe\nCambio\n$119\nCobrar $81\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nLimón\n$45\nQuedan 20\n2\nPistache\n$45\nQuedan 16",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nCupcake Limón LOCAL\n$45 c/u\n−\n2\n+\n$90\nSubtotal\n$90\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nRecibe\nCambio\n$119\nCobrar $81\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nLimón\n$45\nQuedan 20\n2\nPistache\n$45\nQuedan 16",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -128,7 +128,7 @@
    {
     "paso": "pos cobrar",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $81 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $81 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
     "modales": [
      "¿Quiere ticket?\nTotal $81 · Efectivo\nSí, imprimir\nNo"
     ],
@@ -234,7 +234,7 @@
    {
     "paso": "pos imprimir ticket",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nLimón\n$45\nQuedan 22\nPistache\n$45\nQuedan 16",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -244,7 +244,7 @@
    {
     "paso": "pos pasteles",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -254,7 +254,7 @@
    {
     "paso": "pos pastel pide corona",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [
      "¿Lleva corona?\nPastel mini White velvet · este sabor ya incluye la corona · coronas mini disponibles: 7\nCorona ámbar\nIncluida, sin costo\nSin corona\nSolo el pastel\nCancelar"
     ],
@@ -266,7 +266,7 @@
    {
     "paso": "pos elige corona",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -276,7 +276,7 @@
    {
     "paso": "pos cortesia modo",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\nCortesía (1)\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\nCortesía (1)\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nListo\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\nCortesía (1)\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\nCortesía (1)\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nListo\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -286,7 +286,7 @@
    {
     "paso": "pos pago diferido",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTarjeta\nTransferencia\nRestante\n$450\nFaltan $450 por repartir\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTarjeta\nTransferencia\nRestante\n$450\nFaltan $450 por repartir\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -296,7 +296,7 @@
    {
     "paso": "pos diferido montos",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTarjeta\nTransferencia\nRestante\n✓ $0\nRecibe\nCambio\n—\nCobrar $450\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPastel mini White velvet LOCAL\n$450 c/u\n−\n1\n+\n$450\nCorona ámbar mini (incluida) LOCAL\nIncluida con el pastel\n−\n1\n+\n$0\nSubtotal\n$450\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTarjeta\nTransferencia\nRestante\n✓ $0\nRecibe\nCambio\n—\nCobrar $450\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 6 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 2 · 1 en venta\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -306,7 +306,7 @@
    {
     "paso": "pos cobrar diferido",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $450 en Efectivo $100 + Tarjeta $350.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $450 en Efectivo $100 + Tarjeta $350.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [
      "¿Quiere ticket?\nTotal $450 · Efectivo $100 + Tarjeta $350\nSí, imprimir\nNo"
     ],
@@ -435,7 +435,7 @@
    {
     "paso": "pos ticket diferido",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -445,7 +445,7 @@
    {
     "paso": "pos merma",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nMerma registrada: 1 pieza.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCuchareable Coco\n$80\nQuedan 9",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nMerma registrada: 1 pieza.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCuchareable Coco\n$80\nQuedan 9",
     "modales": [
      "¿Quiere ticket?\nMerma: 1 pieza\nSí, imprimir\nNo"
     ],
@@ -556,7 +556,7 @@
    {
     "paso": "pos ticket merma",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nCuchareable Coco\n$80\nQuedan 9",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCuchareable Coco\n$80\nQuedan 9",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -566,7 +566,7 @@
    {
     "paso": "pos pedidos de hoy",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -576,7 +576,7 @@
    {
     "paso": "pos pedido sin corona",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Beto Ramos PEDIDO\nPastel · Mini · Zanahoria · Para el mié 28 de oct · Total $450 · Falta $0\nEntregar ahora\n$0\n×\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nEntregar pedido\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nEn la venta\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Beto Ramos PEDIDO\nPastel · Mini · Zanahoria · Para el mié 28 de oct · Total $450 · Falta $0\nEntregar ahora\n$0\n×\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nEntregar pedido\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nEn la venta\nEditar",
     "modales": [
      "¿Ahora sí quiere corona?\nBeto Ramos · Pastel · Mini · Zanahoria · se agendó sin corona · coronas mini disponibles: 7\nCorona ámbar\n+ $30\nSin corona\nSe entrega sin corona\nCancelar"
     ],
@@ -588,7 +588,7 @@
    {
     "paso": "pos pedido corona si",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Beto Ramos PEDIDO\nPastel · Mini · Zanahoria · Para el mié 28 de oct · Total $450 · Falta $0\nEntregar ahora\n$0\n×\nCorona ámbar mini LOCAL\n$30 c/u\n−\n1\n+\n$30\nSubtotal\n$30\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nEn la venta\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Beto Ramos PEDIDO\nPastel · Mini · Zanahoria · Para el mié 28 de oct · Total $450 · Falta $0\nEntregar ahora\n$0\n×\nCorona ámbar mini LOCAL\n$30 c/u\n−\n1\n+\n$30\nSubtotal\n$30\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nElige método de pago\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nEn la venta\nEditar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -598,7 +598,7 @@
    {
     "paso": "pos entregar pedido",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [
      "¿Quiere ticket?\nTotal $30 · Efectivo\nSí, imprimir\nNo"
     ],
@@ -710,7 +710,7 @@
    {
     "paso": "pos no ticket",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -720,7 +720,7 @@
    {
     "paso": "pos buscar pedido",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [
      [
@@ -738,7 +738,7 @@
    {
     "paso": "pos liga al cliente",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Diego Ruiz PEDIDO\nPastel · Mediano · White Velvet · Para el dom 1 de nov · Total $1,000 · Falta $700\nEntregar ahora\n$700\n×\nSubtotal\n$700\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nComprobante de la transferencia (obligatorio)\nMandar liga al cliente (WhatsApp)\nAbrir WhatsApp de +52 667 100 0000\nCopiar mensaje\nEsperando a que el cliente pague y suba su comprobante… (se actualiza solo)\nCancelar liga\no sube tú el comprobante:\nSubir foto o PDF del comprobante\nCobrar $700\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nEn la venta\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Diego Ruiz PEDIDO\nPastel · Mediano · White Velvet · Para el dom 1 de nov · Total $1,000 · Falta $700\nEntregar ahora\n$700\n×\nSubtotal\n$700\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nComprobante de la transferencia (obligatorio)\nMandar liga al cliente (WhatsApp)\nAbrir WhatsApp de +52 667 100 0000\nCopiar mensaje\nEsperando a que el cliente pague y suba su comprobante… (se actualiza solo)\nCancelar liga\no sube tú el comprobante:\nSubir foto o PDF del comprobante\nCobrar $700\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $30 en Efectivo.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nEn la venta\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [
      [
@@ -746,7 +746,7 @@
       "pago_ligas",
       [
        {
-        "token": "ds-dhMI84UfrNWTwhsagu7UH",
+        "token": "f9Tz6ujwLob5SN61D11uRpAf",
         "tipo": "venta",
         "monto": 700,
         "detalle": [
@@ -769,7 +769,7 @@
    {
     "paso": "pos liga pagada",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Diego Ruiz PEDIDO\nPastel · Mediano · White Velvet · Para el dom 1 de nov · Total $1,000 · Falta $700\nEntregar ahora\n$700\n×\nSubtotal\n$700\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nComprobante de la transferencia (obligatorio)\nMandar liga al cliente (WhatsApp)\nEl cliente ya pagó por la liga.\no sube tú el comprobante:\nCambiar comprobante\n✓ Sí llegó\n$700 de CLIENTE CAJA\n· Clave: CAJAX\nCobrar $700\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nEn la venta\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Diego Ruiz PEDIDO\nPastel · Mediano · White Velvet · Para el dom 1 de nov · Total $1,000 · Falta $700\nEntregar ahora\n$700\n×\nSubtotal\n$700\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nComprobante de la transferencia (obligatorio)\nMandar liga al cliente (WhatsApp)\nEl cliente ya pagó por la liga.\no sube tú el comprobante:\nCambiar comprobante\n✓ Sí llegó\n$700 de CLIENTE CAJA\n· Clave: CAJAX\nCobrar $700\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nEn la venta\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [
      [
@@ -807,7 +807,7 @@
    {
     "paso": "pos liga vaciar",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -817,7 +817,7 @@
    {
     "paso": "pos anticipo",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Diego Ruiz PEDIDO\nPastel · Mediano · White Velvet · Para el dom 1 de nov · Total $1,000 · Falta $700\nAnticipo $200 · Falta de pago $500 quitar\n$200\n×\nSubtotal\n$200\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nComprobante de la transferencia (obligatorio)\nMandar liga al cliente (WhatsApp)\no sube tú el comprobante:\nCambiar comprobante\n✓ Sí llegó\n$200 de ANA LOPEZ (BBVA)\nBanxico confirma que sí llegó. · Clave: MBAN01TEST\nCobrar $200\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nEn la venta\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nPedido de Diego Ruiz PEDIDO\nPastel · Mediano · White Velvet · Para el dom 1 de nov · Total $1,000 · Falta $700\nAnticipo $200 · Falta de pago $500 quitar\n$200\n×\nSubtotal\n$200\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nComprobante de la transferencia (obligatorio)\nMandar liga al cliente (WhatsApp)\no sube tú el comprobante:\nCambiar comprobante\n✓ Sí llegó\n$200 de ANA LOPEZ (BBVA)\nBanxico confirma que sí llegó. · Clave: MBAN01TEST\nCobrar $200\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nEn la venta\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [
      [
@@ -842,7 +842,7 @@
    {
     "paso": "pos cobrar anticipo",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $200 en Transferencia.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVenta registrada: $200 en Transferencia.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [
      "¿Quiere ticket?\nTotal $200 · Transferencia\nSí, imprimir\nNo"
     ],
@@ -962,7 +962,7 @@
    {
     "paso": "pos ticket anticipo",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\nRESULTADOS DE LA BÚSQUEDA\ndom 1 de nov\n11:00 a.m.\nDiego Ruiz\n6671000011\nPastel · Mediano · White Velvet\nRecoge en local · Corona incluida\n$1,000\nTotal · pagó $300\n$700\nFalta\nPendiente\nEditar\nPEDIDOS DE HOY\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -972,7 +972,7 @@
    {
     "paso": "pos editar pedido",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [
      "Ana López\nPastel · Chico · Chocolate · Recoge en local\nSe fue a domicilio (quitar de entregas del local)\nCancelar"
     ],
@@ -984,7 +984,7 @@
    {
     "paso": "pos editar a domicilio",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nAna López ahora es a domicilio.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nAna López ahora es a domicilio.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [],
     "log": [
      [
@@ -1065,7 +1065,7 @@
    {
     "paso": "pos resumen del dia",
     "vista": "view-pos",
-    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nAna López ahora es a domicilio.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nPedidos de hoy2\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
+    "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nAna López ahora es a domicilio.\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nVer pedidos de un día\n11:00 a.m.\nAna López\n6671000000\nPastel · Chico · Chocolate\nRecoge en local · Corona ámbar · Feliz cumpleaños\n$700\nTotal · pagó $200\n$500\nFalta\nPendiente\nEditar\n12:00 p.m.\nBeto Ramos\n6671000008\nPastel · Mini · Zanahoria\nRecoge en local\n$450\nTotal · pagó $450\n✓ Pagado\nFalta $0\nPor entregar\nEditar",
     "modales": [
      "Resumen del día\nMiércoles, 28 de octubre\nCOBRADO HOY\n$740\n2 ventas\nPOR MÉTODO\nEfectivo $400\nTarjeta $340\nTransferencia $0\n10:05 a.m. · Folio L-64\n$650 · Efectivo $400 + Tarjeta $250\nPedido: Carmen Díaz · Cupcakes · 6 Pistache, 6 Chocolate (Anticipo)\n$200\n1 Pastel mini White velvet\n$450\n09:40 a.m. · Folio L-63Merma\n$0\n1 Cuchareable Coco (merma)\n$80\n09:10 a.m. · Folio L-62\n$90 · Tarjeta\n2 Cupcake Pistache\n$90\n1 Cupcake Limón (cortesía)\n$45\nDescuento / cortesía\n-$45\nEditar\nCerrar"
     ],
@@ -1077,7 +1077,7 @@
    {
     "paso": "productos del dia",
     "vista": "view-productos",
-    "texto": "← Inicio\nMiércoles, 28 de octubre de 2026\nCupcakes\n›\nCuchareables\n›\nPasteles\n›\nPanqués\n›\nCoronas ámbar\n›\nMermas y cortesía Merma 1 · Cortesía 1\n›\nCorte de caja\n›\nCerrar día",
+    "texto": "← Inicio\nMiércoles, 28 de octubre de 2026\nCupcakes\n›\nCuchareables\n›\nPasteles\n›\nPanqués\n›\nVelas y toppers\n›\nCoronas ámbar\n›\nMermas y cortesía Merma 1 · Cortesía 1\n›\nCorte de caja\n›\nCerrar día",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1087,7 +1087,7 @@
    {
     "paso": "mermas y cortesia",
     "vista": "view-productos",
-    "texto": "← Inicio\nMiércoles, 28 de octubre de 2026\nCupcakes\n›\nCuchareables\n›\nPasteles\n›\nPanqués\n›\nCoronas ámbar\n›\nMermas y cortesía Merma 1 · Cortesía 1\n›\nCorte de caja\n›\nCerrar día",
+    "texto": "← Inicio\nMiércoles, 28 de octubre de 2026\nCupcakes\n›\nCuchareables\n›\nPasteles\n›\nPanqués\n›\nVelas y toppers\n›\nCoronas ámbar\n›\nMermas y cortesía Merma 1 · Cortesía 1\n›\nCorte de caja\n›\nCerrar día",
     "modales": [
      "Mermas y cortesía de hoy\nMERMA\tPIEZAS\tVALOR\nCuchareable Coco\t1\t$80\nTotal\t1\t$80\nCORTESÍA\tPIEZAS\tVALOR\nCupcake Limón\t1\t$45\nTotal\t1\t$45\nImprimir\nCerrar"
     ],
@@ -1103,7 +1103,7 @@
    {
     "paso": "imprimir mermas y cortesia",
     "vista": "view-productos",
-    "texto": "← Inicio\nMiércoles, 28 de octubre de 2026\nCupcakes\n›\nCuchareables\n›\nPasteles\n›\nPanqués\n›\nCoronas ámbar\n›\nMermas y cortesía Merma 1 · Cortesía 1\n›\nCorte de caja\n›\nCerrar día",
+    "texto": "← Inicio\nMiércoles, 28 de octubre de 2026\nCupcakes\n›\nCuchareables\n›\nPasteles\n›\nPanqués\n›\nVelas y toppers\n›\nCoronas ámbar\n›\nMermas y cortesía Merma 1 · Cortesía 1\n›\nCorte de caja\n›\nCerrar día",
     "modales": [
      "Mermas y cortesía de hoy\nMERMA\tPIEZAS\tVALOR\nCuchareable Coco\t1\t$80\nTotal\t1\t$80\nCORTESÍA\tPIEZAS\tVALOR\nCupcake Limón\t1\t$45\nTotal\t1\t$45\nImprimir\nImpreso.\nCerrar"
     ],
@@ -1501,7 +1501,7 @@
    {
     "paso": "pedidos",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1515,13 +1515,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "pedidos imprimir dia",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1537,13 +1539,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "pedidos editar",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
      "Ana López\nPastel · Chico · Chocolate · Total $700 · Falta $500\nEditar pedido\nIngresar monto pagado\nMandar liga de pago por WhatsApp\nCancelar"
     ],
@@ -1559,13 +1563,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "pedidos ingresar pago",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
      "Ingresar pago — Ana López\nPastel · Chico · Chocolate · para el miércoles, 28 de octubre\nTotal\n$700\nPagado\n$200\nFalta\n$500\nPagos anteriores: Anticipo $200 (Transferencia)\nMONTO QUE PAGÓ\nMÉTODO DE PAGO\nTransferencia\nEfectivo\nTarjeta\nCancelar\nGuardar pago"
     ],
@@ -1581,15 +1587,17 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "pedidos liga de pago",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=gfPLPYV1a7xz2z4L6JOXorbc\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=5HCNxBETPIUtPSYcsk13SROa\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [
      [
@@ -1597,7 +1605,7 @@
       "pago_ligas",
       [
        {
-        "token": "gfPLPYV1a7xz2z4L6JOXorbc",
+        "token": "5HCNxBETPIUtPSYcsk13SROa",
         "folio": 12,
         "activa": true
        }
@@ -1615,15 +1623,17 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "pedidos liga de pago reusar",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=gfPLPYV1a7xz2z4L6JOXorbc\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=5HCNxBETPIUtPSYcsk13SROa\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [],
     "dialogos": [],
@@ -1637,13 +1647,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "avisos entendido",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [],
     "log": [
      [
@@ -1670,13 +1682,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "avisos si llego",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [],
     "log": [
      [
@@ -1704,7 +1718,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -1724,13 +1740,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "varios productos: pastel",
     "vista": "view-nuevo",
-    "texto": "CLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nTAMAÑO\nSelecciona...\nCheesecake\nMini - 8 personas\nChico - 15 personas\nMediano - 25 personas\nGrande\nSABOR\nSelecciona...\nChocolate\nCoco\nPistache\nWhite Velvet\nZanahoria\n¿QUIERE CORONA?\nSí\nNo\n¿EL PASTEL ES DECORADO?\nNo\nSí\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n+ Agregar otro producto\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\n¿DIO ANTICIPO O YA PAGÓ COMPLETO?\nSí\nNo, sigue pendiente\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar pedido",
+    "texto": "CLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nTAMAÑO\nSelecciona...\nCheesecake\nMini - 8 personas\nChico - 15 personas\nMediano - 25 personas\nGrande\nSABOR\nSelecciona...\nChocolate\nCoco\nPistache\nWhite Velvet\nZanahoria\n¿QUIERE CORONA?\nSí\nNo\n¿LLEVA DECORACIÓN NAVIDEÑA?\nSí (+$75)\nNo\n¿EL PASTEL ES DECORADO?\nNo\nSí\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n+ Agregar otro producto\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\n¿DIO ANTICIPO O YA PAGÓ COMPLETO?\nSí\nNo, sigue pendiente\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar pedido",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1744,13 +1762,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "varios productos: agregar otro",
     "vista": "view-nuevo",
-    "texto": "CLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\nPRODUCTOS EN ESTE PEDIDO\nProducto 1\nPastel Chico · Chocolate\n$650\nQuitar\nLlevas $650 en 1 producto. Elige abajo el siguiente, o sigue con la entrega si ya es todo. Cada producto se guarda como pedido aparte.\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\n¿DIO ANTICIPO O YA PAGÓ COMPLETO?\nSí\nNo, sigue pendiente\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar pedido",
+    "texto": "CLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nTAMAÑO\nSelecciona...\nCheesecake\nMini - 8 personas\nChico - 15 personas\nMediano - 25 personas\nGrande\nSABOR\nSelecciona...\nChocolate\nCoco\nPistache\nWhite Velvet\nZanahoria\n¿QUIERE CORONA?\nSí\nNo\n¿LLEVA DECORACIÓN NAVIDEÑA?\nSí (+$75)\nNo\n¿EL PASTEL ES DECORADO?\nNo\nSí\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n+ Agregar otro producto\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\n¿DIO ANTICIPO O YA PAGÓ COMPLETO?\nSí\nNo, sigue pendiente\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar pedido\nIndica si el pastel lleva decoración navideña.",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1764,13 +1784,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "varios productos: cupcakes",
     "vista": "view-nuevo",
-    "texto": "CLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\nPRODUCTOS EN ESTE PEDIDO\nProducto 1\nPastel Chico · Chocolate\n$650\nQuitar\nLlevas $650 en 1 producto. Elige abajo el siguiente, o sigue con la entrega si ya es todo. Cada producto se guarda como pedido aparte.\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nSABORES Y CANTIDADES\nLimon\n−\n2\n+\nPistache\n−\n0\n+\nCoco\n−\n0\n+\nChocolate\n−\n0\n+\n2 piezas — $90\nPRECIO DE ESTE PRODUCTO\n$\nPuedes editarlo si es un precio especial.\n+ Agregar otro producto\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\n¿DIO ANTICIPO O YA PAGÓ COMPLETO?\nSí\nNo, sigue pendiente\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar pedido",
+    "texto": "CLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nSABORES Y CANTIDADES\nLimon\n−\n2\n+\nPistache\n−\n0\n+\nCoco\n−\n0\n+\nChocolate\n−\n0\n+\n2 piezas — $90\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n+ Agregar otro producto\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\n¿DIO ANTICIPO O YA PAGÓ COMPLETO?\nSí\nNo, sigue pendiente\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar pedido\nIndica si el pastel lleva decoración navideña.",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1784,7 +1806,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -1814,34 +1838,7 @@
         "recibe_telefono": null,
         "metodo_pago": "efectivo",
         "notas": "",
-        "categoria": "pastel",
-        "tamano_o_sabor": "chico",
-        "sabor": "chocolate",
-        "precio": "650",
-        "corona_tipo": null,
-        "corona_tamano": null,
-        "corona_color": null,
-        "corona_precio": null,
-        "decorado": false,
-        "decorado_descripcion": null,
-        "anticipo": "264",
-        "grupo": "69bd1743-ee68-4564-b43f-e2d6031412a3",
-        "grupo_parte": 1,
-        "grupo_total": 2,
-        "folio": 101
-       },
-       {
-        "cliente_id": 1,
-        "nombre_cliente": "Ana López",
-        "telefono": "6671000000",
-        "fecha_entrega": "2026-10-30T18:00:00.000Z",
-        "entrega": "recoger",
-        "direccion": "",
-        "direccion_detalle": null,
-        "recibe_nombre": null,
-        "recibe_telefono": null,
-        "metodo_pago": "efectivo",
-        "notas": "",
+        "domicilio_quien": null,
         "categoria": "cupcake",
         "tamano_o_sabor": "cupcake",
         "sabor": "2 Limon",
@@ -1852,10 +1849,10 @@
         "corona_precio": null,
         "decorado": false,
         "decorado_descripcion": null,
-        "anticipo": "36",
-        "grupo": "69bd1743-ee68-4564-b43f-e2d6031412a3",
-        "grupo_parte": 2,
-        "grupo_total": 2,
+        "deco_navidena": false,
+        "deco_navidena_precio": null,
+        "anticipo": "300",
+        "domicilio_costo": 0,
         "folio": 101
        }
       ]
@@ -1872,13 +1869,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "editar pedido en formulario",
     "vista": "view-nuevo",
-    "texto": "Editando pedido de Ana López\nPedido #7 · capturado el 25 de octubre\nCancelar\nBorrar pedido\nCLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nTAMAÑO\nSelecciona...\nCheesecake\nMini - 8 personas\nChico - 15 personas\nMediano - 25 personas\nGrande\nSABOR\nSelecciona...\nChocolate\nCoco\nPistache\nWhite Velvet\nZanahoria\n¿QUIERE CORONA?\nSí\nNo\nTIPO DE CORONA NORMAL\nÁmbar (+$50)\nDe color (+$100)\n¿EL PASTEL ES DECORADO?\nNo\nSí\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\nPagado hasta ahora: $200. Los pagos se registran en Pedidos con \"Ingresar monto pagado\".\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar cambios",
+    "texto": "Editando pedido de Ana López\nPedido #7 · capturado el 25 de octubre\nCancelar\nBorrar pedido\nCLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nTAMAÑO\nSelecciona...\nCheesecake\nMini - 8 personas\nChico - 15 personas\nMediano - 25 personas\nGrande\nSABOR\nSelecciona...\nChocolate\nCoco\nPistache\nWhite Velvet\nZanahoria\n¿QUIERE CORONA?\nSí\nNo\nTIPO DE CORONA NORMAL\nÁmbar (+$50)\nDe color (+$100)\n¿LLEVA DECORACIÓN NAVIDEÑA?\nSí (+$75)\nNo\n¿EL PASTEL ES DECORADO?\nNo\nSí\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\nPagado hasta ahora: $200. Los pagos se registran en Pedidos con \"Ingresar monto pagado\".\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar cambios",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1892,13 +1891,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "editar cambia corona a color",
     "vista": "view-nuevo",
-    "texto": "Editando pedido de Ana López\nPedido #7 · capturado el 25 de octubre\nCancelar\nBorrar pedido\nCLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nTAMAÑO\nSelecciona...\nCheesecake\nMini - 8 personas\nChico - 15 personas\nMediano - 25 personas\nGrande\nSABOR\nSelecciona...\nChocolate\nCoco\nPistache\nWhite Velvet\nZanahoria\n¿QUIERE CORONA?\nSí\nNo\nTIPO DE CORONA NORMAL\nÁmbar (+$50)\nDe color (+$100)\nCOLOR DE LA CORONA\n¿EL PASTEL ES DECORADO?\nNo\nSí\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\nPagado hasta ahora: $200. Los pagos se registran en Pedidos con \"Ingresar monto pagado\".\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar cambios",
+    "texto": "Editando pedido de Ana López\nPedido #7 · capturado el 25 de octubre\nCancelar\nBorrar pedido\nCLIENTE\nAna López\n6671000000\nRío Culiacán 12, Col. Centro\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nTAMAÑO\nSelecciona...\nCheesecake\nMini - 8 personas\nChico - 15 personas\nMediano - 25 personas\nGrande\nSABOR\nSelecciona...\nChocolate\nCoco\nPistache\nWhite Velvet\nZanahoria\n¿QUIERE CORONA?\nSí\nNo\nTIPO DE CORONA NORMAL\nÁmbar (+$50)\nDe color (+$100)\nCOLOR DE LA CORONA\n¿LLEVA DECORACIÓN NAVIDEÑA?\nSí (+$75)\nNo\n¿EL PASTEL ES DECORADO?\nNo\nSí\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\nPagado hasta ahora: $200. Los pagos se registran en Pedidos con \"Ingresar monto pagado\".\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar cambios",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1912,13 +1913,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "editar guardar cambios",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,740\nFalta pago $990\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona de color (rosa)\t11:00 a.m.\tRecoge en local\t$750\t$200\nTransferencia\n\t$550\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,740\nFalta pago $990\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona de color (rosa)\t11:00 a.m.\tRecoge en local\t$750\t$200\nTransferencia\n\t$550\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [],
     "log": [
      [
@@ -1936,6 +1939,7 @@
         "recibe_nombre": null,
         "recibe_telefono": null,
         "notas": "Feliz cumpleaños",
+        "domicilio_quien": null,
         "categoria": "pastel",
         "tamano_o_sabor": "chico",
         "sabor": "chocolate",
@@ -1945,7 +1949,10 @@
         "corona_color": "rosa",
         "corona_precio": 100,
         "decorado": false,
-        "decorado_descripcion": null
+        "decorado_descripcion": null,
+        "deco_navidena": false,
+        "deco_navidena_precio": null,
+        "domicilio_costo": 0
        },
        "filas": [
         7
@@ -1964,13 +1971,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "editar pedido domicilio (cupcakes)",
     "vista": "view-nuevo",
-    "texto": "Editando pedido de Carmen Díaz\nPedido #9 · capturado el 26 de octubre\nCancelar\nBorrar pedido\nCLIENTE\nCarmen Díaz\n6671000010\nSin dirección guardada\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nSABORES Y CANTIDADES\nLimon\n−\n0\n+\nPistache\n−\n6\n+\nCoco\n−\n0\n+\nChocolate\n−\n6\n+\n12 piezas — $540\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\n¿QUIÉN RECIBE EL PEDIDO?\nEl mismo cliente\nOtra persona\nDIRECCIÓN DE ENTREGA\nCALLE\nNÚMERO EXTERIOR\nNÚMERO INTERIOR\nCOLONIA O FRACCIONAMIENTO\nCÓDIGO POSTAL\nCIUDAD\nREFERENCIAS\nEsta dirección solo se usa en este pedido; no cambia la que el cliente tiene guardada.\nDirección guardada en el pedido: Río Culiacán 12, Col. Centro. Llena los campos solo si la quieres cambiar.\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\nPagado hasta ahora: $100. Los pagos se registran en Pedidos con \"Ingresar monto pagado\".\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar cambios",
+    "texto": "Editando pedido de Carmen Díaz\nPedido #9 · capturado el 26 de octubre\nCancelar\nBorrar pedido\nCLIENTE\nCarmen Díaz\n6671000010\nSin dirección guardada\nCambiar cliente\n¿QUÉ VA A LLEVAR?\nPastel\nCupcake\nCuchareables\nPanqué\nSABORES Y CANTIDADES\nLimon\n−\n0\n+\nPistache\n−\n6\n+\nCoco\n−\n0\n+\nChocolate\n−\n6\n+\n12 piezas — $540\nTOTAL\n$\nPuedes editarlo si es un precio especial.\n¿RECOGE EN EL LOCAL O ES A DOMICILIO?\nRecoge en local\nRecoger en casa\nDomicilio\n¿QUIÉN RECIBE EL PEDIDO?\nEl mismo cliente\nOtra persona\nDIRECCIÓN DE ENTREGA\nCALLE\nNÚMERO EXTERIOR\nNÚMERO INTERIOR\nCOLONIA O FRACCIONAMIENTO\nCÓDIGO POSTAL\nCIUDAD\nREFERENCIAS\nEsta dirección solo se usa en este pedido; no cambia la que el cliente tiene guardada.\nDirección guardada en el pedido: Río Culiacán 12, Col. Centro. Llena los campos solo si la quieres cambiar.\nSERVICIO A DOMICILIO ($)\n¿QUIÉN LO LLEVA?\nEs del repartidor: se cobra al cliente pero no cuenta como venta. Si todavía no sabes cuánto es, déjalo vacío y lo pones después editando el pedido.\nFECHA DE ENTREGA\nHORA\nSi no especificas hora, se agenda por default a las 11:00 am.\nPagado hasta ahora: $100. Los pagos se registran en Pedidos con \"Ingresar monto pagado\".\nTotal del pedido\n$540\nServicio a domicilio\npor definir\nTotal a pagar\n$540\nCOMENTARIOS (DEDICATORIA, DECORACIÓN, ALERGIAS...)\nGuardar cambios",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -1984,13 +1993,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "editar guardar sin cambios",
     "vista": "view-lista",
-    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,740\nFalta pago $990\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona de color (rosa)\t11:00 a.m.\tRecoge en local\t$750\t$200\nTransferencia\n\t$550\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
+    "texto": "Por confirmar (2)\nConfirmados\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,740\nFalta pago $990\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona de color (rosa)\t11:00 a.m.\tRecoge en local\t$750\t$200\nTransferencia\n\t$550\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [],
     "log": [
      [
@@ -2007,6 +2018,7 @@
         "recibe_nombre": null,
         "recibe_telefono": null,
         "notas": "",
+        "domicilio_quien": "Pedro",
         "categoria": "cupcake",
         "tamano_o_sabor": "cupcake",
         "sabor": "6 Pistache, 6 Chocolate",
@@ -2016,7 +2028,10 @@
         "corona_color": null,
         "corona_precio": null,
         "decorado": false,
-        "decorado_descripcion": null
+        "decorado_descripcion": null,
+        "deco_navidena": false,
+        "deco_navidena_precio": null,
+        "domicilio_costo": 0
        },
        "filas": [
         9
@@ -2035,13 +2050,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "historial",
     "vista": "view-historial",
-    "texto": "Ventas del día = mostrador + pedidos que se entregaron ese día (con todo lo pagado de ellos, aunque se haya pagado antes).\nFECHA\tESTADO\tCUPCAKES\tCUCHAREABLES\tPASTELES\tPANQUÉS\tCAJA\tVENTAS DEL DÍA\t\nMiércoles, 28 de octubre\tEn progreso\t—\t—\t—\t—\t—\t$2,280\t›\nMartes, 27 de octubre\tCerrado\t✓\t✓\t✓\t✓\t✓\t$615\t›",
+    "texto": "Fecha\tEstado\tVenta del día\tDinero que entró\t\nMiércoles, 28 de octubre\tSin cerrar\t$2,280\t$740\t›\nMartes, 27 de octubre\tCerrado\t$615\t$535\t›\nVenta del día = vitrina + pedidos que se entregaron ese día (es la misma cifra del Resumen). Dinero que entró = todo lo que se cobró ese día, en el local y fuera (incluye anticipos de pedidos de otros días).",
     "modales": [],
     "log": [
      [
@@ -2064,13 +2081,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "historial detalle de ayer",
     "vista": "view-historial-detalle",
-    "texto": "←\nMartes, 27 de octubre de 2026\nPasteles ✓\nSABOR\tTAMAÑO\tEXIS\tIN\tCIERRE\tMERMA\tCORTESÍA\tVENDIDOS\nWhite velvet\tMini\t1\t2\t1\t0\t0\t2\nWhite velvet\tChico\t0\t1\t1\t0\t0\t0\nCoco\tMini\t0\t2\t1\t0\t0\t1\nTotal\t1\t5\t3\t0\t0\t3\nCuchareables ✓\nPRODUCTO\tEXIS\tIN\tCIERRE\tMERMA\tCORTESÍA\tVENDIDOS\nCuchareable Coco\t0\t6\t2\t0\t0\t4\nTotal\t0\t6\t2\t0\t0\t4\nPanqués ✓\nPRODUCTO\tEXIS\tIN\tCIERRE\tMERMA\tCORTESÍA\tVENDIDOS\nPanque Platano\t0\t3\t1\t0\t0\t2\nTotal\t0\t3\t1\t0\t0\t2\nCupcakes ✓\nPRODUCTO\tEXIS\tIN\tCIERRE\tMERMA\tCORTESÍA\tVENDIDOS\nLimón\t2\t12\t5\t0\t0\t9\nPistache\t0\t12\t4\t0\t0\t8\nTotal\t2\t24\t9\t0\t0\t17\nCorte de caja ✓\nCONCEPTO\tMONTO\nEfectivo\t$615\nTarjeta\t$0\nTransferencia\t$0\nVenta mostrador\t$135\nPedidos que se entregaron (1)\t$480\nVenta total del día\t$615\nDe los pedidos, pagado en días anteriores\t$480\nFondo de caja dejado\t$3,800\nGastos\t$0\nNo se capturó el conteo de billetes y monedas.\nPedidos que se entregaron este día (1)\nTodo lo pagado de estos pedidos cuenta en la venta de este día, aunque se haya pagado antes.\nCLIENTE\tTOTAL\tPAGOS (MONTO, MÉTODO, FECHA)\tPOR COBRAR\nElena Soto\t$480\t$480 Efectivo (23 oct, al agendar)\t$0",
+    "texto": "←\nMartes, 27 de octubre de 2026\nCupcakes\nPasteles\nCuchareables\nPanqués\nVelas\nCorte de caja\nPedidos entregados\nVenta del día\n$615\nvitrina $135 + pedidos entregados $480\nDinero que entró\n$535\nlocal $435 + fuera del local $100\nExistencia + Entradas − Vendidos − Merma − Cortesía = Cierre.\nCupcakes\nSabor\tExistencia\t+ Entradas\t− Vendidos\t− Merma\t− Cortesía\t= Cierre\nLimón\t2\t12\t3\t0\t0\t11\nPistache\t0\t12\t0\t0\t0\t12\nTotal\t2\t24\t3\t0\t0\t23\nPasteles mini\nSabor\tExistencia\t+ Entradas\t− Vendidos\t− Merma\t− Cortesía\t= Cierre\nWhite velvet\t1\t2\t0\t0\t0\t3\nCoco\t0\t2\t0\t0\t0\t2\nTotal\t1\t4\t0\t0\t0\t5\nPasteles chicos\nSabor\tExistencia\t+ Entradas\t− Vendidos\t− Merma\t− Cortesía\t= Cierre\nWhite velvet\t0\t1\t0\t0\t0\t1\nTotal\t0\t1\t0\t0\t0\t1\nCuchareables\nProducto\tExistencia\t+ Entradas\t− Vendidos\t− Merma\t− Cortesía\t= Cierre\nCuchareable Coco\t0\t6\t0\t0\t0\t6\nTotal\t0\t6\t0\t0\t0\t6\nPanqués\nProducto\tExistencia\t+ Entradas\t− Vendidos\t− Merma\t− Cortesía\t= Cierre\nPanque Platano\t0\t3\t0\t0\t0\t3\nTotal\t0\t3\t0\t0\t0\t3\nVelas y toppers\nNo hubo existencia ni movimientos este día.\nCorte de caja\nA. Corte del local lo ve quien atiende\nLo que se cobró en la caja del local. Debe cuadrar con el efectivo, con el corte de la terminal y con las transferencias validadas en caja.\nCobrado en el local\n$435\nEfectivo\n$435\nTarjeta (debe coincidir con la terminal)\n$0\nTransferencia\n$0\n¿Qué se cobró?\nVitrina / mostrador\n$135\nPedidos cobrados en caja\n$0\nAnticipos y pagos capturados en el local\n$300\nTransferencias en caja\nNo hubo transferencias en caja.\nCaja (efectivo)\nFondo de ayer\n$0\n+ Efectivo cobrado\n$435\n− Gastos pagados en efectivo\n$0\nDebe haber\n$435\nNo se capturó el conteo de efectivo.\nFondo que se deja\n$3,800\nB. Todo el dinero del día solo directora\nTodo lo que entró ese día, por cualquier lado: el local más lo que pagaron fuera del local.\nTotal del día\n$535\nEfectivo\n$435\nTarjeta\n$100\nTransferencia\n$0\n¿De dónde vino?\nLocal (cuadro A)\n$435\nAnticipos y pagos de pedidos por entregar\n$100\nCarmen Díaz · entrega 28 oct · pago ingresado, tarjeta\n$100\nTotal\n$535\nPedidos entregados (1)\nCliente\tTotal\tPagado antes\tCobrado ese día\tPor cobrar\nElena Soto\nPastel mini Caramelo\n\t$480\t$480\t$0\t—\nTotal\t$480\t$480\t$0\t$0",
     "modales": [],
     "log": [
      [
@@ -2093,102 +2112,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "resumen",
     "vista": "view-resumen",
-    "texto": "Hoy\nEsta semana\nEste mes\nDESDE\nHASTA\nVer resumen\nTodo\nLocal\nPedidos\nTICKET PROMEDIO GENERAL\n$414\n7 clientes (3 de mostrador · 4 pedidos)\nTICKET PROMEDIO LOCAL\n$225\nSolo mostrador\nTICKET PROMEDIO PEDIDOS\n$555\nPor pedido agendado\nTop 10 de lo que más sale\n#\tPRODUCTO\tPIEZAS / PEDIDOS\tTOTAL\n1\tCupcake Limón\t3\t$135\n2\tCupcake Pistache\t2\t$90\n3\tPastel mini White velvet\t1\t$450\n4\tPastel Chico Chocolate\t1\t$750\n5\tPastel Mini Zanahoria\t1\t$450\n6\t6 Pistache, 6 Chocolate\t1\t$540\n7\tPastel Mini Caramelo\t1\t$480\n2 día(s) capturados en mostrador · 1 cerrado(s) · 4 pedido(s) agendados\nTOTAL VENDIDO (MOSTRADOR + PEDIDOS)\n$8,025\nMOSTRADOR (LO QUE SALIÓ DE VITRINA)\n$5,805\n52 piezas\nPEDIDOS AGENDADOS\n$2,220\nCobrado $1,230 · Falta por cobrar $990\nVENTA EN CAJA (MOSTRADOR + PEDIDOS ENTREGADOS)\n$2,895\nEfectivo $1,341.92 · Tarjeta $363.08 · Transf. $200 · Por cobrar $990\nVenta del rango por método de pago\nCada pedido cuenta el día que se entrega, con todo lo que se pagó de él (aunque se haya pagado antes) y su método.\nVENTA POR MÉTODO DE PAGO\tMONTO\nEfectivo\t$1,341.92\nTarjeta\t$363.08\nTransferencia\t$200\nPedidos por cobrar todavía\t$990\nVenta total\t$2,895\nPOR TIPO DE VENTA\tMONTO\nMostrador\t$675\nPedidos que se entregan (4)\t$2,220\nVenta total\t$2,895\nDe los pedidos, $1,230 se pagaron en días anteriores (anticipos o pagos completos); ya van incluidos arriba con su método.\nCATEGORÍA\tMOSTRADOR\tPEDIDOS\tTOTAL\nPasteles\t$3,350\n7 piezas\n\t$1,680\n3 pedidos\n\t$5,030\nCupcakes\t$1,575\n35 piezas\n\t$540\n1 pedido\n\t$2,115\nCuchareables\t$640\n8 piezas\n\t$0\n0 pedidos\n\t$640\nPanqués\t$240\n2 piezas\n\t$0\n0 pedidos\n\t$240\nTotal\t$5,805\t$2,220\t$8,025\nMostrador\nLo que se vendió de vitrina según Productos del día (existencia + entradas − cierre − merma − cortesía).\nPasteles\nSABOR\tTAMAÑO\tPIEZAS\tPRECIO\tTOTAL\nWhite velvet\tMini\t3\t$450\t$1,350\nZanahoria\tMini\t2\t$450\t$900\nZanahoria\tChico\t1\t$650\t$650\nCoco\tMini\t1\t$450\t$450\nTotal\t7\t\t$3,350\nCuchareables\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nCuchareable Coco\t8\t$80\t$640\nTotal\t8\t\t$640\nPanqués\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nPanque Platano\t2\t$120\t$240\nTotal\t2\t\t$240\nCupcakes\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nLimón\t21\t$45\t$945\nPistache\t14\t$45\t$630\nTotal\t35\t\t$1,575\nPedidos agendados\nPedidos con fecha de entrega dentro del rango.\nMartes, 27 de octubre\nEfectivo $480\nTransferencia $0\nTarjeta $0\nTotal $480\nFalta pago $0\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tElena Soto\t6671000012\tPastel\tMini\tCaramelo · Corona ámbar mini\t12:00 p.m.\tRecoge en local\t$480\t$480\nEfectivo\n\t✓ Pagado\nEntregado\n\t\nImprimir\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,740\nFalta pago $990\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona de color (rosa)\t11:00 a.m.\tRecoge en local\t$750\t$200\nTransferencia\n\t$550\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
-    "modales": [],
-    "log": [
-     [
-      "rpc",
-      "pedidos_pagos_por_entrega",
-      {
-       "desde": "2026-10-26T07:00:00.000Z",
-       "hasta": "2026-10-29T07:00:00.000Z"
-      }
-     ]
-    ],
-    "dialogos": [],
-    "impresiones": [],
-    "nav": [
-     "Nuevo pedido",
-     "Pedidos",
-     "Historial",
-     "Resumen",
-     "Clientes",
-     "Por hacer",
-     "Catálogo",
-     "Finanzas",
-     "Compras"
-    ]
-   },
-   {
-    "paso": "resumen local",
-    "vista": "view-resumen",
-    "texto": "Hoy\nEsta semana\nEste mes\nDESDE\nHASTA\nVer resumen\nTodo\nLocal\nPedidos\nVENTA LOCAL\n$675\n3 tickets\nTICKET PROMEDIO\n$225\nSolo lo comprado en mostrador\nPOR MÉTODO\n$411.92\nEfectivo · Tarjeta $263.08 · Transf. $0\nCORTESÍAS Y MERMA\n2 piezas\nCortesía 1 ($45) · Merma 1 ($80)\n1 cliente llegó por un pedido y además compró en mostrador (solo cuenta lo de mostrador).\nLo que más se vende en el local\n#\tPRODUCTO\tPIEZAS\tTOTAL\n1\tCupcake Limón\t3\t$135\n2\tCupcake Pistache\t2\t$90\n3\tPastel mini White velvet\t1\t$450\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
-    "modales": [],
-    "log": [],
-    "dialogos": [],
-    "impresiones": [],
-    "nav": [
-     "Nuevo pedido",
-     "Pedidos",
-     "Historial",
-     "Resumen",
-     "Clientes",
-     "Por hacer",
-     "Catálogo",
-     "Finanzas",
-     "Compras"
-    ]
-   },
-   {
-    "paso": "resumen pedidos",
-    "vista": "view-resumen",
-    "texto": "Hoy\nEsta semana\nEste mes\nDESDE\nHASTA\nVer resumen\nTodo\nLocal\nPedidos\nPEDIDOS AGENDADOS\n$2,220\n4 pedidos\nTICKET PROMEDIO\n$555\nPor pedido\nCOBRADO\n$1,230\nFalta por cobrar $990\nCOBRADO EN EL LOCAL\n$200\nPagos de pedidos en el punto de venta\nPor categoría\nCATEGORÍA\tPEDIDOS\tTOTAL\nPastel\t3\t$1,680\nCupcakes\t1\t$540\nLo que más se pide\n#\tPRODUCTO\tPEDIDOS\tTOTAL\n1\tPastel Chico Chocolate\t1\t$750\n2\tPastel Mini Zanahoria\t1\t$450\n3\t6 Pistache, 6 Chocolate\t1\t$540\n4\tPastel Mini Caramelo\t1\t$480\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
-    "modales": [],
-    "log": [],
-    "dialogos": [],
-    "impresiones": [],
-    "nav": [
-     "Nuevo pedido",
-     "Pedidos",
-     "Historial",
-     "Resumen",
-     "Clientes",
-     "Por hacer",
-     "Catálogo",
-     "Finanzas",
-     "Compras"
-    ]
-   },
-   {
-    "paso": "resumen todo",
-    "vista": "view-resumen",
-    "texto": "Hoy\nEsta semana\nEste mes\nDESDE\nHASTA\nVer resumen\nTodo\nLocal\nPedidos\nTICKET PROMEDIO GENERAL\n$414\n7 clientes (3 de mostrador · 4 pedidos)\nTICKET PROMEDIO LOCAL\n$225\nSolo mostrador\nTICKET PROMEDIO PEDIDOS\n$555\nPor pedido agendado\nTop 10 de lo que más sale\n#\tPRODUCTO\tPIEZAS / PEDIDOS\tTOTAL\n1\tCupcake Limón\t3\t$135\n2\tCupcake Pistache\t2\t$90\n3\tPastel mini White velvet\t1\t$450\n4\tPastel Chico Chocolate\t1\t$750\n5\tPastel Mini Zanahoria\t1\t$450\n6\t6 Pistache, 6 Chocolate\t1\t$540\n7\tPastel Mini Caramelo\t1\t$480\n2 día(s) capturados en mostrador · 1 cerrado(s) · 4 pedido(s) agendados\nTOTAL VENDIDO (MOSTRADOR + PEDIDOS)\n$8,025\nMOSTRADOR (LO QUE SALIÓ DE VITRINA)\n$5,805\n52 piezas\nPEDIDOS AGENDADOS\n$2,220\nCobrado $1,230 · Falta por cobrar $990\nVENTA EN CAJA (MOSTRADOR + PEDIDOS ENTREGADOS)\n$2,895\nEfectivo $1,341.92 · Tarjeta $363.08 · Transf. $200 · Por cobrar $990\nVenta del rango por método de pago\nCada pedido cuenta el día que se entrega, con todo lo que se pagó de él (aunque se haya pagado antes) y su método.\nVENTA POR MÉTODO DE PAGO\tMONTO\nEfectivo\t$1,341.92\nTarjeta\t$363.08\nTransferencia\t$200\nPedidos por cobrar todavía\t$990\nVenta total\t$2,895\nPOR TIPO DE VENTA\tMONTO\nMostrador\t$675\nPedidos que se entregan (4)\t$2,220\nVenta total\t$2,895\nDe los pedidos, $1,230 se pagaron en días anteriores (anticipos o pagos completos); ya van incluidos arriba con su método.\nCATEGORÍA\tMOSTRADOR\tPEDIDOS\tTOTAL\nPasteles\t$3,350\n7 piezas\n\t$1,680\n3 pedidos\n\t$5,030\nCupcakes\t$1,575\n35 piezas\n\t$540\n1 pedido\n\t$2,115\nCuchareables\t$640\n8 piezas\n\t$0\n0 pedidos\n\t$640\nPanqués\t$240\n2 piezas\n\t$0\n0 pedidos\n\t$240\nTotal\t$5,805\t$2,220\t$8,025\nMostrador\nLo que se vendió de vitrina según Productos del día (existencia + entradas − cierre − merma − cortesía).\nPasteles\nSABOR\tTAMAÑO\tPIEZAS\tPRECIO\tTOTAL\nWhite velvet\tMini\t3\t$450\t$1,350\nZanahoria\tMini\t2\t$450\t$900\nZanahoria\tChico\t1\t$650\t$650\nCoco\tMini\t1\t$450\t$450\nTotal\t7\t\t$3,350\nCuchareables\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nCuchareable Coco\t8\t$80\t$640\nTotal\t8\t\t$640\nPanqués\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nPanque Platano\t2\t$120\t$240\nTotal\t2\t\t$240\nCupcakes\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nLimón\t21\t$45\t$945\nPistache\t14\t$45\t$630\nTotal\t35\t\t$1,575\nPedidos agendados\nPedidos con fecha de entrega dentro del rango.\nMartes, 27 de octubre\nEfectivo $480\nTransferencia $0\nTarjeta $0\nTotal $480\nFalta pago $0\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tElena Soto\t6671000012\tPastel\tMini\tCaramelo · Corona ámbar mini\t12:00 p.m.\tRecoge en local\t$480\t$480\nEfectivo\n\t✓ Pagado\nEntregado\n\t\nImprimir\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,740\nFalta pago $990\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona de color (rosa)\t11:00 a.m.\tRecoge en local\t$750\t$200\nTransferencia\n\t$550\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
-    "modales": [],
-    "log": [],
-    "dialogos": [],
-    "impresiones": [],
-    "nav": [
-     "Nuevo pedido",
-     "Pedidos",
-     "Historial",
-     "Resumen",
-     "Clientes",
-     "Por hacer",
-     "Catálogo",
-     "Finanzas",
-     "Compras"
-    ]
-   },
-   {
-    "paso": "resumen mes",
-    "vista": "view-resumen",
-    "texto": "Hoy\nEsta semana\nEste mes\nDESDE\nHASTA\nVer resumen\nTodo\nLocal\nPedidos\nTICKET PROMEDIO GENERAL\n$414\n7 clientes (3 de mostrador · 4 pedidos)\nTICKET PROMEDIO LOCAL\n$225\nSolo mostrador\nTICKET PROMEDIO PEDIDOS\n$555\nPor pedido agendado\nTop 10 de lo que más sale\n#\tPRODUCTO\tPIEZAS / PEDIDOS\tTOTAL\n1\tCupcake Limón\t3\t$135\n2\tCupcake Pistache\t2\t$90\n3\tPastel mini White velvet\t1\t$450\n4\tPastel Chico Chocolate\t1\t$750\n5\tPastel Mini Zanahoria\t1\t$450\n6\t6 Pistache, 6 Chocolate\t1\t$540\n7\tPastel Mini Caramelo\t1\t$480\n2 día(s) capturados en mostrador · 1 cerrado(s) · 4 pedido(s) agendados\nTOTAL VENDIDO (MOSTRADOR + PEDIDOS)\n$8,025\nMOSTRADOR (LO QUE SALIÓ DE VITRINA)\n$5,805\n52 piezas\nPEDIDOS AGENDADOS\n$2,220\nCobrado $1,230 · Falta por cobrar $990\nVENTA EN CAJA (MOSTRADOR + PEDIDOS ENTREGADOS)\n$2,895\nEfectivo $1,341.92 · Tarjeta $363.08 · Transf. $200 · Por cobrar $990\nVenta del rango por método de pago\nCada pedido cuenta el día que se entrega, con todo lo que se pagó de él (aunque se haya pagado antes) y su método.\nVENTA POR MÉTODO DE PAGO\tMONTO\nEfectivo\t$1,341.92\nTarjeta\t$363.08\nTransferencia\t$200\nPedidos por cobrar todavía\t$990\nVenta total\t$2,895\nPOR TIPO DE VENTA\tMONTO\nMostrador\t$675\nPedidos que se entregan (4)\t$2,220\nVenta total\t$2,895\nDe los pedidos, $1,230 se pagaron en días anteriores (anticipos o pagos completos); ya van incluidos arriba con su método.\nCATEGORÍA\tMOSTRADOR\tPEDIDOS\tTOTAL\nPasteles\t$3,350\n7 piezas\n\t$1,680\n3 pedidos\n\t$5,030\nCupcakes\t$1,575\n35 piezas\n\t$540\n1 pedido\n\t$2,115\nCuchareables\t$640\n8 piezas\n\t$0\n0 pedidos\n\t$640\nPanqués\t$240\n2 piezas\n\t$0\n0 pedidos\n\t$240\nTotal\t$5,805\t$2,220\t$8,025\nMostrador\nLo que se vendió de vitrina según Productos del día (existencia + entradas − cierre − merma − cortesía).\nPasteles\nSABOR\tTAMAÑO\tPIEZAS\tPRECIO\tTOTAL\nWhite velvet\tMini\t3\t$450\t$1,350\nZanahoria\tMini\t2\t$450\t$900\nZanahoria\tChico\t1\t$650\t$650\nCoco\tMini\t1\t$450\t$450\nTotal\t7\t\t$3,350\nCuchareables\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nCuchareable Coco\t8\t$80\t$640\nTotal\t8\t\t$640\nPanqués\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nPanque Platano\t2\t$120\t$240\nTotal\t2\t\t$240\nCupcakes\nPRODUCTO\tPIEZAS\tPRECIO\tTOTAL\nLimón\t21\t$45\t$945\nPistache\t14\t$45\t$630\nTotal\t35\t\t$1,575\nPedidos agendados\nPedidos con fecha de entrega dentro del rango.\nMartes, 27 de octubre\nEfectivo $480\nTransferencia $0\nTarjeta $0\nTotal $480\nFalta pago $0\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tElena Soto\t6671000012\tPastel\tMini\tCaramelo · Corona ámbar mini\t12:00 p.m.\tRecoge en local\t$480\t$480\nEfectivo\n\t✓ Pagado\nEntregado\n\t\nImprimir\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,740\nFalta pago $990\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona de color (rosa)\t11:00 a.m.\tRecoge en local\t$750\t$200\nTransferencia\n\t$550\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
+    "texto": "Hoy\nEsta semana\nEste mes\n3 meses\na\nResumen\nVentas\nProductos\nGastos\nVentas\n$2,895\nsin periodo anterior\nUtilidad\n−$25,934\n0% de las ventas\nPedidos entregados\n4\nsin periodo anterior\nTicket promedio\n$414\nsin periodo anterior\nEstado de resultados\n1 de octubre al 28 de octubre de 2026\nMonto\n%\nVentas\n$2,895\n100%\nPedidos entregados\n$2,220\n77%\nVitrina / mostrador\n$675\n23%\n− Compras de insumos (tickets)\n$0\n0%\nDespués de compras\n$2,895\n100%\n− Gas\n−$461\n16%\n− Luz\n−$1,382\n48%\n− Agua\n−$92\n3%\n− Nomina\n−$11,053\n382%\n− Seguro\n−$2,026\n70%\n− Nomina\n−$13,816\n477%\n− Costos fijos (28 días)\n−$28,829\n996%\nUtilidad del periodo\n−$25,934\n896%\nCompras = tickets subidos en Compras. Costos fijos = los de Finanzas, en proporción a los días del periodo.\nVentas del periodo\nPor día · toca una barra para abrir ese día en el Historial\n0\n1k\n3k\nJue 1\nLun 5\nVie 9\nMar 13\nSáb 17\nMié 21\nDom 25\nPedidos (abajo)\nVitrina (arriba)\nPeriodo anterior\nLo más vendido\nTop 5 por dinero. La lista completa está en Productos.\n#\tProducto\tPiezas\tVentas\t% del total\n1\tPastel chico Chocolate\t1\t$750\t26%\n2\tCupcakes (pedido): 6 Pistache, 6 Chocolate\t1\t$540\t19%\n3\tPastel mini Caramelo\t1\t$480\t17%\n4\tPastel mini White Velvet\t1\t$450\t16%\n5\tPastel mini Zanahoria\t1\t$450\t16%\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
     "modales": [],
     "log": [
      [
@@ -2198,6 +2130,14 @@
        "desde": "2026-10-01T07:00:00.000Z",
        "hasta": "2026-10-29T07:00:00.000Z"
       }
+     ],
+     [
+      "rpc",
+      "pedidos_pagos_por_entrega",
+      {
+       "desde": "2026-09-03T07:00:00.000Z",
+       "hasta": "2026-10-01T07:00:00.000Z"
+      }
      ]
     ],
     "dialogos": [],
@@ -2211,7 +2151,114 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
+    ]
+   },
+   {
+    "paso": "resumen local",
+    "vista": "view-resumen",
+    "texto": "Hoy\nEsta semana\nEste mes\n3 meses\na\nResumen\nVentas\nProductos\nGastos\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
+    "modales": [],
+    "log": [],
+    "dialogos": [],
+    "impresiones": [],
+    "nav": [
+     "Nuevo pedido",
+     "Pedidos",
+     "Historial",
+     "Resumen",
+     "Clientes",
+     "Por hacer",
+     "Catálogo",
+     "Finanzas",
+     "Compras",
+     "Domicilios",
+     "Facturas"
+    ]
+   },
+   {
+    "paso": "resumen pedidos",
+    "vista": "view-resumen",
+    "texto": "Hoy\nEsta semana\nEste mes\n3 meses\na\nResumen\nVentas\nProductos\nGastos\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
+    "modales": [],
+    "log": [],
+    "dialogos": [],
+    "impresiones": [],
+    "nav": [
+     "Nuevo pedido",
+     "Pedidos",
+     "Historial",
+     "Resumen",
+     "Clientes",
+     "Por hacer",
+     "Catálogo",
+     "Finanzas",
+     "Compras",
+     "Domicilios",
+     "Facturas"
+    ]
+   },
+   {
+    "paso": "resumen todo",
+    "vista": "view-resumen",
+    "texto": "Hoy\nEsta semana\nEste mes\n3 meses\na\nResumen\nVentas\nProductos\nGastos\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
+    "modales": [],
+    "log": [],
+    "dialogos": [],
+    "impresiones": [],
+    "nav": [
+     "Nuevo pedido",
+     "Pedidos",
+     "Historial",
+     "Resumen",
+     "Clientes",
+     "Por hacer",
+     "Catálogo",
+     "Finanzas",
+     "Compras",
+     "Domicilios",
+     "Facturas"
+    ]
+   },
+   {
+    "paso": "resumen mes",
+    "vista": "view-resumen",
+    "texto": "Hoy\nEsta semana\nEste mes\n3 meses\na\nResumen\nVentas\nProductos\nGastos\nTransferencias\nVuelve a consultar a Banxico las transferencias del último mes (no gasta en lectura de fotos). Abajo salen solo las que no están confirmadas.\nRevisar transferencias del mes\nÚltimo mes: 0 confirmadas · 0 sin encontrar · 0 para revisar a mano · 0 a otra cuenta\nTodas las transferencias del último mes están confirmadas.",
+    "modales": [],
+    "log": [
+     [
+      "rpc",
+      "pedidos_pagos_por_entrega",
+      {
+       "desde": "2026-10-01T07:00:00.000Z",
+       "hasta": "2026-10-29T07:00:00.000Z"
+      }
+     ],
+     [
+      "rpc",
+      "pedidos_pagos_por_entrega",
+      {
+       "desde": "2026-09-03T07:00:00.000Z",
+       "hasta": "2026-10-01T07:00:00.000Z"
+      }
+     ]
+    ],
+    "dialogos": [],
+    "impresiones": [],
+    "nav": [
+     "Nuevo pedido",
+     "Pedidos",
+     "Historial",
+     "Resumen",
+     "Clientes",
+     "Por hacer",
+     "Catálogo",
+     "Finanzas",
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2231,13 +2278,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "por hacer",
     "vista": "view-porhacer",
-    "texto": "Inicio\nPasteles\nCupcakes\nCoronas ámbar\nMIÉRCOLES, 28 DE OCTUBRE\nPor hacer hoy\nPor hacer = lo que debe haber − lo que hay.\nPasteles\nSABOR\tMINI\tCHICO\nDEBE HABER\tSOBRÓ\tHACER\tDEBE HABER\tSOBRÓ\tHACER\nWhite velvet\t4\t3\t1\t2\t1\t1\nBi-cajeta\t0\t0\t0\t0\t0\t0\nBi-especial\t0\t0\t0\t0\t0\t0\nBi-chocolate\t0\t0\t0\t0\t0\t0\nPistache\t0\t0\t0\t0\t0\t0\nLimón\t0\t0\t0\t0\t0\t0\nMarmoleado\t0\t0\t0\t0\t0\t0\nVintage\t0\t0\t0\t0\t0\t0\nChocolate\t0\t0\t0\t0\t0\t0\nCaramelo\t0\t0\t0\t0\t0\t0\nCajeta\t0\t0\t0\t0\t0\t0\nEspecial\t0\t0\t0\t0\t0\t0\nRayado\t0\t0\t0\t0\t0\t0\nZanahoria\t0\t0\t0\t0\t0\t0\nCoco\t2\t2\t0\t1\t0\t1\nCheesecakes\t0\t0\t0\t0\t0\t0\nCupcakes\nSABOR\tDEBE HABER\tSOBRÓ\tHACER\nLimón\t24\t11\t13\nPistache\t12\t12\t0\nBi-cajeta\t0\t0\t0\nCajeta\t0\t0\t0\nWhite velvet\t0\t0\t0\nEspecial\t0\t0\t0\nBi-especial\t0\t0\t0\nCoco\t0\t0\t0\nCaramelo\t0\t0\t0\nChocolate\t0\t0\t0\nChoco phila\t0\t0\t0\nZanahoria\t0\t0\t0\nPlátano\t0\t0\t0\nChoco cajeta\t0\t0\t0\nChoco caramelo\t0\t0\t0\nCoronas ámbar\nTIPO\tDEBE HABER\tHAY\tHACER\nMini\t10\t7\t3\nNormal\t6\t5\t1",
+    "texto": "Por hacer hoy\nMetas de pasteles\nMetas de cupcakes\nMetas de coronas\nmiércoles, 28 de octubre\nPor hacer hoy\nHacer = lo que debe haber − la existencia.\nPasteles mini\n1\nPasteles chicos\n2\nCupcakes\n13\nCoronas\n4\nSolo lo que hay que hacer\nPasteles mini\nSabor\tDebe haber\tExistencia\tHacer\nWhite velvet\t4\t3\t1\nTotal\t\t\t1\nPasteles chicos\nSabor\tDebe haber\tExistencia\tHacer\nWhite velvet\t2\t1\t1\nCoco\t1\t0\t1\nTotal\t\t\t2\nCupcakes\nSabor\tDebe haber\tExistencia\tHacer\nLimón\t24\t11\t13\nTotal\t\t\t13\nCoronas ámbar\nTipo\tDebe haber\tExistencia\tHacer\nMini\t10\t7\t3\nNormal\t6\t5\t1\nTotal\t\t\t4",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -2251,13 +2300,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "metas pasteles",
     "vista": "view-porhacer",
-    "texto": "Inicio\nPasteles\nCupcakes\nCoronas ámbar\nPasteles\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSABOR\tMINI\tCHICO\nWhite velvet\t\t\nBi-cajeta\t\t\nBi-especial\t\t\nBi-chocolate\t\t\nPistache\t\t\nLimón\t\t\nMarmoleado\t\t\nVintage\t\t\nChocolate\t\t\nCaramelo\t\t\nCajeta\t\t\nEspecial\t\t\nRayado\t\t\nZanahoria\t\t\nCoco\t\t\nCheesecakes\t\t\nGuardar",
+    "texto": "Por hacer hoy\nMetas de pasteles\nMetas de cupcakes\nMetas de coronas\nMetas de pasteles\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSabor\tMini\tChico\nWhite velvet\t\t\nBi-cajeta\t\t\nBi-especial\t\t\nBi-chocolate\t\t\nPistache\t\t\nLimón\t\t\nMarmoleado\t\t\nVintage\t\t\nChocolate\t\t\nCaramelo\t\t\nCajeta\t\t\nEspecial\t\t\nRayado\t\t\nZanahoria\t\t\nCoco\t\t\nCheesecakes\t\t\nGuardar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -2271,13 +2322,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "metas cupcakes",
     "vista": "view-porhacer",
-    "texto": "Inicio\nPasteles\nCupcakes\nCoronas ámbar\nCupcakes\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSABOR\tDEBE HABER\nLimón\t\nPistache\t\nBi-cajeta\t\nCajeta\t\nWhite velvet\t\nEspecial\t\nBi-especial\t\nCoco\t\nCaramelo\t\nChocolate\t\nChoco phila\t\nZanahoria\t\nPlátano\t\nChoco cajeta\t\nChoco caramelo\t\nGuardar",
+    "texto": "Por hacer hoy\nMetas de pasteles\nMetas de cupcakes\nMetas de coronas\nMetas de cupcakes\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSabor\tDebe haber\nLimón\t\nPistache\t\nBi-cajeta\t\nCajeta\t\nWhite velvet\t\nEspecial\t\nBi-especial\t\nCoco\t\nCaramelo\t\nChocolate\t\nChoco phila\t\nZanahoria\t\nPlátano\t\nChoco cajeta\t\nChoco caramelo\t\nGuardar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -2291,7 +2344,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2311,7 +2366,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2331,7 +2388,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2364,7 +2423,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2384,7 +2445,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2418,7 +2481,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2446,7 +2511,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2497,7 +2564,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2517,7 +2586,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2537,7 +2608,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2584,7 +2657,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2618,7 +2693,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2652,7 +2729,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2768,7 +2847,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2788,7 +2869,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2824,7 +2907,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2912,7 +2997,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2932,7 +3019,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -2984,7 +3073,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3017,7 +3108,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3037,7 +3130,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3057,7 +3152,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3097,7 +3194,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3135,7 +3234,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3155,7 +3256,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3212,7 +3315,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3232,7 +3337,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3274,18 +3381,6 @@
         1006
        ]
       }
-     ],
-     [
-      "update",
-      "fin_costos_fijos",
-      {
-       "datos": {
-        "costo_mensual": 18000
-       },
-       "filas": [
-        1006
-       ]
-      }
      ]
     ],
     "dialogos": [],
@@ -3299,7 +3394,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3332,7 +3429,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3399,7 +3498,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3432,7 +3533,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3461,7 +3564,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3566,7 +3671,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3611,7 +3718,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3631,7 +3740,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3651,7 +3762,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3708,7 +3821,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3728,7 +3843,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3769,7 +3886,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3854,7 +3973,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3936,7 +4057,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -3966,7 +4089,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4011,7 +4136,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4044,7 +4171,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4089,7 +4218,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4139,7 +4270,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4159,7 +4292,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4207,7 +4342,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4240,7 +4377,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4268,7 +4407,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4307,7 +4448,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4337,7 +4480,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4357,7 +4502,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4526,7 +4673,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4546,7 +4695,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4576,7 +4727,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4678,13 +4831,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "catalogo fotos",
     "vista": "view-catalogo",
-    "texto": "Fotos de cada producto para conniereposteria.com. La primera es la principal; se guarda la original sin perder calidad.\nPágina web\nPasteles\nCheesecakes\nCupcakes\nCuchareables\nPanqués\nPágina web\nFoto principal (portada)\nSin foto\nLa foto grande de hasta arriba. Se usa la principal.\n+ agregar foto\nBienvenida\nTexto\nVa debajo de la foto principal. Si lo dejas vacío, se queda el texto de siempre.\nTÍTULO\nTEXTO DE PRESENTACIÓN\nGuardar\nPasteles decorados\nLa sección Decorados se muestra en la página\nOcultar sección\nGalería de pasteles decorados\nSin foto\nAparecen todas en la sección Decorados.\n+ agregar foto\nVisítanos (textos)\nTexto\nAl final de la página, arriba de la foto del local. Si lo dejas vacío, se queda el texto de siempre.\nDIRECCIÓN\nHORARIO, TELÉFONO, INSTAGRAM\nGuardar\nVisítanos\nSin foto\nLa foto del final de la página, junto a la dirección. Se usa la principal.\n+ agregar foto",
+    "texto": "Fotos de cada producto para conniereposteria.com. La primera es la principal; se guarda la original sin perder calidad.\nPágina web\nPasteles\nCheesecakes\nCupcakes\nCuchareables\nPanqués\nPágina web\nFoto principal (portada)\nSin foto\nLa foto grande de hasta arriba. Se usa la principal.\n+ agregar foto\nBienvenida\nTexto\nVa debajo de la foto principal, en fondo oscuro: \"Para\" + una palabra que va cambiando. Si lo dejas vacío, se queda el texto de siempre.\nPALABRAS QUE VAN CAMBIANDO DESPUÉS DE \"PARA\" (SEPARADAS POR COMA)\nTEXTO DE PRESENTACIÓN\nGuardar\nPasteles decorados\nLa sección Decorados se muestra en la página\nOcultar sección\nGalería de pasteles decorados\nSin foto\nAparecen todas en la sección Decorados.\n+ agregar foto\nVisítanos (textos)\nTexto\nAl final de la página, arriba de la foto del local. Si lo dejas vacío, se queda el texto de siempre.\nDIRECCIÓN\nHORARIO, TELÉFONO, INSTAGRAM\nGuardar\nVisítanos\nSin foto\nLa foto del final de la página, junto a la dirección. Se usa la principal.\n+ agregar foto",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -4698,13 +4853,15 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
     "paso": "catalogo portada agregar foto",
     "vista": "view-catalogo",
-    "texto": "Fotos de cada producto para conniereposteria.com. La primera es la principal; se guarda la original sin perder calidad.\nPágina web\nPasteles\nCheesecakes\nCupcakes\nCuchareables\nPanqués\nPágina web\nFoto principal (portada)\n1 foto\nLa foto grande de hasta arriba. Se usa la principal.\nPrincipal\n×\n+ agregar foto\nFoto guardada. Ya aparece en la página.\nBienvenida\nTexto\nVa debajo de la foto principal. Si lo dejas vacío, se queda el texto de siempre.\nTÍTULO\nTEXTO DE PRESENTACIÓN\nGuardar\nPasteles decorados\nLa sección Decorados se muestra en la página\nOcultar sección\nGalería de pasteles decorados\nSin foto\nAparecen todas en la sección Decorados.\n+ agregar foto\nVisítanos (textos)\nTexto\nAl final de la página, arriba de la foto del local. Si lo dejas vacío, se queda el texto de siempre.\nDIRECCIÓN\nHORARIO, TELÉFONO, INSTAGRAM\nGuardar\nVisítanos\nSin foto\nLa foto del final de la página, junto a la dirección. Se usa la principal.\n+ agregar foto",
+    "texto": "Fotos de cada producto para conniereposteria.com. La primera es la principal; se guarda la original sin perder calidad.\nPágina web\nPasteles\nCheesecakes\nCupcakes\nCuchareables\nPanqués\nPágina web\nFoto principal (portada)\n1 foto\nLa foto grande de hasta arriba. Se usa la principal.\nPrincipal\n×\n+ agregar foto\nFoto guardada. Ya aparece en la página.\nBienvenida\nTexto\nVa debajo de la foto principal, en fondo oscuro: \"Para\" + una palabra que va cambiando. Si lo dejas vacío, se queda el texto de siempre.\nPALABRAS QUE VAN CAMBIANDO DESPUÉS DE \"PARA\" (SEPARADAS POR COMA)\nTEXTO DE PRESENTACIÓN\nGuardar\nPasteles decorados\nLa sección Decorados se muestra en la página\nOcultar sección\nGalería de pasteles decorados\nSin foto\nAparecen todas en la sección Decorados.\n+ agregar foto\nVisítanos (textos)\nTexto\nAl final de la página, arriba de la foto del local. Si lo dejas vacío, se queda el texto de siempre.\nDIRECCIÓN\nHORARIO, TELÉFONO, INSTAGRAM\nGuardar\nVisítanos\nSin foto\nLa foto del final de la página, junto a la dirección. Se usa la principal.\n+ agregar foto",
     "modales": [],
     "log": [
      [
@@ -4731,10 +4888,10 @@
         "tabla": "pagina",
         "producto": "portada",
         "orden": 0,
-        "ruta": "pagina/portada/1793215800000-ll4wa.jpg",
-        "url": "https://fotos.prueba/pagina/portada/1793215800000-ll4wa.jpg",
-        "ruta_original": "pagina/portada/1793215800000-ll4wa-original.png",
-        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-ll4wa-original.png"
+        "ruta": "pagina/portada/1793215800000-43fw5.jpg",
+        "url": "https://fotos.prueba/pagina/portada/1793215800000-43fw5.jpg",
+        "ruta_original": "pagina/portada/1793215800000-43fw5-original.png",
+        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-43fw5-original.png"
        }
       ]
      ]
@@ -4750,7 +4907,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4770,7 +4929,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4815,7 +4976,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4851,7 +5014,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4884,7 +5049,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4925,7 +5092,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4961,7 +5130,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -4981,7 +5152,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -5009,7 +5182,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -5029,7 +5204,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -5062,10 +5239,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 0,
-        "ruta": "sabores_cupcakes/limon/1793215800000-cq7oh.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-cq7oh.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-cq7oh-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-cq7oh-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-v7vjq.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-v7vjq.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-v7vjq-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-v7vjq-original.png"
        }
       ]
      ],
@@ -5093,10 +5270,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 1,
-        "ruta": "sabores_cupcakes/limon/1793215800000-5g23j.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-5g23j.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-5g23j-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-5g23j-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-12y3o.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-12y3o.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-12y3o-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-12y3o-original.png"
        }
       ]
      ]
@@ -5112,7 +5289,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    },
    {
@@ -5132,7 +5311,9 @@
      "Por hacer",
      "Catálogo",
      "Finanzas",
-     "Compras"
+     "Compras",
+     "Domicilios",
+     "Facturas"
     ]
    }
   ]
@@ -5143,7 +5324,7 @@
    {
     "paso": "por hacer",
     "vista": "view-porhacer",
-    "texto": "MIÉRCOLES, 28 DE OCTUBRE\nPor hacer hoy\nPasteles por hacer\nSABOR\tMINI\tCHICO\nWhite velvet\t1\t1\nCoco\t0\t1\nCupcakes por hacer\nSABOR\tHACER\nLimón\t13\nCoronas ámbar por hacer\nTIPO\tHACER\nMini\t3\nNormal\t1",
+    "texto": "miércoles, 28 de octubre\nPor hacer hoy\nPasteles mini\n1\nPasteles chicos\n2\nCupcakes\n13\nCoronas\n4\nSolo lo que hay que hacer\nPasteles mini\nSabor\tHacer\nWhite velvet\t1\nTotal\t1\nPasteles chicos\nSabor\tHacer\nWhite velvet\t1\nCoco\t1\nTotal\t2\nCupcakes\nSabor\tHacer\nLimón\t13\nTotal\t13\nCoronas ámbar\nTipo\tHacer\nMini\t3\nNormal\t1\nTotal\t4",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -5156,7 +5337,7 @@
    {
     "paso": "pedidos",
     "vista": "view-lista",
-    "texto": "BUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\n1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\n2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\n3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)\nDomingo, 1 de noviembre\nNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\n1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t",
+    "texto": "BUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\n1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\n2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\n3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)\nDomingo, 1 de noviembre\nNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\n1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t",
     "modales": [],
     "log": [],
     "dialogos": [],

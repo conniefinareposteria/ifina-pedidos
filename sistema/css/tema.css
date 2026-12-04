@@ -546,3 +546,36 @@ label.tr-subir span{color:inherit;}
 .dom-acc{display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:auto; padding-top:6px; border-top:1px solid var(--line);}
 .dom-acc button{width:auto; margin:0; min-height:42px;}
 .dom-sel{display:flex; gap:8px; align-items:center; font-weight:600; font-size:15px; text-transform:none; letter-spacing:0; margin:0; color:inherit;}
+
+/* Punto de venta: escoger un día para ver sus pedidos */
+.pos-dia-fila{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.pos-dia-fila label{ font-weight:700; font-size:14px; margin:0; }
+.pos-dia-fila input[type=date]{ width:auto; min-width:170px; }
+.pos-dia-fila button{ width:auto; padding:8px 16px; border-radius:999px; background:#fff; border:1px solid var(--cocoa, #3D3A2F); font-weight:700; cursor:pointer; }
+
+/* Facturas (directora) */
+main:has(#view-facturas.active){ max-width:1000px; }
+#fac-tabs.ph-tabs{ justify-content:flex-start; gap:4px; border-bottom:1px solid var(--line); margin:0 0 14px; }
+#fac-tabs.ph-tabs button{ flex:none; min-width:0; border:none; border-radius:0; background:none; color:var(--cocoa-soft); padding:10px 14px; font-size:15px; border-bottom:3px solid transparent; }
+#fac-tabs.ph-tabs button.sel{ background:none; color:var(--cocoa); border-bottom-color:var(--cocoa); }
+.fac-correo label{ font-weight:700; font-size:14px; }
+.fac-correo-fila{ display:flex; gap:8px; max-width:520px; }
+.fac-correo-fila input{ flex:1; }
+.fac-correo-fila button{ width:auto; padding:8px 16px; }
+.fac-card{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+.fac-cab{ display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.fac-cab b{ font-size:17px; } .fac-cab small{ display:block; color:var(--cocoa-soft); font-size:13px; margin-top:2px; }
+.fac-total{ font-weight:800; font-size:20px; white-space:nowrap; }
+.fac-texto{ white-space:pre-wrap; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; line-height:1.5; background:#F7F3EC; border-radius:10px; padding:12px; margin:12px 0 10px; user-select:text; -webkit-user-select:text; }
+.fac-acc{ display:flex; flex-wrap:wrap; gap:8px; }
+.fac-acc button{ width:auto; padding:9px 14px; font-size:14px; }
+.fac-acc .fac-cancelar{ background:none; border:none; text-decoration:underline; color:var(--cocoa-soft); }
+.fac-mes{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+.fac-mes summary{ display:flex; justify-content:space-between; gap:10px; cursor:pointer; font-size:16px; }
+.fac-mes[open] summary{ margin-bottom:10px; }
+.fac-mes .fac-card{ border-color:var(--line); }
+.fac-folios{ margin:0 0 10px; }
+.fac-acc button, .fac-correo-fila button{ border-radius:999px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:700; cursor:pointer; font-family:inherit; }
+.fac-acc button.primary{ background:var(--cocoa); color:var(--yeso); }
+.fac-acc button.fac-cancelar{ border:none; background:none; font-weight:600; }
+.fac-ver summary{ cursor:pointer; color:var(--cocoa-soft); font-size:14px; margin:10px 0 0; }

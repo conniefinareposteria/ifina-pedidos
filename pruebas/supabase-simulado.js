@@ -47,6 +47,15 @@
       {id:9,created_at:ts(-2),nombre_cliente:'Carmen Díaz',telefono:'6671000010',categoria:'cupcake',tamano_o_sabor:'',sabor:'6 Pistache, 6 Chocolate',precio:540,anticipo:0,metodo_pago:'',entrega:'domicilio',direccion:'Río Culiacán 12, Col. Centro',fecha_entrega:ts(0,'14:00'),notas:'',pagos:[{monto:100,metodo:'tarjeta',fecha:ts(-1)}]},
       {id:10,created_at:ts(-1),nombre_cliente:'Diego Ruiz',telefono:'6671000011',categoria:'pastel',tamano_o_sabor:'mediano',sabor:'white_velvet',precio:1000,anticipo:300,metodo_pago:'efectivo',entrega:'local',fecha_entrega:ts(4,'11:00'),corona_tipo:'incluida',corona_tamano:'normal',corona_precio:0,decorado:true,decorado_descripcion:'Blanco con perlas',notas:'',pagos:[]},
       {id:11,created_at:ts(-5),nombre_cliente:'Elena Soto',telefono:'6671000012',categoria:'pastel',tamano_o_sabor:'mini',sabor:'caramelo',precio:480,anticipo:480,metodo_pago:'efectivo',entrega:'local',fecha_entrega:ts(-1,'12:00'),corona_tipo:'ambar',corona_tamano:'mini',corona_precio:30,entregado:true,entregado_at:ts(-1,'12:10'),pagos:[]}],
+    facturas_solicitudes: [
+      { id:4, created_at:ts(0,'10:42'), estado:'pendiente', total:920, cliente_id:1,
+        datos:{ rfc:'GOMA850312AB1', razon_social:'ANA GÓMEZ MARTÍNEZ', cp:'80000', regimen:'612', uso_cfdi:'G03', correo:'ana@empresa.com', cliente:'Ana López', telefono:'6671000000', numero:7 },
+        conceptos:[{ tipo:'pedido', folio:1842, fecha:dia(-2), descripcion:'Pastel mediano white velvet', monto:650, metodo:'transferencia' },
+                   { tipo:'ticket', folio:5531, fecha:dia(-1), descripcion:'6 Cupcake pistache', monto:270, metodo:'tarjeta' }] },
+      { id:3, created_at:ts(-3), estado:'hecha', hecha_at:ts(-2), total:450, cliente_id:1,
+        datos:{ rfc:'GOMA850312AB1', razon_social:'ANA GÓMEZ MARTÍNEZ', cp:'80000', regimen:'612', uso_cfdi:'G03', correo:'ana@empresa.com', cliente:'Ana López' },
+        conceptos:[{ tipo:'pedido', folio:1755, fecha:dia(-3), descripcion:'Cupcakes: 12 Limón', monto:450, metodo:'efectivo' }] }],
+    facturas_config: [{ id:1, correo_contadores:'' }],
     pedidos_eliminados: [{id:1,eliminado_at:ts(-1),pedido:{id:99,nombre_cliente:'Fer Gómez',categoria:'pastel',tamano_o_sabor:'chico',sabor:'coco',precio:650,fecha_entrega:ts(2)}}],
     cierres_dia: [
       {id:1,fecha:dia(-1),cupcakes:{"Limón":{exis:2,in:12,cierre:5},"Pistache":{exis:0,in:12,cierre:4}},individuales:{"Cuchareable Coco":{exis:0,in:6,cierre:2}},pasteles:{"White velvet":{mini:{exis:1,in:2,cierre:1},chico:{exis:0,in:1,cierre:1}},"Coco":{mini:{exis:0,in:2,cierre:1},chico:{exis:0,in:0,cierre:0}}},panques:{"Panque Platano":{exis:0,in:3,cierre:1}},coronas:{"Mini":{exis:5,in:0,cierre:4},"Normal":{exis:3,in:2,cierre:4}},corte_caja:{version:2,fondo_caja:3800},cupcakes_listo:true,individuales_listo:true,pasteles_listo:true,panques_listo:true,coronas_listo:true,caja_listo:true,cerrado:true},
@@ -61,6 +70,16 @@
 
   let folioSim = 100;
   const rpcs = {
+    mi_facturacion: () => ({ fiscal: window.__SIN_FISCAL ? {} : { rfc:'GOMA850312AB1', razon_social:'ANA GÓMEZ MARTÍNEZ', cp:'80000', regimen:'612', uso_cfdi:'G03', correo:'ana@empresa.com' },
+      compras: [
+        { tipo:'pedido', folio:1842, fecha:dia(-2), descripcion:'Pastel mediano white velvet', monto:650, metodo:'transferencia', listo:true, motivo:null, solicitud:null },
+        { tipo:'ticket', folio:5531, fecha:dia(-1), descripcion:'6 Cupcake pistache', monto:270, metodo:'tarjeta', listo:true, motivo:null, solicitud:null },
+        { tipo:'pedido', folio:1901, fecha:dia(2), descripcion:'Pastel grande chocolate', monto:800, metodo:'efectivo', listo:false, motivo:'Falta pagar', solicitud:null },
+        { tipo:'pedido', folio:1755, fecha:dia(-3), descripcion:'Cupcakes: 12 Limón', monto:450, metodo:'efectivo', listo:true, motivo:null, solicitud:{ id:3, estado:'hecha' } } ],
+      solicitudes: [ { id:3, fecha:ts(-3), total:450, estado:'hecha', conceptos:[{ tipo:'pedido', folio:1755 }] } ] }),
+    mi_fiscal_guardar: (a) => a.p,
+    solicitar_factura: () => 4,
+    factura_marcar: () => null,
     domicilios_lista: () => { const h = new Date(); const iso = (d, hh) => { const x = new Date(h); x.setDate(h.getDate() + d); x.setHours(hh, 0, 0, 0); return x.toISOString(); };
       return [
         { id: 901, folio: 320, fecha_entrega: iso(0, 17), nombre_cliente: 'Lucía Bisbardis', telefono: '6671234567', recibe_nombre: null, recibe_telefono: null, direccion: 'San Pablo 120, La Primavera', categoria: 'cupcake', tamano_o_sabor: null, sabor: '30 surtidos', notas: 'Dejar en caseta', total_pedido: 1560, falta: 0, domicilio_costo: 60, domicilio_quien: 'Pedro', domicilio_estado: 'pendiente', domicilio_pagado_at: null, domicilio_pagado_a: null, entregado: false },

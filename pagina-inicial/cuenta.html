@@ -52,6 +52,18 @@ input:focus{outline:2px solid var(--char); outline-offset:1px;}
 .num-cliente b{color:var(--char); font-size:18px; letter-spacing:.04em;}
 .fijo{background:#f1ede6; color:#5f5a52; border:1px solid var(--line); border-radius:12px; padding:13px 14px; font-size:16px; min-height:48px;}
 .nota.chica{font-size:13.5px; margin-top:6px;}
+select{width:100%; font:16px 'Mulish',Arial,sans-serif; padding:13px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--char);}
+.fc{display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; background:#fff; cursor:pointer;}
+.fc.no{cursor:default; background:#f6f3ee;}
+.fc .cuadro{width:24px; height:24px; flex:none; border:2px solid var(--char); border-radius:6px; margin-top:2px; display:flex; align-items:center; justify-content:center;}
+.fc.on .cuadro{background:var(--char);}
+.fc.on .cuadro::after{content:''; width:6px; height:11px; border:solid var(--cream); border-width:0 3px 3px 0; transform:rotate(45deg) translate(-1px,-1px);}
+.fc.no .cuadro{border-style:dashed; border-color:var(--line);}
+.fc .t{flex:1; min-width:0;} .fc .t b{display:block;} .fc .t small{display:block; color:var(--soft); font-size:14px;}
+.fc .m{font-weight:700; white-space:nowrap;}
+.fc .etq{margin:6px 0 0; display:inline-block;}
+.total-fac{display:flex; justify-content:space-between; border-top:2px solid var(--char); margin-top:8px; padding-top:12px; font-weight:800; font-size:18px;}
+.volver{display:inline-block; color:var(--soft); margin-bottom:8px; font-size:15px;}
 </style>
 </head>
 <body>
@@ -61,6 +73,8 @@ input:focus{outline:2px solid var(--char); outline-offset:1px;}
 const sb = supabase.createClient("https://cmdiowwxpectngfidpuc.supabase.co", "sb_publishable_Maj56l0lrEIGoIhKtAcJnw_HpkWaHIL");
 const WHATSAPP = '526671390756';
 const tokenAcceso = new URLSearchParams(location.search).get('a') || '';
+// conniereposteria.com/factura llega aquí como cuenta.html#factura
+let MODO_FACTURA = location.hash.toLowerCase() === '#factura';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const dinero = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -119,7 +133,8 @@ async function pantallaActivar(){
 
 // ---------- Entrar ----------
 function pantallaEntrar(){
-  app.innerHTML = `<h1>Mi cuenta</h1><div class="nota">Consulta tus datos y tus pedidos.</div>
+  app.innerHTML = (MODO_FACTURA ? `<h1>Para facturar, inicia sesión</h1><div class="nota">Con tu cuenta ves tus pedidos y compras del local y escoges cuáles facturar.</div>`
+    : `<h1>Mi cuenta</h1><div class="nota">Consulta tus datos y tus pedidos.</div>`) + `
     <div class="caja">
       <label for="tel">Teléfono (10 dígitos)</label><input id="tel" type="tel" inputmode="numeric" autocomplete="tel">
       <label for="pw">Contraseña</label><div class="pwcaja"><input id="pw" type="password" autocomplete="current-password"><button type="button" class="ojo" onclick="verPw(this)" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
@@ -137,7 +152,7 @@ function pantallaEntrar(){
     btn.disabled = true; btn.textContent = 'Entrando…';
     const { error } = await sb.auth.signInWithPassword({ email: correo(tel), password: pw });
     if(error){ msg.innerHTML = '<div class="res mal">Teléfono o contraseña incorrectos. Si no recuerdas tu contraseña, pídenos tu liga por WhatsApp.</div>'; btn.disabled = false; btn.textContent = 'Entrar'; return; }
-    pantallaCuenta();
+    MODO_FACTURA ? pantallaFactura() : pantallaCuenta();
   };
   document.getElementById('btn').onclick = entrar;
   document.getElementById('pw').addEventListener('keydown', e => { if(e.key === 'Enter') entrar(); });
@@ -183,6 +198,8 @@ async function pantallaCuenta(){
       ${pasados.map(filaPedido).join('')}
       ${compras.map(v => `<div class="ped"><div class="fila"><span class="t">Compra en el local</span><b>${dinero(v.total)}</b></div><div class="d">${fechaCorta(v.fecha)}</div></div>`).join('')}
     </div>` : ''}
+    <div class="caja"><h2>Facturas</h2><div class="nota">Escoge tus pedidos o compras del local y solicita tu factura.</div>
+      <button class="boton sec" onclick="irFactura()">Facturar mis compras</button></div>
     <a href="#" class="salir" id="salir">Cerrar sesión</a>`;
   document.getElementById('salir').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); pantallaEntrar(); };
 }
@@ -234,6 +251,118 @@ async function guardarDatos(){
   document.getElementById('mis-datos').innerHTML = htmlMisDatos(false, 'Listo, guardamos tus datos.');
 }
 
+// ---------- Facturas: datos fiscales, escoger compras y solicitar ----------
+// Datos que pide el SAT (CFDI 4.0): RFC, nombre o razón social, código postal fiscal, régimen y uso. No se pide constancia.
+const REGIMENES = [['605','Sueldos y salarios'],['612','Actividades empresariales y profesionales'],['626','Régimen Simplificado de Confianza (RESICO)'],
+  ['606','Arrendamiento'],['625','Actividades empresariales por plataformas tecnológicas'],['621','Incorporación fiscal'],['616','Sin obligaciones fiscales'],
+  ['601','General de ley personas morales'],['603','Personas morales con fines no lucrativos'],['622','Actividades agrícolas, ganaderas, silvícolas y pesqueras'],
+  ['607','Enajenación o adquisición de bienes'],['608','Demás ingresos'],['611','Ingresos por dividendos'],['614','Ingresos por intereses'],
+  ['615','Ingresos por premios'],['610','Residentes en el extranjero'],['620','Sociedades cooperativas de producción'],['623','Opcional para grupos de sociedades'],['624','Coordinados']];
+const USOS = [['G03','Gastos en general'],['G01','Adquisición de mercancías'],['S01','Sin efectos fiscales']];
+const METODOS = { efectivo:'Efectivo', transferencia:'Transferencia', tarjeta:'Tarjeta', terminal:'Tarjeta', mixto:'Mixto' };
+let FAC = null; let FAC_SEL = new Set();
+const llaveC = c => c.tipo + ':' + c.folio;
+const folioTxt = c => (c.tipo === 'pedido' ? 'Pedido P-' : 'Ticket L-') + c.folio;
+const nombreDe = (lista, k) => (lista.find(x => x[0] === k) || [k, ''])[1];
+
+function irFactura(){ MODO_FACTURA = true; history.replaceState(null, '', 'cuenta.html#factura'); pantallaFactura(); }
+function irCuenta(){ MODO_FACTURA = false; history.replaceState(null, '', 'cuenta.html'); pantallaCuenta(); }
+
+async function pantallaFactura(msgOk){
+  app.innerHTML = '<div class="cargando">Cargando tus compras…</div>';
+  const { data, error } = await sb.rpc('mi_facturacion');
+  if(error){
+    if(/Cuenta no encontrada/.test(error.message)){ await sb.auth.signOut(); app.innerHTML = '<div class="res mal">No encontramos tu cuenta. Pídenos tu liga por WhatsApp.</div>'; setTimeout(pantallaEntrar, 2500); return; }
+    app.innerHTML = `<div class="res mal">No se pudo cargar: ${esc(error.message)}</div><button class="boton sec" onclick="pantallaFactura()">Intentar de nuevo</button>`; return;
+  }
+  FAC = data; FAC_SEL = new Set();
+  const tieneDatos = !!(FAC.fiscal && FAC.fiscal.rfc);
+  const compras = FAC.compras || [], sols = FAC.solicitudes || [];
+  app.innerHTML = `<a href="#" class="volver" onclick="irCuenta(); return false;">‹ Mi cuenta</a>
+    <h1>Facturar</h1><div class="nota">Escoge qué pedidos o compras del local quieres facturar. El monto y la forma de pago se llenan solos.</div>
+    ${msgOk ? `<div class="res ok">${esc(msgOk)}</div>` : ''}
+    <div class="caja" id="fac-datos">${htmlDatosFiscales(!tieneDatos)}</div>
+    <div class="caja"><h2>Escoge qué facturar</h2>
+      ${compras.length ? compras.map(htmlCompra).join('') : '<div class="nota">Todavía no tienes compras de este año en tu cuenta. Si compraste en el local, pide que registren la compra a tu nombre al pagar.</div>'}
+      <div class="nota chica">Solo aparecen compras de este año, pagadas y entregadas. ¿Falta alguna? <a href="${linkWhats('Hola, quiero facturar una compra que no me aparece en mi cuenta.')}" style="color:inherit">Escríbenos</a>.</div>
+      <div class="total-fac"><span>A facturar</span><span id="fac-total">$0</span></div>
+      <div id="fac-msg"></div>
+      <button class="boton" id="fac-btn" onclick="solicitarFactura()" disabled>Solicitar factura</button>
+    </div>
+    ${sols.length ? `<div class="caja"><h2>Mis solicitudes</h2>${sols.map(htmlSolicitud).join('')}
+      <a class="boton sec" href="${linkWhats('Hola, mi factura salió mal o necesito un ajuste.')}">¿Salió mal tu factura? Escríbenos</a></div>` : ''}`;
+  app.querySelectorAll('.fc[data-k]').forEach(el => el.onclick = () => alternarCompra(el));
+}
+function htmlCompra(c){
+  const ya = c.solicitud && c.solicitud.estado !== 'cancelada';
+  const puede = c.listo && !ya;
+  const etq = ya ? (c.solicitud.estado === 'hecha' ? '<span class="etq ok">Ya facturado</span>' : '<span class="etq esp">Factura en proceso</span>')
+    : !c.listo ? `<span class="etq esp">${esc(c.motivo || 'Todavía no se puede')}</span>` : '';
+  return `<div class="fc${puede ? '' : ' no'}" ${puede ? `data-k="${esc(llaveC(c))}" role="checkbox" aria-checked="false" tabindex="0"` : ''}>
+    <div class="cuadro"></div>
+    <div class="t"><b>${esc(folioTxt(c))} · ${esc(fechaCorta(c.fecha))}</b><small>${esc(c.descripcion || '')}</small>
+      <small>Forma de pago: ${esc(METODOS[c.metodo] || 'Por confirmar')}</small>${etq}</div>
+    <div class="m">${dinero(c.monto)}</div></div>`;
+}
+function alternarCompra(el){
+  const k = el.dataset.k; FAC_SEL.has(k) ? FAC_SEL.delete(k) : FAC_SEL.add(k);
+  el.classList.toggle('on', FAC_SEL.has(k)); el.setAttribute('aria-checked', FAC_SEL.has(k));
+  const tot = (FAC.compras || []).filter(c => FAC_SEL.has(llaveC(c))).reduce((a, c) => a + Number(c.monto || 0), 0);
+  document.getElementById('fac-total').textContent = dinero(tot);
+  document.getElementById('fac-btn').disabled = !FAC_SEL.size;
+}
+function htmlSolicitud(s){
+  const est = s.estado === 'hecha' ? '<span class="etq ok">Enviada a tu correo</span>' : s.estado === 'cancelada' ? '<span class="etq">Cancelada</span>' : '<span class="etq esp">En proceso</span>';
+  return `<div class="ped"><div class="fila"><span class="t">Solicitud del ${esc(fechaCorta(s.fecha))}${est}</span><b>${dinero(s.total)}</b></div>
+    <div class="d">${(s.conceptos || []).map(c => esc(folioTxt(c))).join(', ')}</div></div>`;
+}
+function htmlDatosFiscales(editando, msg){
+  const f = (FAC && FAC.fiscal) || {};
+  if(!editando) return `<h2>Datos para tu factura</h2>
+    <label>RFC</label><div class="fijo">${esc(f.rfc)}</div>
+    <label>Nombre o razón social</label><div class="fijo">${esc(f.razon_social)}</div>
+    <label>Código postal fiscal</label><div class="fijo">${esc(f.cp)}</div>
+    <label>Régimen fiscal</label><div class="fijo">${esc(f.regimen)} · ${esc(nombreDe(REGIMENES, f.regimen))}</div>
+    <label>Uso de la factura</label><div class="fijo">${esc(f.uso_cfdi)} · ${esc(nombreDe(USOS, f.uso_cfdi))}</div>
+    <label>Correo para recibir la factura</label><div class="fijo">${esc(f.correo)}</div>
+    ${msg ? `<div class="res ok" style="margin-top:12px;">${esc(msg)}</div>` : ''}
+    <button class="boton sec" onclick="editarFiscal()">Editar datos para factura</button>`;
+  const opc = (lista, sel) => `<option value="">Escoge una opción</option>` + lista.map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${k} · ${esc(n)}</option>`).join('');
+  return `<h2>Datos para tu factura</h2>
+    <div class="nota chica">Escríbelos tal cual están registrados en el SAT. No necesitas mandarnos tu constancia.</div>
+    <label for="ff-rfc">RFC</label><input id="ff-rfc" maxlength="13" value="${esc(f.rfc || '')}" autocapitalize="characters" autocomplete="off">
+    <label for="ff-rs">Nombre o razón social (sin "S.A. de C.V." si es empresa)</label><input id="ff-rs" maxlength="250" value="${esc(f.razon_social || '')}" autocapitalize="characters">
+    <label for="ff-cp">Código postal fiscal</label><input id="ff-cp" maxlength="5" inputmode="numeric" value="${esc(f.cp || '')}">
+    <label for="ff-reg">Régimen fiscal</label><select id="ff-reg">${opc(REGIMENES, f.regimen)}</select>
+    <label for="ff-uso">Uso de la factura</label><select id="ff-uso">${opc(USOS, f.uso_cfdi || 'G03')}</select>
+    <label for="ff-correo">Correo para recibir la factura</label><input id="ff-correo" type="email" maxlength="120" value="${esc(f.correo || '')}" autocomplete="email">
+    <div class="res mal" id="ff-msg" style="display:none; margin-top:12px;"></div>
+    <button class="boton" id="ff-guardar" onclick="guardarFiscal()">Guardar</button>
+    ${f.rfc ? `<button class="boton sec" onclick="document.getElementById('fac-datos').innerHTML = htmlDatosFiscales(false)">Cancelar</button>` : ''}`;
+}
+function editarFiscal(){ const c = document.getElementById('fac-datos'); c.innerHTML = htmlDatosFiscales(true); c.scrollIntoView({ behavior:'smooth', block:'start' }); }
+async function guardarFiscal(){
+  const v = id => (document.getElementById(id).value || '').trim();
+  const p = { rfc: v('ff-rfc'), razon_social: v('ff-rs'), cp: v('ff-cp'), regimen: v('ff-reg'), uso_cfdi: v('ff-uso'), correo: v('ff-correo') };
+  const m = document.getElementById('ff-msg'), b = document.getElementById('ff-guardar');
+  b.disabled = true; b.textContent = 'Guardando…';
+  const { data, error } = await sb.rpc('mi_fiscal_guardar', { p });
+  if(error){ b.disabled = false; b.textContent = 'Guardar'; m.style.display = 'block'; m.textContent = error.message; return; }
+  FAC.fiscal = data;
+  document.getElementById('fac-datos').innerHTML = htmlDatosFiscales(false, 'Listo, guardamos tus datos para factura.');
+}
+async function solicitarFactura(){
+  const m = document.getElementById('fac-msg'), b = document.getElementById('fac-btn');
+  if(!(FAC.fiscal && FAC.fiscal.rfc)){ m.innerHTML = '<div class="res mal">Primero guarda tus datos para factura.</div>'; document.getElementById('fac-datos').scrollIntoView({ behavior:'smooth' }); return; }
+  const items = (FAC.compras || []).filter(c => FAC_SEL.has(llaveC(c))).map(c => ({ tipo: c.tipo, folio: c.folio }));
+  if(!items.length) return;
+  b.disabled = true; b.textContent = 'Enviando…'; m.innerHTML = '';
+  const { error } = await sb.rpc('solicitar_factura', { p_items: items });
+  if(error){ b.disabled = false; b.textContent = 'Solicitar factura'; m.innerHTML = `<div class="res mal">${esc(error.message)}</div>`; return; }
+  pantallaFactura('Recibimos tu solicitud. Te mandamos la factura a ' + FAC.fiscal.correo + '.');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 async function pagarPedido(folio, btn){
   btn.disabled = true; const antes = btn.textContent; btn.textContent = 'Preparando el pago…';
   try { const r = await llamar({ accion:'cuenta_pagar', folio }); location.href = 'pago.html?t=' + encodeURIComponent(r.token); }
@@ -243,7 +372,7 @@ async function pagarPedido(folio, btn){
 (async ()=>{
   if(tokenAcceso) return pantallaActivar();
   const { data } = await sb.auth.getSession();
-  if(data && data.session) return pantallaCuenta();
+  if(data && data.session) return MODO_FACTURA ? pantallaFactura() : pantallaCuenta();
   pantallaEntrar();
 })();
 

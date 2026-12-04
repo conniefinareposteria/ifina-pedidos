@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261203b">
-<link rel="stylesheet" href="css/tema.css?v=20261203b">
+<link rel="stylesheet" href="css/base.css?v=20261203c">
+<link rel="stylesheet" href="css/tema.css?v=20261203c">
 </head>
 <body>
 
@@ -183,6 +183,15 @@
             <div class="field" id="corona-color-wrap" style="display:none;">
               <label>Color de la corona</label>
               <input type="text" id="corona-color" placeholder="Ej. rosa pastel">
+            </div>
+          </div>
+        </div>
+        <div id="navidena-wrap" style="display:none;">
+          <div class="field">
+            <label id="navidena-label">¿Lleva decoración navideña?</label>
+            <div class="chip-group" id="navidena-chips">
+              <div class="chip" data-nav="si">Sí</div>
+              <div class="chip" data-nav="no">No</div>
             </div>
           </div>
         </div>
@@ -442,6 +451,7 @@
           <div class="pos-tab" data-t="cupcakes">Cupcakes</div>
           <div class="pos-tab" data-t="individuales">Cuchareables</div>
           <div class="pos-tab" data-t="panques">Panqués</div>
+          <div class="pos-tab" data-t="velas">Velas</div>
           <div class="pos-tab" data-t="pedidos">Pedidos de hoy<span class="pos-badge" id="pos-badge-ped" style="display:none;"></span></div>
         </div>
         <div id="pos-buscar-wrap" style="display:none; margin-bottom:12px;">
@@ -568,6 +578,10 @@
       </div>
       <div class="cart-row" style="cursor:pointer;" onclick="abrirSeccion('panques')">
         <div class="cart-row-name">Panqués <span id="check-panques"></span></div>
+        <div>›</div>
+      </div>
+      <div class="cart-row" style="cursor:pointer;" onclick="abrirSeccion('velas')">
+        <div class="cart-row-name">Velas y toppers <span id="check-velas"></span></div>
         <div>›</div>
       </div>
       <div class="cart-row" style="cursor:pointer;" onclick="abrirSeccion('coronas')">
@@ -745,30 +759,30 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261203b"></script>
-<script src="js/catalogos.js?v=20261203b"></script>
-<script src="js/cuentas.js?v=20261203b"></script>
-<script src="js/inventario.js?v=20261203b"></script>
-<script src="js/sesion.js?v=20261203b"></script>
-<script src="js/transferencias.js?v=20261203b"></script>
-<script src="js/liga-pago.js?v=20261203b"></script>
-<script src="js/nuevo-pedido.js?v=20261203b"></script>
-<script src="js/pedidos.js?v=20261203b"></script>
-<script src="js/solicitudes.js?v=20261203b"></script>
-<script src="js/clientes.js?v=20261203b"></script>
-<script src="js/fidelidad.js?v=20261203b"></script>
-<script src="js/productos-dia.js?v=20261203b"></script>
-<script src="js/resumen.js?v=20261203b"></script>
-<script src="js/historial.js?v=20261203b"></script>
-<script src="js/domicilios.js?v=20261203b"></script>
-<script src="js/tickets.js?v=20261203b"></script>
-<script src="js/punto-venta.js?v=20261203b"></script>
-<script src="js/produccion.js?v=20261203b"></script>
-<script src="js/catalogo-fotos.js?v=20261203b"></script>
-<script src="js/finanzas.js?v=20261203b"></script>
-<script src="js/compras.js?v=20261203b"></script>
-<script src="js/interfaz.js?v=20261203b"></script>
-<script src="js/inicio.js?v=20261203b"></script>
+<script src="js/nucleo.js?v=20261203c"></script>
+<script src="js/catalogos.js?v=20261203c"></script>
+<script src="js/cuentas.js?v=20261203c"></script>
+<script src="js/inventario.js?v=20261203c"></script>
+<script src="js/sesion.js?v=20261203c"></script>
+<script src="js/transferencias.js?v=20261203c"></script>
+<script src="js/liga-pago.js?v=20261203c"></script>
+<script src="js/nuevo-pedido.js?v=20261203c"></script>
+<script src="js/pedidos.js?v=20261203c"></script>
+<script src="js/solicitudes.js?v=20261203c"></script>
+<script src="js/clientes.js?v=20261203c"></script>
+<script src="js/fidelidad.js?v=20261203c"></script>
+<script src="js/productos-dia.js?v=20261203c"></script>
+<script src="js/resumen.js?v=20261203c"></script>
+<script src="js/historial.js?v=20261203c"></script>
+<script src="js/domicilios.js?v=20261203c"></script>
+<script src="js/tickets.js?v=20261203c"></script>
+<script src="js/punto-venta.js?v=20261203c"></script>
+<script src="js/produccion.js?v=20261203c"></script>
+<script src="js/catalogo-fotos.js?v=20261203c"></script>
+<script src="js/finanzas.js?v=20261203c"></script>
+<script src="js/compras.js?v=20261203c"></script>
+<script src="js/interfaz.js?v=20261203c"></script>
+<script src="js/inicio.js?v=20261203c"></script>
 
 </body>
 </html>

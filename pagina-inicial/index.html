@@ -199,6 +199,7 @@ header.top{position:sticky;top:0;z-index:30;padding:12px 0 10px}
 .btn{display:block;width:100%;text-align:center;border-radius:999px;padding:15px;font-weight:700;font-size:15px}
 .btn.char{background:var(--char);color:var(--yeso)}
 .btn.wa{background:var(--wa);color:#fff}
+.btn.sec{background:transparent;color:var(--char);border:1.5px solid var(--char)}
 .btn:disabled{opacity:.6}
 
 /* ===== Catálogo ===== */
@@ -521,6 +522,7 @@ body.tecleando .barra{display:none}
       <b class="serif">¿Se te antojó algo?</b>
       <p>Escríbenos para apartártelo para hoy o para resolver cualquier duda. Por ahora los apartados se confirman por mensaje.</p>
       <a class="btn wa" id="loc-wa" target="_blank" rel="noopener">Apartar o preguntar por WhatsApp</a>
+      <a class="btn sec" id="loc-tel" href="tel:+526671437730" style="margin-top:10px;">Llamar al local · 667 143 7730</a>
     </div>
   </div>
 </div>
@@ -560,6 +562,7 @@ body.tecleando .barra{display:none}
 const SUPABASE_URL = "https://cmdiowwxpectngfidpuc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Maj56l0lrEIGoIhKtAcJnw_HpkWaHIL";
 const WHATSAPP = "526671390756"; // 52 + 10 dígitos, sin espacios
+const WHATSAPP_LOCAL = "526671437730"; // número del local: disponibilidad de vitrina (WhatsApp y llamadas)
 // Cómo encontrar el local en Google Maps (nombre del negocio + dirección)
 const LOCAL_MAPS = 'Connie Repostería Fina, Av. Teniente Juan de la Barrera Nte. 1141, Chapultepec, 80040 Culiacán Rosales, Sin.';
 document.getElementById('mapa-local').src = 'https://www.google.com/maps?q=' + encodeURIComponent(LOCAL_MAPS) + '&output=embed';
@@ -1145,7 +1148,8 @@ function alternarPrecios(){
 })();
 // ===== Lo que hay hoy en el local (lo guarda el punto de venta; sql/030) =====
 async function abrirLocal(){
-  document.getElementById('loc-wa').href = waLink('¡Hola! Vi lo que tienen hoy en el local y me gustaría apartar: ');
+  // Lo del local va al número del local (no al de pedidos)
+  document.getElementById('loc-wa').href = `https://wa.me/${WHATSAPP_LOCAL}?text=${encodeURIComponent('¡Hola! Vi lo que tienen hoy en el local y me gustaría apartar: ')}`;
   document.querySelector('.loc-apartar').style.display = '';
   mostrar('hoja-local');
   const cont = document.getElementById('loc-cont'), act = document.getElementById('loc-act');

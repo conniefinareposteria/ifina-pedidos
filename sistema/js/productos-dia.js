@@ -5,6 +5,7 @@ function itemsDeSeccion(sec){
   if(sec === 'cupcakes') return CUPCAKE_SABORES;
   if(sec === 'coronas') return CORONA_TIPOS;
   if(sec === 'panques') return PANQUE_PRODUCTOS;
+  if(sec === 'velas') return VELA_PRODUCTOS;
   return INDIVIDUAL_PRODUCTOS;
 }
 let seccionActual = null;
@@ -26,7 +27,7 @@ async function abrirProductosDia(){
     document.getElementById('productos-dia-msg').textContent = 'Error al cargar: ' + error.message;
     return;
   }
-  cierreDiaActual = data || { fecha, cupcakes:{}, individuales:{}, pasteles:{}, panques:{}, coronas:{}, corte_caja:{}, cupcakes_listo:false, individuales_listo:false, pasteles_listo:false, panques_listo:false, caja_listo:false, cerrado:false };
+  cierreDiaActual = data || { fecha, cupcakes:{}, individuales:{}, pasteles:{}, panques:{}, velas:{}, coronas:{}, corte_caja:{}, cupcakes_listo:false, individuales_listo:false, pasteles_listo:false, panques_listo:false, caja_listo:false, cerrado:false };
   actualizarChecksHub();
   cargarMermaCortesiaHoy();
 }
@@ -35,6 +36,7 @@ function actualizarChecksHub(){
   document.getElementById('check-individuales').innerHTML = cierreDiaActual.individuales_listo ? '<span class="check-ok">✓</span>' : '';
   document.getElementById('check-pasteles').innerHTML = cierreDiaActual.pasteles_listo ? '<span class="check-ok">✓</span>' : '';
   document.getElementById('check-panques').innerHTML = cierreDiaActual.panques_listo ? '<span class="check-ok">✓</span>' : '';
+  document.getElementById('check-velas').innerHTML = cierreDiaActual.velas_listo ? '<span class="check-ok">✓</span>' : '';
   document.getElementById('check-coronas').innerHTML = cierreDiaActual.coronas_listo ? '<span class="check-ok">✓</span>' : '';
   document.getElementById('check-caja').innerHTML = cierreDiaActual.caja_listo ? '<span class="check-ok">✓</span>' : '';
   const msg = document.getElementById('productos-dia-msg');
@@ -78,7 +80,7 @@ function abrirSeccion(tipo){
   }
   seccionActual = tipo;
   nivelSeccion = 'chooser';
-  const nombres = {cupcakes:'Cupcakes', individuales:'Cuchareables', pasteles:'Pasteles', panques:'Panqués', coronas:'Coronas ámbar'};
+  const nombres = {cupcakes:'Cupcakes', individuales:'Cuchareables', pasteles:'Pasteles', panques:'Panqués', velas:'Velas y toppers', coronas:'Coronas ámbar'};
   document.getElementById('seccion-titulo').textContent = nombres[tipo];
   document.getElementById('btn-guardar-seccion').style.display = 'none';
   document.getElementById('btn-finalizar-seccion').style.display = 'none';
@@ -137,7 +139,7 @@ async function abrirModoSeccion(modo){
 
   mostrarBuscadorSeccion(seccionActual !== 'coronas');
   document.getElementById('seccion-titulo').textContent =
-    ({cupcakes:'Cupcakes', individuales:'Cuchareables', panques:'Panqués', coronas:'Coronas ámbar'}[seccionActual]) + ' — ' + (modo === 'inicio' ? 'Inicio de día' : 'Cierre de día');
+    ({cupcakes:'Cupcakes', individuales:'Cuchareables', panques:'Panqués', velas:'Velas y toppers', coronas:'Coronas ámbar'}[seccionActual]) + ' — ' + (modo === 'inicio' ? 'Inicio de día' : 'Cierre de día');
   cont.innerHTML = '';
   const gris = 'background:var(--cream-deep); color:var(--muted);';
 

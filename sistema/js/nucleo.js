@@ -13,6 +13,8 @@ let individualesData = [];
 let coronasData = [];
 let panquesData = [];
 let PANQUE_PRODUCTOS = []; // se llena desde la tabla "panques" de Supabase
+let velasData = [];
+let VELA_PRODUCTOS = [];   // velas y toppers: tabla "velas" de Supabase (el nombre ya viene como se ve)
 let INDIVIDUAL_PRODUCTOS = []; // se llena desde la tabla "individuales" de Supabase
 let catalogosListos = null;
 // Fecha corta con día de la semana: '2026-12-03' → 'Jue 3 dic'

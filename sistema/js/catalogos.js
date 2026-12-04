@@ -21,6 +21,12 @@ async function cargarCatalogos(){
       sb.from('coronas').select('*'),
       sb.from('panques').select('*').order('nombre')
     ]);
+    // Velas y toppers (sql/054)
+    try { const rv = await sb.from('velas').select('*').order('orden'); if(rv.error) throw rv.error; velasData = rv.data || []; }
+    catch(e){ velasData = []; }
+    VELA_PRODUCTOS = velasData.map(r=> r.nombre);
+    // Extras de temporada (decoración navideña): si la tabla no existe todavía, simplemente no aparecen
+    sb.from('extras_temporada').select('*').then(r=>{ extrasTemporada = (r && r.data) || []; if(typeof actualizarCoronaUI === 'function') actualizarCoronaUI(); }, ()=>{});
     coronasData = cor.data || [];
     panquesData = pan.data || [];
     PANQUE_PRODUCTOS = panquesData.map(r=>formatNombre(r.nombre));
@@ -71,7 +77,22 @@ function precioCorona(tipo, tamano){
   const c = coronasData.find(r => (r.tipo||'').toLowerCase() === tipo && (r.tamano||'').toLowerCase() === tamano);
   return c ? Number(c.precio)||0 : 0;
 }
+// ---------- Decoración navideña (tabla extras_temporada; aparece solo dentro de sus fechas) ----------
+let extrasTemporada = [];
+function navidenaActiva(){
+  const hoy = fechaStrDesdeDate(new Date());
+  return extrasTemporada.some(r=> r.clave === 'navidena' && (!r.desde || r.desde <= hoy) && (!r.hasta || r.hasta >= hoy));
+}
+// Precio según el tamaño (null = ese tamaño no tiene precio: se escribe a mano)
+function precioNavidena(tamano){
+  const r = extrasTemporada.find(x=> x.clave === 'navidena' && String(x.tamano).toLowerCase() === String(tamano || '').toLowerCase());
+  return r ? Number(r.precio) || 0 : null;
+}
 function textoCorona(p){
+  const base = textoCoronaSola(p);
+  return p && p.deco_navidena ? [base, 'Decoración navideña'].filter(Boolean).join(' · ') : base;
+}
+function textoCoronaSola(p){
   if(!p || !p.corona_tipo) return '';
   if(p.corona_tipo === 'incluida') return 'Corona incluida';
   const tam = p.corona_tamano === 'mini' ? ' mini' : '';
@@ -113,6 +134,7 @@ const POS_CATS = {
   cupcakes:     { titulo:'Cupcakes',     tipo:'cupcake' },
   individuales: { titulo:'Cuchareables', tipo:'individual' },
   panques:      { titulo:'Panqués',      tipo:'panque' },
+  velas:        { titulo:'Velas',        tipo:'vela' },
   pasteles:     { titulo:'Pasteles',     tipo:'pastel' },
   coronas:      { titulo:'Coronas',      tipo:'corona' }
 };
@@ -120,6 +142,7 @@ function posPrecio(cat, nombre, tam){
   if(cat === 'cupcakes') return (individualesData.find(r=>r.nombre==='cupcake')||{}).precio ?? null;
   if(cat === 'individuales') return buscarPrecioIndividualCatalogo(nombre);
   if(cat === 'panques'){ const r = panquesData.find(x=>formatNombre(x.nombre) === nombre); return r ? r.precio : null; }
+  if(cat === 'velas'){ const r = velasData.find(x=> x.nombre === nombre); return r ? r.precio : null; }
   if(cat === 'pasteles'){ const r = tamanosData.find(x=>x.tamano === tam); return r ? r.precio : null; }
   return null;
 }
@@ -128,6 +151,7 @@ function posItemsCat(cat){
   if(cat === 'cupcakes') return CUPCAKE_SABORES;
   if(cat === 'individuales') return INDIVIDUAL_PRODUCTOS;
   if(cat === 'panques') return PANQUE_PRODUCTOS;
+  if(cat === 'velas') return VELA_PRODUCTOS;
   return PASTEL_SABORES;
 }
 // ---------- Coronas en el punto de venta ----------

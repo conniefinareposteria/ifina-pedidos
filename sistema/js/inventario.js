@@ -3,8 +3,8 @@
 // ---------- Existencias que se arrastran de un día a otro ----------
 // Lo que queda al cierre = Exis + IN − vendido en el punto de venta − merma − cortesía.
 // El Exis de un día es lo que quedó en el último día registrado (no importa qué día de la semana sea).
-const INV_CATS = ['cupcakes','individuales','panques','pasteles','coronas'];
-function invItems(cat){ return cat==='cupcakes' ? CUPCAKE_SABORES : cat==='individuales' ? INDIVIDUAL_PRODUCTOS : cat==='panques' ? PANQUE_PRODUCTOS : cat==='coronas' ? CORONA_TIPOS : PASTEL_SABORES; }
+const INV_CATS = ['cupcakes','individuales','panques','velas','pasteles','coronas'];
+function invItems(cat){ return cat==='cupcakes' ? CUPCAKE_SABORES : cat==='individuales' ? INDIVIDUAL_PRODUCTOS : cat==='panques' ? PANQUE_PRODUCTOS : cat==='velas' ? VELA_PRODUCTOS : cat==='coronas' ? CORONA_TIPOS : PASTEL_SABORES; }
 function invKeys(cat){
   const out = [];
   invItems(cat).forEach(n=>{ if(cat==='pasteles'){ out.push([n,'mini']); out.push([n,'chico']); } else out.push([n,'']); });
@@ -31,7 +31,7 @@ function vendidosPorDia(ventas, clase){
 }
 async function existenciaInicial(fecha){
   const { data: dias, error } = await sb.from('cierres_dia')
-    .select('fecha,cupcakes,individuales,panques,pasteles,coronas,cupcakes_listo,individuales_listo,panques_listo,pasteles_listo,coronas_listo')
+    .select('fecha,cupcakes,individuales,panques,velas,pasteles,coronas,cupcakes_listo,individuales_listo,panques_listo,velas_listo,pasteles_listo,coronas_listo')
     .lt('fecha', fecha).order('fecha', {ascending:false}).limit(21);
   if(error) throw error;
   const lista = (dias||[]).slice().reverse();

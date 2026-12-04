@@ -69,13 +69,26 @@ function precioBasePastel(){
   return opt && opt.dataset.precio ? Number(opt.dataset.precio) : 0;
 }
 let decoradoActual = 'no';
+let navidenaQuiere = null;   // 'si' | 'no' (solo en temporada)
+function navidenaPrecioActual(){ return navidenaQuiere === 'si' ? precioNavidena(document.getElementById('sel-tamano').value) : 0; }
 function recalcularPrecioPastel(){
   if(categoriaActual !== 'pastel') return;
+  calcularPrecioPastel();
+  actualizarFaltaPago();   // que "Falta por pagar" y el desglose se actualicen al cambiar tamaño, corona, etc.
+}
+function calcularPrecioPastel(){
   const base = precioBasePastel();
   let extra = 0;
   // Ámbar en un sabor que la incluye no cuesta; la de color siempre se cobra
   if(coronaQuiere === 'si' && coronaTipo && !(saborIncluyeCorona() && coronaTipo === 'ambar')) extra = precioCorona(coronaTipo, coronaTamanoActual());
+  const nav = navidenaPrecioActual();
   const hint = document.getElementById('precio-hint');
+  if(navidenaQuiere === 'si' && nav === null && decoradoActual !== 'si'){
+    // Tamaño sin precio de decoración navideña (cheesecake, plancha…): se escribe a mano
+    hint.innerHTML = `<b style="color:var(--rojo);">Decoración navideña en este tamaño: escribe el precio total.</b> Referencia: pastel ${fmtDinero(base)}${extra ? ' + corona ' + fmtDinero(extra) : ''}.`;
+    return;
+  }
+  extra += nav || 0;
   if(decoradoActual === 'si'){
     // El decorado se cotiza: el precio lo escribe quien captura (no se llena solo)
     hint.innerHTML = `<b style="color:var(--rojo);">Pastel decorado: escribe el precio total.</b> Referencia: pastel ${fmtDinero(base)}${extra ? ' + corona ' + fmtDinero(extra) : ''}.`;
@@ -104,12 +117,13 @@ function actualizarCoronaUI(){
   const wrap = document.getElementById('corona-wrap');
   const decWrap = document.getElementById('decorado-wrap');
   if(categoriaActual === 'pastel' && tamano && sabor && !llevaCorona(sabor, tamano)){
-    coronaQuiere = 'no'; coronaTipo = null; wrap.style.display = 'none';
+    coronaQuiere = 'no'; coronaTipo = null; wrap.style.display = 'none'; actualizarNavidenaUI();
     decWrap.style.display = puede('pedidos_decorados') ? 'block' : 'none'; recalcularPrecioPastel(); return;
   }
-  if(categoriaActual !== 'pastel' || !tamano || !sabor){ wrap.style.display = 'none'; decWrap.style.display = 'none'; recalcularPrecioPastel(); return; }
+  if(categoriaActual !== 'pastel' || !tamano || !sabor){ wrap.style.display = 'none'; decWrap.style.display = 'none'; actualizarNavidenaUI(); recalcularPrecioPastel(); return; }
   wrap.style.display = 'block';
   decWrap.style.display = puede('pedidos_decorados') ? 'block' : 'none';
+  actualizarNavidenaUI();
   const incluida = saborIncluyeCorona();
   // Siempre se pregunta: aunque el sabor la incluya, la pueden quitar o cambiar a color
   document.getElementById('corona-incluida').style.display = incluida ? 'block' : 'none';
@@ -123,7 +137,24 @@ function actualizarCoronaUI(){
   ponerCoronaChips();
   recalcularPrecioPastel();
 }
+// Decoración navideña: se pregunta en todos los pasteles mientras esté en temporada
+function actualizarNavidenaUI(){
+  const wrap = document.getElementById('navidena-wrap');
+  const tamano = document.getElementById('sel-tamano').value;
+  const ver = categoriaActual === 'pastel' && !!tamano && (navidenaActiva() || navidenaQuiere === 'si');
+  wrap.style.display = ver ? 'block' : 'none';
+  if(!ver){ if(!navidenaActiva()) navidenaQuiere = null; return; }
+  const pr = precioNavidena(tamano);
+  document.querySelector('#navidena-chips [data-nav="si"]').textContent = pr === null ? 'Sí (precio a mano)' : `Sí (+${fmtDinero(pr)})`;
+  document.querySelectorAll('#navidena-chips .chip').forEach(c=> c.classList.toggle('selected', c.dataset.nav === navidenaQuiere));
+}
+document.querySelectorAll('#navidena-chips .chip').forEach(chip=> chip.addEventListener('click', ()=>{
+  const antes = navidenaQuiere; navidenaQuiere = chip.dataset.nav;
+  if(navidenaQuiere === 'si' && antes !== 'si' && precioNavidena(document.getElementById('sel-tamano').value) === null) document.getElementById('precio').value = '';
+  actualizarNavidenaUI(); recalcularPrecioPastel();
+}));
 function reiniciarCorona(){
+  navidenaQuiere = null; document.getElementById('navidena-wrap').style.display = 'none';
   decoradoActual = 'no';
   document.querySelectorAll('#decorado-chips .chip').forEach(c=>c.classList.toggle('selected', c.dataset.dec === 'no'));
   document.getElementById('decorado-desc').value = '';
@@ -513,6 +544,7 @@ document.getElementById('sel-tamano').addEventListener('change', (e)=>{
   document.getElementById('precio').value = opt && opt.dataset.precio ? opt.dataset.precio : '';
 
   const selSabor = document.getElementById('sel-sabor-pastel');
+  const saborAntes = selSabor.value;   // si cambian de tamaño, el sabor se queda (si existe en el nuevo tamaño)
   selSabor.innerHTML = '<option value="">Selecciona...</option>';
   const esCheese = tamano.toLowerCase().includes('cheesecake');
   const lista = saboresPastelesData.filter(s=>{
@@ -525,6 +557,7 @@ document.getElementById('sel-tamano').addEventListener('change', (e)=>{
     opt.textContent = formatNombre(s.nombre);
     selSabor.appendChild(opt);
   });
+  if(saborAntes && lista.some(x=> x.nombre === saborAntes)) selSabor.value = saborAntes;
   actualizarCoronaUI();
 });
 document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
@@ -764,6 +797,9 @@ function leerProductoActual(){
         coronaDatos = { corona_tipo: coronaTipo, corona_tamano: tam, corona_color: coronaTipo === 'color' ? color : null, corona_precio: precioCorona(coronaTipo, tam) };
       }
     }
+    if(navidenaActiva() && !navidenaQuiere && !pedidoEnEdicion) return { err: 'Indica si el pastel lleva decoración navideña.' };
+    if(navidenaQuiere === 'si' && precioNavidena(tamano_o_sabor) === null && !(Number(document.getElementById('precio').value) > 0))
+      return { err: 'Lleva decoración navideña en un tamaño sin precio: escribe el precio total.' };
     if(decoradoActual === 'si'){
       if(!puede('pedidos_decorados')) return { err: 'Solo la directora puede agendar pasteles decorados.' };
       if(!document.getElementById('decorado-desc').value.trim()) return { err: 'Escribe la descripción del decorado.' };
@@ -780,7 +816,9 @@ function leerProductoActual(){
 
   const decorado = categoriaActual === 'pastel' && decoradoActual === 'si';
   return { producto: { categoria: categoriaActual, tamano_o_sabor, sabor, precio: precioCalculado || '0', ...coronaDatos,
-    decorado, decorado_descripcion: decorado ? document.getElementById('decorado-desc').value.trim() : null } };
+    decorado, decorado_descripcion: decorado ? document.getElementById('decorado-desc').value.trim() : null,
+    deco_navidena: categoriaActual === 'pastel' && navidenaQuiere === 'si',
+    deco_navidena_precio: categoriaActual === 'pastel' && navidenaQuiere === 'si' ? precioNavidena(tamano_o_sabor) : null } };
 }
 function agregarOtroProducto(){
   const msg = document.getElementById('msg'); msg.className = 'msg';
@@ -804,7 +842,7 @@ function quitarProductoPedido(i){ productosPedido.splice(i, 1); pintarProductosP
 function textoProducto(x){
   if(x.categoria === 'pastel'){
     const cor = x.corona_tipo === 'incluida' ? 'corona incluida' : x.corona_tipo === 'ambar' ? 'corona ámbar' : x.corona_tipo === 'color' ? 'corona de color' + (x.corona_color ? ' (' + x.corona_color + ')' : '') : '';
-    return ['Pastel ' + formatNombre(x.tamano_o_sabor), formatNombre(x.sabor), cor, x.decorado ? 'decorado' : '', x.nota_producto || ''].filter(Boolean).join(' · ');
+    return ['Pastel ' + formatNombre(x.tamano_o_sabor), formatNombre(x.sabor), cor, x.deco_navidena ? 'decoración navideña' : '', x.decorado ? 'decorado' : '', x.nota_producto || ''].filter(Boolean).join(' · ');
   }
   return ({cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués'}[x.categoria] || x.categoria) + ': ' + x.sabor + (x.nota_producto ? ' · ' + x.nota_producto : '');
 }
@@ -868,6 +906,7 @@ async function editarPedidoEnFormulario(p){
     selT.dispatchEvent(new Event('change'));
     const selS = document.getElementById('sel-sabor-pastel');
     ponerOpcion(selS, p.sabor);
+    navidenaQuiere = p.deco_navidena ? 'si' : (navidenaActiva() ? 'no' : null);
     if(p.decorado){ ponerDecorado('si'); document.getElementById('decorado-desc').value = p.decorado_descripcion || ''; }
     if(saborIncluyeCorona()){
       if(p.corona_tipo === 'color'){ coronaQuiere = 'si'; coronaTipo = 'color'; document.getElementById('corona-color').value = p.corona_color || ''; }

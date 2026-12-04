@@ -265,7 +265,7 @@ async function abrirDetalleDia(fecha){
       : '<div class="hint">No hubo pedidos con entrega este día.</div>'}`;
 
   cont.innerHTML = `
-    <div class="hz-abas"><a href="#hz-cupcakes">Cupcakes</a><a href="#hz-pasteles">Pasteles</a><a href="#hz-cuchareables">Cuchareables</a><a href="#hz-panques">Panqués</a><a href="#hz-corte">Corte de caja</a><a href="#hz-pedidos">Pedidos entregados</a></div>
+    <div class="hz-abas"><a href="#hz-cupcakes">Cupcakes</a><a href="#hz-pasteles">Pasteles</a><a href="#hz-cuchareables">Cuchareables</a><a href="#hz-panques">Panqués</a><a href="#hz-velas">Velas</a><a href="#hz-corte">Corte de caja</a><a href="#hz-pedidos">Pedidos entregados</a></div>
     ${ventaDia ? `<div class="hz-card hz-resumen-dia"><div><small>Venta del día</small><b>${fmtDinero(Math.round(ventaDia.total))}</b><span class="hint" style="margin:0;">vitrina ${fmtDinero(Math.round(ventaDia.mostrador.total))} + pedidos entregados ${fmtDinero(Math.round(ventaDia.pedidos.venta))}</span></div>
       ${dinero ? `<div><small>Dinero que entró</small><b>${fmtDinero(Math.round(dinero.B.total))}</b><span class="hint" style="margin:0;">local ${fmtDinero(Math.round(dinero.A.total))} + fuera del local ${fmtDinero(Math.round(dinero.B.total - dinero.A.total))}</span></div>` : ''}</div>` : ''}
     <div class="hint" style="margin:6px 0 0;">Existencia + Entradas − Vendidos − Merma − Cortesía = <b>Cierre</b>.</div>
@@ -273,6 +273,7 @@ async function abrirDetalleDia(fecha){
     <div id="hz-pasteles" class="hz-dos">${hzTablaInventario('Pasteles mini', mini, 'Sabor')}${hzTablaInventario('Pasteles chicos', chico, 'Sabor')}</div>
     <div id="hz-cuchareables">${hzTablaInventario('Cuchareables', filasDe('individuales', INDIVIDUAL_PRODUCTOS))}</div>
     <div id="hz-panques">${hzTablaInventario('Panqués', filasDe('panques', PANQUE_PRODUCTOS))}</div>
+    <div id="hz-velas">${hzTablaInventario('Velas y toppers', filasDe('velas', VELA_PRODUCTOS))}</div>
     <div id="hz-corte">${corte}</div>
     <div id="hz-pedidos">${bloquePed}</div>`;
   cont.querySelectorAll('.hz-abas a').forEach(a=> a.onclick = e=>{ e.preventDefault(); const el = document.querySelector(a.getAttribute('href')); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); });

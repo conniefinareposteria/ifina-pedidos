@@ -7,6 +7,8 @@
 let facDatos = [];
 let facTab = 'pendiente';
 let facCorreo = '';
+// Número de WhatsApp de los contadores (52 + 10 dígitos). Vacío = WhatsApp deja escoger el chat o grupo.
+const FAC_WHATSAPP_CONTADORES = '';
 
 const FAC_REGIMENES = { '601':'General de ley personas morales','603':'Personas morales con fines no lucrativos','605':'Sueldos y salarios',
   '606':'Arrendamiento','607':'Enajenación o adquisición de bienes','608':'Demás ingresos','610':'Residentes en el extranjero',
@@ -92,6 +94,7 @@ function tarjetaFactura(s){
     ${hecha ? `<details class="fac-ver"><summary>Ver datos</summary><pre class="fac-texto">${escHtml(textoFactura(s))}</pre></details>` : `<pre class="fac-texto">${escHtml(textoFactura(s))}</pre>`}
     <div class="fac-acc" style="margin-top:10px;">
       <button type="button" data-a="copiar">Copiar datos</button>
+      <button type="button" data-a="whatsapp">Mandar por WhatsApp</button>
       <button type="button" data-a="correo">Mandar por correo</button>
       ${hecha ? '<button type="button" data-a="pendiente">Regresar a por hacer</button>'
               : '<button type="button" class="primary" data-a="hecha">Marcar como facturada</button>'}
@@ -132,6 +135,11 @@ async function accionFactura(btn){
   if(a === 'copiar'){
     try { await navigator.clipboard.writeText(textoFactura(s)); msg.textContent = 'Datos copiados.'; }
     catch(e){ msg.textContent = 'No se pudo copiar. Mantén presionado el texto para copiarlo.'; }
+    return;
+  }
+  if(a === 'whatsapp'){
+    // Sin número fijo: WhatsApp pregunta a qué chat o grupo mandarlo (sirve para el grupo de los contadores)
+    window.open(`https://wa.me/${FAC_WHATSAPP_CONTADORES}?text=${encodeURIComponent(textoFactura(s))}`, '_blank');
     return;
   }
   if(a === 'correo'){

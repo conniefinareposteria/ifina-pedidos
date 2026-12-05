@@ -930,9 +930,13 @@ function pintarHP(){
   }
   // Decoración navideña: solo pasteles chico, mediano y grande, mientras esté vigente (precios en Supabase: extras_temporada)
   const pn = precioNavidenaWeb(hp.tamano);
-  const conNav = hp.grupo==='pastel' && !/mostachon|cheesecake|tresleches/.test(clave(hp.sabor)) && pn != null;
+  const navVigente = NAV_TAMANOS.some(t=> precioNavidenaWeb(t) != null);
+  const esPastelNav = hp.grupo==='pastel' && !/mostachon|cheesecake|tresleches/.test(clave(hp.sabor)) && navVigente;
+  const conNav = esPastelNav && pn != null;
   if(!conNav) hp.navidena = 'no';
-  document.getElementById('hp-nav-wrap').style.display = conNav ? 'block' : 'none';
+  // La pregunta se ve en todo pastel mientras esté vigente; en mini o plancha avisa que es solo para chico, mediano y grande
+  document.getElementById('hp-nav-wrap').style.display = esPastelNav ? 'block' : 'none';
+  if(esPastelNav && !conNav) document.getElementById('hp-nav').innerHTML = '<p class="desc" style="margin:0">Disponible en tamaño chico, mediano y grande.</p>';
   if(conNav) document.getElementById('hp-nav').innerHTML = [['no','No',null],['si','Sí',pn]].map(([v,t,p])=>`<button class="${hp.navidena===v?'on':''}" onclick="hp.navidena='${v}';pintarHP()">${hp.navidena===v?'✓ ':''}${t}${p!=null?' +'+dinero(p):''}</button>`).join('');
   // Base: dorada sin costo (por default) o blanca con su precio de Supabase (decoraciones → "Base blanca")
   const pb = precioBaseBlanca();

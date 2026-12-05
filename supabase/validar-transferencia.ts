@@ -379,7 +379,7 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   try { L = await leerComprobante(archivos); }
   catch (e) {
     // No se pudo leer (falla de la IA o foto muy borrosa): se guarda la foto para revisarla a mano
-    return guardar({ estado: "manual", detalle: "No se pudo leer el comprobante (" + String((e as Error).message || e).slice(0, 160) + "). Revísalo a mano o pide otra foto." });
+    return guardar({ estado: "manual", detalle: "No se pudo leer la foto (se ve borrosa, oscura o incompleta). Agrega otra foto del comprobante completo, derecha y con luz." });
   }
   if (!L) return { error: "No se pudo leer el comprobante." };
   if (!L.esComprobante) return { error: "Eso no parece un comprobante de transferencia." };
@@ -416,7 +416,7 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   const porSpei = destinos.filter((d) => d.receptor !== emisorLeido);
   if (emisorLeido && !porSpei.length) {
     return guardar({ ...base, cuenta_destino: destinos.length === 1 ? destinoATexto(destinos[0]) : null, estado: "manual",
-      detalle: MARCA_MISMO_BANCO + ": no pasa por Banxico. Revísala a mano en la app del banco." });
+      detalle: MARCA_MISMO_BANCO + (L.bancoOrigen ? " (" + L.bancoOrigen + " → " + L.bancoOrigen + ")" : "") + ": Banxico no registra las transferencias dentro del mismo banco, así que el sistema no la puede confirmar. Ve en la app del banco que llegó y toca \"Ya llegó\"." });
   }
 
   // ¿Qué falta para poder preguntar a Banxico? Sin clave de rastreo se puede buscar con el número de referencia.

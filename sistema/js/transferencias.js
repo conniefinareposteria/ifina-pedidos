@@ -13,7 +13,7 @@ const TR_MAX_FOTOS = 10;   // fotos por comprobante (cuando no cabe en una captu
 const TR_TEXTO = {
   liquidada:     { icono:'✓', titulo:'Sí llegó', clase:'ok' },
   no_encontrada: { icono:'!', titulo:'Banxico todavía no la encuentra', clase:'aviso' },
-  manual:        { icono:'?', titulo:'Revisar a mano', clase:'aviso' },
+  manual:        { icono:'!', titulo:'No se pudo confirmar todavía', clase:'aviso' },
   otra_cuenta:   { icono:'✕', titulo:'No es a la cuenta del negocio', clase:'mal' },
 };
 
@@ -38,7 +38,10 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     if(r.error){ res.innerHTML = `<div class="tr-card mal"><b>✕ No se pudo revisar</b><div>${escHtml(r.error)}</div></div>`; return; }
     const faltan = Array.isArray(r.faltan) && r.faltan.length ? r.faltan : null;
     const t = r.duplicada ? { icono:'✕', titulo:'Comprobante repetido', clase:'mal' }
-      : faltan ? { icono:'!', titulo:'Falta información en el comprobante', clase:'aviso' } : (TR_TEXTO[r.estado] || TR_TEXTO.manual);
+      : faltan ? { icono:'!', titulo:'En el comprobante no se ve: ' + faltan.join(', '), clase:'aviso' }
+      : /^Es del mismo banco/.test(r.detalle || '') ? { icono:'!', titulo:'Mismo banco: Banxico no la registra', clase:'aviso' }
+      : /Banxico la registra el/.test(r.detalle || '') ? { icono:'!', titulo:'Se confirma el siguiente día hábil', clase:'aviso' }
+      : (TR_TEXTO[r.estado] || TR_TEXTO.manual);
     const esperado = Number(montoEsperado ? montoEsperado() : 0) || 0;
     const difMonto = r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009;
     const datos = [r.monto ? fmtDinero(r.monto) : '', r.ordenante ? 'de ' + r.ordenante : '', r.banco_emisor_nombre ? '(' + r.banco_emisor_nombre + ')' : ''].filter(Boolean).join(' ');
@@ -203,7 +206,7 @@ ${URL_PAGO}${data.token}` });
       if(r.estado === 'manual') return confirm('Esta transferencia no se puede confirmar con Banxico en este momento.\n' + (r.detalle || '') + '\n\n¿Ya revisaste en la app del banco que el dinero está DISPONIBLE (no retenido)?');
       return true;
     }
-    if(r.error){ return confirm('No se pudo revisar el comprobante (' + r.error + ').\n¿Guardar el pago de todas formas? Revísalo a mano en el banco.'); }
+    if(r.error){ return confirm('No se pudo revisar el comprobante (' + r.error + ').\n¿Guardar el pago de todas formas? Confirma en la app del banco que llegó.'); }
     const min = opc.fechaMinima ? opc.fechaMinima() : '';
     if(r.fecha && min && r.fecha < min && !confirm('Ojo: la transferencia es de antes de que se capturara el pedido.\nPuede ser un comprobante viejo que ya se usó para otra cosa. ¿Seguro que es de este pedido?')) return false;
     if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009 && !c.montoAProposito){

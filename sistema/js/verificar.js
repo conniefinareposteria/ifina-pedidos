@@ -92,7 +92,7 @@ function pintarVerificar(){
 }
 function tarjetaVerTrans(t){
   const de = t.folio ? `Pedido P-${t.folio}${t.cliente ? ' · ' + escHtml(t.cliente) : ''}` : t.venta_id ? `Venta L-${t.venta_id}` : 'Sin ligar a un pago';
-  const estado = t.estado === 'otra_cuenta' ? 'A otra cuenta' : esMismoBanco(t) ? 'Mismo banco: revisar en la app' : t.estado === 'no_encontrada' ? 'Banxico no la encuentra' : 'Faltan datos';
+  const estado = t.estado === 'otra_cuenta' ? 'A otra cuenta' : esMismoBanco(t) ? 'Mismo banco: Banxico no la registra' : t.estado === 'no_encontrada' ? 'Banxico no la encuentra' : 'Faltan datos';
   return `<div class="ver-card" id="ver-t-${t.id}">
     <div class="ver-cab"><div><b>${verMonto(t.monto)}</b> · ${escHtml(t.banco_emisor_nombre || 'Banco sin leer')}${t.ordenante ? ' · ' + escHtml(t.ordenante) : ''}
       <small>${escHtml(de)} · ${t.fecha ? 'Transferencia del ' + escHtml(verFecha(t.fecha)) : 'Sin fecha'} · subida ${escHtml(verFecha(t.created_at))}${t.veces > 1 ? ' · se subió ' + t.veces + ' veces' : ''}</small></div>
@@ -101,7 +101,7 @@ function tarjetaVerTrans(t){
     <div class="ver-acc">
       <label class="ver-btn"><input type="file" accept="image/*,application/pdf" multiple hidden onchange="agregarFotoVerificar(${t.id}, this)">Agregar foto</label>
       ${esMismoBanco(t) ? '' : `<button type="button" onclick="releerVerificar(${t.id}, this)">Volver a revisar</button>`}
-      <button type="button" class="ver-mano" onclick="confirmarManoVerificar(${t.id})">Ya lo vi en el banco</button>
+      <button type="button" class="ver-mano" onclick="confirmarManoVerificar(${t.id})">Ya llegó (lo vi en la app)</button>
     </div>
     <div class="hint ver-msg" style="margin:6px 0 0;"></div></div>`;
 }

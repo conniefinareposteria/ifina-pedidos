@@ -734,8 +734,8 @@ function hechoHtml(r, esCheese){
 // "?" junto al nombre: al tocarlo se despliega la receta dentro de la misma tarjeta (sin ventanas encima)
 function nombreConReceta(nombre, receta){
   if(!receta) return `<div class="t serif">${esc(nombre)}</div>`;
-  return `<div class="t serif">${esc(nombre)}<button type="button" class="q" aria-label="Ver la receta de ${esc(nombre)}" aria-expanded="false" onclick="verReceta(event, this)">?</button></div>
-    <div class="receta" hidden><div class="caps">La receta</div><div class="hecho mini">${receta}</div></div>`;
+  return `<div class="t serif">${esc(nombre)}<button type="button" class="q" aria-label="Ver de qué está hecho ${esc(nombre)}" aria-expanded="false" onclick="verReceta(event, this)">?</button></div>
+    <div class="receta" hidden><div class="caps">De qué está hecho</div><div class="hecho mini">${receta}</div></div>`;
 }
 function verReceta(e, b){
   e.stopPropagation(); e.preventDefault();
@@ -746,7 +746,7 @@ function recetaDe(r, esCheese){
   const h = hechoHtml(r, esCheese) + (!esCheese && r.descripcion ? `<div><span>Además</span>${esc(r.descripcion)}</div>` : '');
   return h || '';
 }
-const AYUDA_RECETA = '<p class="ayuda-receta">Toca el <span class="q falso">?</span> junto a cada nombre para descubrir su receta: pan, relleno y betún.</p>';
+const AYUDA_RECETA = '<p class="ayuda-receta">Toca el <span class="q falso">?</span> junto a cada nombre para ver de qué está hecho: pan, relleno y betún.</p>';
 function cardCantidad(tipo, r, precio){
   const it = carrito.find(x=>x.tipo===tipo && x.nombre===r.nombre);
   const n = it ? it.qty : 0;

@@ -108,7 +108,14 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     if(!fs.length) return;
     try{
       const nuevos = await Promise.all(fs.map(archivoABase64));
-      if(agregaAlMismo()) return await llamar({ accion:'releer', id: c.registro.id, archivos: nuevos.map(a=>({ archivo: a.base64, tipo: a.tipo })) });
+      if(agregaAlMismo()){
+        const previos = c.archivos.slice();
+        await llamar({ accion:'releer', id: c.registro.id, archivos: nuevos.map(a=>({ archivo: a.base64, tipo: a.tipo })) });
+        // Si la función en Supabase todavía es la versión anterior (no conoce "releer"), se manda todo junto como antes
+        if(c.registro && c.registro.error && /no válida/i.test(c.registro.error)) return await enviar([...previos, ...nuevos]);
+        c.archivos = [...previos, ...nuevos].slice(0, TR_MAX_FOTOS);
+        return;
+      }
       await enviar(nuevos);
     }
     catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }

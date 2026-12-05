@@ -579,3 +579,17 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .fac-acc button.primary{ background:var(--cocoa); color:var(--yeso); }
 .fac-acc button.fac-cancelar{ border:none; background:none; font-weight:600; }
 .fac-ver summary{ cursor:pointer; color:var(--cocoa-soft); font-size:14px; margin:10px 0 0; }
+
+/* Pedidos → Pendientes por verificar */
+.ver-barra{ text-align:left; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:14px; }
+.ver-barra button{ width:auto; padding:10px 16px; }
+.ver-h{ text-align:left; font-size:16px; margin:18px 0 8px; display:flex; align-items:center; gap:8px; }
+.ver-h span{ background:var(--cocoa); color:var(--yeso); border-radius:999px; font-size:12px; padding:2px 9px; }
+.ver-card{ text-align:left; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+.ver-cab{ display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+.ver-cab small{ display:block; color:var(--cocoa-soft); font-size:13px; margin-top:3px; }
+.ver-estado{ font-size:12px; font-weight:700; border:1.5px solid var(--cocoa); border-radius:999px; padding:3px 10px; white-space:nowrap; }
+.ver-detalle{ font-size:14px; margin-top:8px; line-height:1.45; }
+.ver-acc{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.ver-acc button, .ver-btn{ width:auto; padding:8px 14px; border-radius:999px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; }
+.ver-acc .ver-mano{ border:none; text-decoration:underline; font-weight:600; }

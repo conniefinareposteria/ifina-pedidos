@@ -31,7 +31,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
 
   function pintar(){
     const r = c.registro;
-    etiqueta.textContent = c.leyendo ? 'Revisando…' : (r ? 'Cambiar comprobante' : 'Subir foto o PDF del comprobante');
+    etiqueta.textContent = c.leyendo ? 'Revisando…' : (r ? (agregaAlMismo() ? 'Agregar otra foto a este comprobante' : 'Cambiar comprobante') : 'Subir foto o PDF del comprobante');
     cont.querySelector('.tr-subir').classList.toggle('ocupado', c.leyendo);
     if(c.leyendo){ res.innerHTML = '<div class="tr-card">Leyendo el comprobante y consultando a Banxico…</div>'; return; }
     if(!r){ res.innerHTML = ''; return; }
@@ -89,6 +89,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       } else c.registro = data && data.error ? { error: data.error } : data;
     }catch(e){ c.registro = { error: String(e.message || e) }; }
     c.leyendo = false; pintar();
+    if(opc.alTerminar) try{ opc.alTerminar(c.registro); }catch(_){}
   }
 
   // Manda hasta 10 fotos del mismo comprobante
@@ -97,10 +98,16 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     c.archivos = lista.slice(0, TR_MAX_FOTOS);
     return llamar({ accion:'validar', archivos: c.archivos.map(a=>({ archivo: a.base64, tipo: a.tipo })), monto_esperado: Number(montoEsperado ? montoEsperado() : 0) || 0 });
   }
+  // Si ya hay un comprobante pendiente, las fotos nuevas se AGREGAN a ese mismo (se vuelve a leer con todas, sin perder lo que ya se leyó)
+  function agregaAlMismo(){ const r = c.registro; return !!(r && r.id && !r.duplicada && r.estado !== 'liquidada' && r.estado !== 'otra_cuenta'); }
   input.addEventListener('change', async ()=>{
     const fs = Array.from(input.files || []).slice(0, TR_MAX_FOTOS); input.value = '';
     if(!fs.length) return;
-    try{ await enviar(await Promise.all(fs.map(archivoABase64))); }
+    try{
+      const nuevos = await Promise.all(fs.map(archivoABase64));
+      if(agregaAlMismo()) return await llamar({ accion:'releer', id: c.registro.id, archivos: nuevos.map(a=>({ archivo: a.base64, tipo: a.tipo })) });
+      await enviar(nuevos);
+    }
     catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
   });
 
@@ -183,12 +190,13 @@ ${URL_PAGO}${data.token}` });
     if(r.estado === 'otra_cuenta'){ alert('El comprobante es a otra cuenta, no a la del negocio.'); return false; }
     const esperado = Number(montoEsperado ? montoEsperado() : 0) || 0;
     const faltan = Array.isArray(r.faltan) && r.faltan.length ? r.faltan.join(', ') : '';
-    if(faltan && opc.estricto){ alert('En el comprobante no se ve: ' + faltan + '.\nPide otra foto donde se vea (puedes agregar más fotos). No se puede cobrar hasta que Banxico la confirme.'); return false; }
+    const PEND = '\n\nSi lo guardas, queda en Pedidos → "Pendientes por verificar" y se vuelve a revisar con el botón "Revisar todas".';
+    if(faltan && opc.estricto){ return confirm('En el comprobante no se ve: ' + faltan + '.\nPuedes agregar otra foto, o revisar en la app del banco que el dinero llegó.\n¿Guardar la venta como pendiente por verificar?' + PEND); }
     if(faltan && !confirm('En el comprobante no se ve: ' + faltan + '. No se pudo confirmar con Banxico.\n¿Guardar el pago de todas formas? Revísalo en la app del banco.')) return false;
     // Caja: sin excepciones (la venta no se guarda hasta que la transferencia esté confirmada)
     if(opc.estricto){
       if(r.error){ alert('No se pudo revisar el comprobante (' + r.error + ').\nIntenta de nuevo o cobra con otro método.'); return false; }
-      if(r.estado === 'no_encontrada'){ alert('Banxico todavía no encuentra esta transferencia.\nEspera unos minutos y toca "Volver a revisar". No se puede cobrar hasta que diga "Sí llegó".'); return false; }
+      if(r.estado === 'no_encontrada' && !confirm('Banxico todavía no encuentra esta transferencia.\nRevisa en la app del banco que el dinero llegó.\n¿Guardar la venta como pendiente por verificar?' + PEND)) return false;
       const minCaja = (opc.fechaMinima && opc.fechaMinima()) || fechaHoyStr();
       if(r.fecha && r.fecha < minCaja){ alert(minCaja < fechaHoyStr() ? 'La transferencia es de antes de que se capturara el pedido. No se puede usar.' : 'La transferencia no es de hoy. En caja solo se aceptan transferencias de hoy.'); return false; }
       if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009){ alert(`El comprobante es por ${fmtDinero(r.monto)} y la parte de transferencia de la venta es ${fmtDinero(esperado)}.\nTienen que ser iguales: corrige el monto de transferencia.`); return false; }

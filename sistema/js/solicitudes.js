@@ -14,7 +14,9 @@ function elegirSeccionPedidos(s){
   document.querySelectorAll('#pedidos-secciones .chip').forEach(c=> c.classList.toggle('selected', c.dataset.s === s));
   document.getElementById('pedidos-porconfirmar').style.display = s === 'porconfirmar' ? 'block' : 'none';
   document.getElementById('pedidos-confirmados').style.display = s === 'confirmados' ? 'block' : 'none';
+  document.getElementById('pedidos-verificar').style.display = s === 'verificar' ? 'block' : 'none';
   if(s === 'porconfirmar') cargarSolicitudes();
+  if(s === 'verificar') cargarVerificar();
 }
 
 // Se llama al entrar a Pedidos: muestra las dos secciones (solo directora) y el número por confirmar
@@ -24,11 +26,13 @@ async function refrescarSeccionesPedidos(){
     chips.style.display = 'none';
     document.getElementById('pedidos-porconfirmar').style.display = 'none';
     document.getElementById('pedidos-confirmados').style.display = 'block';
+    document.getElementById('pedidos-verificar').style.display = 'none';
     return;
   }
   chips.style.display = 'flex';
   elegirSeccionPedidos(seccionPedidos);
   if(seccionPedidos !== 'porconfirmar') await cargarSolicitudes(true);
+  if(seccionPedidos !== 'verificar') cargarVerificar(true);
 }
 
 function ponerConteoSolicitudes(n){

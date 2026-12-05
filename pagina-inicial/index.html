@@ -530,6 +530,7 @@ body.tecleando .barra{display:none}
     </div>
     <div id="hp-nav-wrap" style="display:none">
       <div class="caps lbl">¿Lo quieres con decoración navideña?</div>
+      <div class="desc" style="margin:-4px 0 10px">Es en lugar de la corona: el pastel lleva una u otra.</div>
       <div class="ch" id="hp-nav"></div>
     </div>
     <div id="hp-base-wrap" style="display:none">
@@ -926,7 +927,7 @@ function pintarHP(){
   if(lleva){
     const tc = (hp.tamano||'').toLowerCase()==='mini' ? 'mini' : 'normal';
     const ops = [['no','Sin corona',null],['ambar', hp.incluye ? 'Ámbar · incluida' : 'Ámbar', hp.incluye ? null : precioCorona('ambar',tc)]];
-    document.getElementById('hp-cor').innerHTML = ops.map(([v,t,p])=>`<button class="${hp.corona===v?'on':''}" onclick="hp.corona='${v}';pintarHP()">${hp.corona===v?'✓ ':''}${t}${p!=null?' +'+dinero(p):''}</button>`).join('');
+    document.getElementById('hp-cor').innerHTML = ops.map(([v,t,p])=>`<button class="${hp.corona===v?'on':''}" onclick="hp.corona='${v}';if(hp.corona!=='no')hp.navidena='no';pintarHP()">${hp.corona===v?'✓ ':''}${t}${p!=null?' +'+dinero(p):''}</button>`).join('');
   }
   // Decoración navideña: solo pasteles chico, mediano y grande, mientras esté vigente (precios en Supabase: extras_temporada)
   const pn = precioNavidenaWeb(hp.tamano);
@@ -937,7 +938,7 @@ function pintarHP(){
   // La pregunta se ve en todo pastel mientras esté vigente; en mini o plancha avisa que es solo para chico, mediano y grande
   document.getElementById('hp-nav-wrap').style.display = esPastelNav ? 'block' : 'none';
   if(esPastelNav && !conNav) document.getElementById('hp-nav').innerHTML = '<p class="desc" style="margin:0">Disponible en tamaño chico, mediano y grande.</p>';
-  if(conNav) document.getElementById('hp-nav').innerHTML = [['no','No',null],['si','Sí',pn]].map(([v,t,p])=>`<button class="${hp.navidena===v?'on':''}" onclick="hp.navidena='${v}';pintarHP()">${hp.navidena===v?'✓ ':''}${t}${p!=null?' +'+dinero(p):''}</button>`).join('');
+  if(conNav) document.getElementById('hp-nav').innerHTML = [['no','No',null],['si','Sí',pn]].map(([v,t,p])=>`<button class="${hp.navidena===v?'on':''}" onclick="hp.navidena='${v}';if(hp.navidena==='si')hp.corona='no';pintarHP()">${hp.navidena===v?'✓ ':''}${t}${p!=null?' +'+dinero(p):''}</button>`).join('');
   // Base: dorada sin costo (por default) o blanca con su precio de Supabase (decoraciones → "Base blanca")
   const pb = precioBaseBlanca();
   const conBase = hp.grupo==='pastel' && pb != null;

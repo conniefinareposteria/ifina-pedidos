@@ -151,6 +151,8 @@ function actualizarNavidenaUI(){
 document.querySelectorAll('#navidena-chips .chip').forEach(chip=> chip.addEventListener('click', ()=>{
   const antes = navidenaQuiere; navidenaQuiere = chip.dataset.nav;
   if(navidenaQuiere === 'si' && antes !== 'si' && precioNavidena(document.getElementById('sel-tamano').value) === null) document.getElementById('precio').value = '';
+  // Decoración navideña o corona, no las dos (por el tamaño del pastel no caben)
+  if(navidenaQuiere === 'si' && coronaQuiere === 'si'){ coronaQuiere = 'no'; coronaTipo = null; document.getElementById('corona-color').value = ''; actualizarCoronaUI(); }
   actualizarNavidenaUI(); recalcularPrecioPastel();
 }));
 function reiniciarCorona(){
@@ -170,6 +172,7 @@ document.querySelectorAll('#corona-si-no-chips .chip').forEach(chip=>{
   chip.addEventListener('click', ()=>{
     coronaQuiere = chip.dataset.corona;
     if(coronaQuiere === 'no'){ coronaTipo = null; document.getElementById('corona-color').value = ''; }
+    if(coronaQuiere === 'si' && navidenaQuiere === 'si') navidenaQuiere = 'no';   // corona o decoración navideña, no las dos
     actualizarCoronaUI();
   });
 });
@@ -182,7 +185,8 @@ document.querySelectorAll('#corona-tipo-chips .chip').forEach(chip=>{
 });
 // Al elegir sabor: si incluye corona, queda marcada la ámbar incluida; si no, se tiene que contestar
 document.getElementById('sel-sabor-pastel').addEventListener('change', ()=>{
-  if(saborIncluyeCorona()){ coronaQuiere = 'si'; coronaTipo = 'ambar'; }
+  if(navidenaQuiere === 'si'){ coronaQuiere = 'no'; coronaTipo = null; }
+  else if(saborIncluyeCorona()){ coronaQuiere = 'si'; coronaTipo = 'ambar'; }
   else { coronaQuiere = null; coronaTipo = null; }
   document.getElementById('corona-color').value = '';
   actualizarCoronaUI();

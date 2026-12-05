@@ -12,7 +12,7 @@ function q(t){ const f=[]; let op='select', payload=null, single=false, maybe=fa
     order(k,o){ord={k,asc:!o||o.ascending!==false};return b}, limit(n){lim=n;return b},
     insert(p){op='insert';payload=p;return b}, update(p){op='update';payload=p;return b}, single(){single=true;return b}, maybeSingle(){maybe=true;return b},
     then(res,rej){ return Promise.resolve(run()).then(res,rej);} }; return b; }
-const USERS=[], STORAGE={}; globalThis.__ADMIN = { from:q, storage:{ from:(b)=>({ upload: async(ruta, bytes)=>{ STORAGE[b+'/'+ruta]=bytes.length; return {error:null}; } }) }, auth:{getUser:async(t)=>({data:{user:t?{id: globalThis.__UID || 'u-colab'}:null}}),
+const USERS=[], STORAGE={}; globalThis.__ADMIN = { from:q, storage:{ from:(b)=>({ upload: async(ruta, bytes)=>{ STORAGE[b+'/'+ruta]=bytes.length; return {error:null}; }, download: async(ruta)=> STORAGE[b+'/'+ruta] ? {data:new Blob([new Uint8Array([65,65,65])]), error:null} : {data:null, error:{message:'no'}} }) }, auth:{getUser:async(t)=>({data:{user:t?{id: globalThis.__UID || 'u-colab'}:null}}),
     admin:{ createUser: async(o)=>{ if(USERS.some(u=>u.email===o.email)) return {data:null,error:{message:'already registered'}}; const u={id:'user-'+(USERS.length+1), email:o.email, password:o.password}; USERS.push(u); return {data:{user:u},error:null}; },
       updateUserById: async(id,o)=>{ const u=USERS.find(x=>x.id===id); if(!u) return {error:{message:'no user'}}; Object.assign(u,o); return {data:{user:u},error:null}; },
       listUsers: async()=>({data:{users:USERS}}) } },
@@ -42,7 +42,7 @@ globalThis.fetch = async (url, o={})=>{ url=String(url); const H=new Headers(o.h
     consultas++; const p=new URLSearchParams(o.body); log.push(p.get('fecha')+' '+p.get('emisor')+'→'+p.get('receptor')+' '+p.get('cuenta').slice(-4)+' $'+p.get('monto'));
     if(consultas>LIMITE) return resp(200,'<html>Error La imagen de seguridad no fue ingresada correctamente. Favor de validar.</html>');
     const [d,m,a]=p.get('fecha').split('-');
-    const x=BANXICO.find(t=>t.clave===p.get('criterio')&&t.fecha===`${a}-${m}-${d}`&&t.emisor===p.get('emisor')&&t.receptor===p.get('receptor')&&t.cuenta===p.get('cuenta')&&Math.abs(t.monto-Number(p.get('monto')))<0.001);
+    const x=BANXICO.find(t=>(p.get('tipoCriterio')==='R' ? t.referencia : t.clave)===p.get('criterio')&&t.fecha===`${a}-${m}-${d}`&&t.emisor===p.get('emisor')&&t.receptor===p.get('receptor')&&t.cuenta===p.get('cuenta')&&Math.abs(t.monto-Number(p.get('monto')))<0.001);
     if(!x) return resp(200,'<html>Error [BE] No se encontró ningún pago con la información proporcionada. Verifique e intente nuevamente.</html>');
     if(x.modo) return resp(200, sinCep(x));
     return resp(200,'<div>Descargar CEP</div><a href="descarga.do?formato=XML">XML</a>',{'set-cookie':['JSESSIONID=abc; path=/']});
@@ -111,7 +111,7 @@ IA.cuenta_destino_ultimos='7997';
 
 reset(); DB.transferencias.length=0;
 IA={...IA, clave_rastreo:null}; r=await call({accion:'validar', archivos:A, monto_esperado:350});
-ok('sin clave de rastreo: dice qué falta', r.estado==='manual' && (r.faltan||[]).join()==='la clave de rastreo', JSON.stringify(r));
+ok('sin clave de rastreo: dice qué falta', r.estado==='manual' && (r.faltan||[]).join()==='la clave de rastreo (o el número de referencia)', JSON.stringify(r));
 IA.clave_rastreo='50113310TRANSBPI17631230';
 
 reset(); DB.transferencias.length=0;
@@ -209,7 +209,7 @@ reset(); r=await call({accion:'liga_pagar', token:'tok_venta4venta4venta4ve', ar
 ok('transferencia vieja (1 nov) → no es de hoy', r.resultado?.estado==='mal' && /no es de hoy/.test(r.resultado.texto), JSON.stringify(r.resultado));
 IA={...IA, clave_rastreo:null, fecha_operacion:null};
 reset(); r=await call({accion:'liga_pagar', token:'tok_venta4venta4venta4ve', archivos:A}, false);
-ok('no se ven clave y fecha → le dice al cliente qué falta', r.resultado?.estado==='mal' && /clave de rastreo y la fecha/.test(r.resultado.texto), JSON.stringify(r.resultado));
+ok('no se ven clave y fecha → le dice al cliente qué falta', r.resultado?.estado==='mal' && /clave de rastreo \(o el número de referencia\) y la fecha/.test(r.resultado.texto), JSON.stringify(r.resultado));
 
 // ===== LIGA DE PEDIDO =====
 console.log('\nLIGA DE PEDIDO');
@@ -312,5 +312,39 @@ ok('pedido: Banxico aún no la da → el cliente ve "espera" y les llega aviso p
 const avMedio=DB.avisos.length;
 reset(); r=await call({accion:'liga_pagar', token:ligaCliente.token, archivos:A}, false);
 ok('  ...si lo vuelve a subir, no repite el aviso', DB.avisos.length===avMedio, DB.avisos.length+' vs '+avMedio);
+
+
+// ===== NUEVO: referencia, mismo banco, volver a leer =====
+console.log('\nREFERENCIA / MISMO BANCO / VOLVER A LEER');
+globalThis.__UID='u-dir';
+reset(); DB.transferencias.length=0;
+BANXICO=[{clave:'SANT2026XYZ', referencia:'1234567', fecha:'2026-12-02', emisor:'40014', receptor:'40072', cuenta:'072730013832057231', monto:1600, ordenante:'ANA'}];
+IA={es_comprobante:true, clave_rastreo:null, referencia_numerica:'1234567', fecha_operacion:'2026-12-02', monto:'$1,600.00', banco_origen:'Santander', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
+r=await call({accion:'validar', archivos:A, monto_esperado:1600});
+ok('Santander sin clave de rastreo pero con número de referencia: Banxico la confirma', r.estado==='liquidada', JSON.stringify(r)+' '+log);
+
+reset(); DB.transferencias.length=0;
+IA={es_comprobante:true, clave_rastreo:null, fecha_operacion:'2026-12-03', monto:'$350.00', banco_origen:'Banorte', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
+r=await call({accion:'validar', archivos:A, monto_esperado:350});
+ok('Banorte → Banorte sin clave: dice "mismo banco", no pide otra foto', r.estado==='manual' && /mismo banco/.test(r.detalle) && !(r.faltan||[]).length && consultas===0, JSON.stringify(r));
+
+reset(); DB.transferencias.length=0;
+IA={es_comprobante:true, clave_rastreo:null, fecha_operacion:'2026-12-02', monto:'$1,600.00', banco_origen:'Santander', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
+r=await call({accion:'validar', archivos:A, monto_esperado:1600});
+const idPend=r.id, totalAntes=DB.transferencias.length;
+ok('sin clave ni referencia: queda pendiente con su foto guardada', r.estado==='manual' && (r.archivos||[]).length===1, JSON.stringify(r));
+IA={...IA, referencia_numerica:'1234567'};
+reset(); r=await call({accion:'releer', id:idPend, archivos:[{archivo:'BBBB',tipo:'image/jpeg'}]});
+ok('agregar otra foto a la misma: se vuelve a leer con las dos y se confirma', r.estado==='liquidada' && r.id===idPend && (r.archivos||[]).length===2, JSON.stringify(r)+' '+log);
+ok('  ...no crea otro registro', DB.transferencias.length===totalAntes, DB.transferencias.length+' vs '+totalAntes);
+
+reset(); DB.transferencias.length=0;
+IA={es_comprobante:true, clave_rastreo:null, fecha_operacion:'2026-12-02', monto:'$1,600.00', banco_origen:'Santander', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
+const p1=await call({accion:'validar', archivos:A, monto_esperado:1600});
+const p2=await call({accion:'validar', archivos:A, monto_esperado:1600});
+IA={...IA, referencia_numerica:'1234567'};   // "ajuste nuevo": ahora sí se lee la referencia
+reset(); r=await call({accion:'revisar_pendientes', ids:[p1.id, p2.id]});
+ok('botón revisar todas: vuelve a leer las guardadas sin tomar otra foto', (r.resultados||[]).filter(x=>x.estado==='liquidada').length>=1, JSON.stringify(r));
+globalThis.__UID=undefined;
 
 console.log('\n' + (fallas ? fallas+' FALLAS' : 'TODO BIEN'));

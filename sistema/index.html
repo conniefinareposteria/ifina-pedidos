@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261204a">
-<link rel="stylesheet" href="css/tema.css?v=20261204a">
+<link rel="stylesheet" href="css/base.css?v=20261204b">
+<link rel="stylesheet" href="css/tema.css?v=20261204b">
 </head>
 <body>
 
@@ -356,8 +356,10 @@
     <div class="chip-group" id="pedidos-secciones" style="display:none; margin-bottom:14px;">
       <div class="chip" data-s="porconfirmar" onclick="elegirSeccionPedidos('porconfirmar')">Por confirmar</div>
       <div class="chip selected" data-s="confirmados" onclick="elegirSeccionPedidos('confirmados')">Confirmados</div>
+      <div class="chip" data-s="verificar" onclick="elegirSeccionPedidos('verificar')">Pendientes por verificar</div>
     </div>
     <div id="pedidos-porconfirmar" style="display:none;"><div id="solicitudes-contenido" class="loading">Cargando…</div></div>
+    <div id="pedidos-verificar" style="display:none;"><div id="verificar-contenido" class="loading">Cargando…</div></div>
     <div id="pedidos-confirmados">
     <div style="text-align:right;" id="link-eliminados-wrap"><a href="#" class="link-accion" style="margin-bottom:6px;" onclick="abrirEliminados(); return false;">Ver pedidos eliminados</a></div>
     <div style="margin-bottom:16px;">
@@ -779,31 +781,32 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261204a"></script>
-<script src="js/catalogos.js?v=20261204a"></script>
-<script src="js/cuentas.js?v=20261204a"></script>
-<script src="js/inventario.js?v=20261204a"></script>
-<script src="js/sesion.js?v=20261204a"></script>
-<script src="js/transferencias.js?v=20261204a"></script>
-<script src="js/liga-pago.js?v=20261204a"></script>
-<script src="js/nuevo-pedido.js?v=20261204a"></script>
-<script src="js/pedidos.js?v=20261204a"></script>
-<script src="js/solicitudes.js?v=20261204a"></script>
-<script src="js/clientes.js?v=20261204a"></script>
-<script src="js/fidelidad.js?v=20261204a"></script>
-<script src="js/productos-dia.js?v=20261204a"></script>
-<script src="js/resumen.js?v=20261204a"></script>
-<script src="js/historial.js?v=20261204a"></script>
-<script src="js/domicilios.js?v=20261204a"></script>
-<script src="js/facturas.js?v=20261204a"></script>
-<script src="js/tickets.js?v=20261204a"></script>
-<script src="js/punto-venta.js?v=20261204a"></script>
-<script src="js/produccion.js?v=20261204a"></script>
-<script src="js/catalogo-fotos.js?v=20261204a"></script>
-<script src="js/finanzas.js?v=20261204a"></script>
-<script src="js/compras.js?v=20261204a"></script>
-<script src="js/interfaz.js?v=20261204a"></script>
-<script src="js/inicio.js?v=20261204a"></script>
+<script src="js/nucleo.js?v=20261204b"></script>
+<script src="js/catalogos.js?v=20261204b"></script>
+<script src="js/cuentas.js?v=20261204b"></script>
+<script src="js/inventario.js?v=20261204b"></script>
+<script src="js/sesion.js?v=20261204b"></script>
+<script src="js/transferencias.js?v=20261204b"></script>
+<script src="js/liga-pago.js?v=20261204b"></script>
+<script src="js/nuevo-pedido.js?v=20261204b"></script>
+<script src="js/pedidos.js?v=20261204b"></script>
+<script src="js/solicitudes.js?v=20261204b"></script>
+<script src="js/clientes.js?v=20261204b"></script>
+<script src="js/fidelidad.js?v=20261204b"></script>
+<script src="js/productos-dia.js?v=20261204b"></script>
+<script src="js/resumen.js?v=20261204b"></script>
+<script src="js/historial.js?v=20261204b"></script>
+<script src="js/domicilios.js?v=20261204b"></script>
+<script src="js/facturas.js?v=20261204b"></script>
+<script src="js/verificar.js?v=20261204b"></script>
+<script src="js/tickets.js?v=20261204b"></script>
+<script src="js/punto-venta.js?v=20261204b"></script>
+<script src="js/produccion.js?v=20261204b"></script>
+<script src="js/catalogo-fotos.js?v=20261204b"></script>
+<script src="js/finanzas.js?v=20261204b"></script>
+<script src="js/compras.js?v=20261204b"></script>
+<script src="js/interfaz.js?v=20261204b"></script>
+<script src="js/inicio.js?v=20261204b"></script>
 
 </body>
 </html>

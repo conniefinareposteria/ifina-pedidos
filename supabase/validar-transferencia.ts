@@ -10,8 +10,10 @@
 //   6. GUARDAR   Se guarda en la tabla "transferencias" y se regresa el resultado.
 //
 // Acciones (body.accion):
-//   validar     { archivos:[{archivo,tipo}] (máx. 2), monto_esperado? }   sistema (caja, pedidos)
+//   validar     { archivos:[{archivo,tipo}] (máx. 10), monto_esperado? }   sistema (caja, pedidos)
 //   reintentar  { id }                                                     sistema: volver a preguntar a Banxico
+//   releer      { id, archivos? }                                          sistema: volver a leer sus fotos guardadas (+ fotos nuevas) y revisar
+//   revisar_pendientes { ids }                                             sistema: releer varias pendientes (de 5 en 5)
 //   revisar     {}                                                         sistema: revisar las pendientes
 //   ticket      { archivos, insumos, tiendas }                             sistema (directora): leer ticket de compra
 //   liga_ver    { token }                                                  público: liga de pago del cliente
@@ -207,6 +209,7 @@ const PIDE_COMPROBANTE = `Es el comprobante de una transferencia bancaria en Mé
 {"es_comprobante": true/false,
  "clave_rastreo": "clave de rastreo completa, sin espacios (si viene partida en dos renglones, júntala). Si no hay clave de rastreo, null",
  "clave_cortada": true/false — true si la clave de rastreo se ve CORTADA: toca la orilla de la foto, le tapa algo, termina en "..." o se ve que le faltan caracteres,
+ "referencia_numerica": "el NÚMERO DE REFERENCIA (también 'referencia', 'referencia numérica', 'ref.'): solo dígitos, normalmente de 1 a 7. NO es el folio, ni el número de operación, ni la clave de rastreo, ni la cuenta. Si no aparece, null",
  "fecha_operacion": "AAAA-MM-DD: la 'fecha de operación' si el comprobante la trae; si no, la fecha de la transferencia",
  "hora": "HH:MM en formato 24 h, si aparece",
  "monto": "el monto transferido tal como aparece (ej. $350.00)",
@@ -219,7 +222,7 @@ const PIDE_COMPROBANTE = `Es el comprobante de una transferencia bancaria en Mé
 
 type Lectura = {
   esComprobante: boolean; clave: string; claveCortada: boolean; fecha: string; monto: number; bancoOrigen: string; bancoDestino: string;
-  ultimos: string; ordenante: string; concepto: string; crudo: Record<string, unknown>;
+  ultimos: string; ordenante: string; concepto: string; referencia: string; crudo: Record<string, unknown>;
 };
 async function leerComprobante(archivos: Archivo[]): Promise<Lectura> {
   const varias = archivos.length > 1 ? `Son ${archivos.length} fotos del MISMO comprobante (partes distintas). Junta los datos de todas.\n` : "";
@@ -235,6 +238,7 @@ async function leerComprobante(archivos: Archivo[]): Promise<Lectura> {
     ultimos: String(L.cuenta_destino_ultimos || "").replace(/\D/g, ""),
     ordenante: String(L.nombre_ordenante || "").replace(/^null$/i, ""),
     concepto: String(L.concepto || "").replace(/^null$/i, ""),
+    referencia: (() => { const r = String(L.referencia_numerica || "").replace(/\D/g, "").replace(/^0+(?=\d)/, ""); return r.length >= 1 && r.length <= 7 ? r : ""; })(),
     crudo: L,
   };
 }
@@ -261,10 +265,10 @@ async function pedirConCookies(url: string, init: RequestInit, galleta: Map<stri
   throw new Error("Banxico redirigió demasiadas veces");
 }
 
-async function consultarBanxico(p: { fecha: string; clave: string; emisor: string; destino: Destino; monto: number }): Promise<Consulta> {
+async function consultarBanxico(p: { fecha: string; clave: string; emisor: string; destino: Destino; monto: number; porReferencia?: boolean }): Promise<Consulta> {
   const galleta = new Map<string, string>();
   const datos = new URLSearchParams({
-    tipoCriterio: "T", captcha: "c", tipoConsulta: "1",
+    tipoCriterio: p.porReferencia ? "R" : "T", captcha: "c", tipoConsulta: "1",
     fecha: fechaBanxico(p.fecha), criterio: p.clave, emisor: p.emisor, receptor: p.destino.receptor,
     cuenta: p.destino.cuenta, monto: p.monto.toFixed(2), receptorParticipante: "0",
   });
@@ -316,7 +320,7 @@ async function consultarBanxico(p: { fecha: string; clave: string; emisor: strin
 // Prueba las combinaciones posibles (fechas × banco emisor × cuenta × monto) con un tope de consultas.
 // Para en cuanto la encuentra o Banxico avisa del límite.
 type Busqueda = { encontrada: Extract<Consulta, { tipo: "liquidada" }> | null; emisor: string; destino: Destino | null; peor: Consulta["tipo"]; consultas: number; detalle?: string };
-async function buscarEnBanxico(p: { fecha: string; fechas?: string[]; clave: string; emisores: string[]; destinos: Destino[]; montos: number[] }): Promise<Busqueda> {
+async function buscarEnBanxico(p: { fecha: string; fechas?: string[]; clave: string; emisores: string[]; destinos: Destino[]; montos: number[]; porReferencia?: boolean }): Promise<Busqueda> {
   const intentos: { fecha: string; emisor: string; destino: Destino; monto: number }[] = [];
   for (const monto of p.montos) for (const fecha of (p.fechas || fechasPosibles(p.fecha))) for (const emisor of p.emisores)
     for (const destino of p.destinos) if (destino.receptor !== emisor) intentos.push({ fecha, emisor, destino, monto });
@@ -326,7 +330,7 @@ async function buscarEnBanxico(p: { fecha: string; fechas?: string[]; clave: str
   for (const it of intentos.slice(0, MAX_CONSULTAS_BANXICO)) {
     if (consultas) await esperar(PAUSA_BANXICO_MS);
     consultas++;
-    const c = await consultarBanxico({ fecha: it.fecha, clave: p.clave, emisor: it.emisor, destino: it.destino, monto: it.monto });
+    const c = await consultarBanxico({ fecha: it.fecha, clave: p.clave, emisor: it.emisor, destino: it.destino, monto: it.monto, porReferencia: p.porReferencia });
     if (c.tipo === "liquidada") return { encontrada: c, emisor: it.emisor, destino: it.destino, peor: "liquidada", consultas };
     if (rango[c.tipo] > rango[peor]) { peor = c.tipo; detalle = c.texto || ""; }
     if (c.tipo === "limite") break;
@@ -348,10 +352,24 @@ const TEXTO_BUSQUEDA: Record<string, string> = {
 // deno-lint-ignore no-explicit-any
 type Fila = Record<string, any>;
 // deno-lint-ignore no-explicit-any
-async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subidoPor: string | null; ligaId: number | null; montoEsperado: number }): Promise<Fila> {
+async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subidoPor: string | null; ligaId: number | null; montoEsperado: number;
+  existente?: Fila; rutasPrevias?: string[]; cuantasPrevias?: number }): Promise<Fila> {
   // 1. Leer
   let L: Lectura | null = null;
+  // Sin fecha en el comprobante: se toma el día en que se subió (y los dos anteriores)
+  const hoyBase = ctx.existente?.created_at ? new Date(ctx.existente.created_at).toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" }) : hoyMx();
   const guardar = async (fila: Fila): Promise<Fila> => {
+    // Se vuelve a revisar una que ya estaba guardada (otra foto o un ajuste nuevo): se actualiza ESE registro, no se crea otro
+    if (ctx.existente) {
+      const limpio: Fila = { clave_rastreo: null, fecha: null, monto: null, banco_emisor_nombre: null, banco_emisor: null, ordenante: null, concepto: null,
+        cuenta_destino: null, ...fila, lectura: L ? L.crudo : ctx.existente.lectura, revisado_at: new Date().toISOString() };
+      const previas = ctx.rutasPrevias || [], cuantas = ctx.cuantasPrevias ?? previas.length;
+      const nuevas = archivos.length > cuantas ? await guardarArchivos(admin, ctx.existente.id, archivos.slice(cuantas), previas.length) : [];
+      if (nuevas.length) limpio.archivos = [...(ctx.rutasPrevias || []), ...nuevas];
+      const { data, error } = await admin.from("transferencias").update(limpio).eq("id", ctx.existente.id).select().single();
+      if (error) return { error: "No se pudo guardar: " + error.message };
+      return data;
+    }
     const { data, error } = await admin.from("transferencias").insert([{ subido_por: ctx.subidoPor, liga_id: ctx.ligaId, lectura: L ? L.crudo : null, ...fila }]).select().single();
     if (error) { console.error("No se pudo guardar:", error.message); return { error: "No se pudo guardar: " + error.message }; }
     const rutas = await guardarArchivos(admin, data.id, archivos);
@@ -381,7 +399,7 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   // 4. ¿Ya se usó?
   if (L.clave) {
     const { data: previas } = await admin.from("transferencias").select("*").eq("clave_rastreo", L.clave).neq("estado", "otra_cuenta").order("id", { ascending: false });
-    for (const t of previas || []) {
+    for (const t of (previas || []).filter((x: Fila) => !ctx.existente || x.id !== ctx.existente.id)) {
       if (t.pedido_id || t.venta_id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
       if (t.liga_id && t.liga_id !== ctx.ligaId) {
         const { data: otra } = await admin.from("pago_ligas").select("transferencia_id").eq("id", t.liga_id).maybeSingle();
@@ -389,32 +407,42 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
       }
     }
     // Ya confirmado por Banxico y sin usar (ej. se reintentó el cobro): se usa ese mismo registro
-    const ok = (previas || []).find((t: Fila) => t.estado === "liquidada");
-    if (ok) return ok;
+    const ok = (previas || []).find((t: Fila) => t.estado === "liquidada" && (!ctx.existente || t.id !== ctx.existente.id));
+    if (ok && !ctx.existente) return ok;
   }
 
-  // ¿Qué falta para poder preguntar a Banxico? (dice exactamente qué no se ve)
-  const cortada = !!L.clave && (L.claveCortada || claveIncompleta(L.clave, emisorLeido));
-  const faltan = [!L.clave && "la clave de rastreo", cortada && `la clave de rastreo completa (en la foto se ve cortada: ${L.clave}…)`,
-    // sin fecha sí se busca (hoy, ayer y antier); solo se pide si de todos modos hace falta otra foto
-    !L.fecha && (!L.clave || cortada || !monto) && "la fecha", !monto && "el monto"].filter(Boolean) as string[];
-  if (faltan.length) {
-    return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve ${unir(faltan)}. Pide otra foto donde se vea (se pueden subir varias fotos).` })), faltan };
-  }
-
-  // Del mismo banco que la cuenta que recibe: no pasa por Banxico (no es SPEI) → a mano
+  // Del mismo banco que la cuenta que recibe: no pasa por Banxico (no es SPEI) → a mano. Se revisa ANTES de pedir datos:
+  // aunque se vea la clave, Banxico nunca la va a tener.
   const porSpei = destinos.filter((d) => d.receptor !== emisorLeido);
   if (emisorLeido && !porSpei.length) {
     return guardar({ ...base, cuenta_destino: destinos.length === 1 ? destinoATexto(destinos[0]) : null, estado: "manual",
-      detalle: "Es del mismo banco que la cuenta del negocio: no pasa por Banxico. Revísala a mano en la app del banco." });
+      detalle: MARCA_MISMO_BANCO + ": no pasa por Banxico. Revísala a mano en la app del banco." });
+  }
+
+  // ¿Qué falta para poder preguntar a Banxico? Sin clave de rastreo se puede buscar con el número de referencia.
+  const cortada = !!L.clave && (L.claveCortada || claveIncompleta(L.clave, emisorLeido));
+  const conReferencia = (!L.clave || cortada) && !!L.referencia;
+  const faltan = [!L.clave && !conReferencia && "la clave de rastreo (o el número de referencia)",
+    cortada && !conReferencia && `la clave de rastreo completa (en la foto se ve cortada: ${L.clave}…)`,
+    // sin fecha sí se busca (el día que se subió, el anterior y el antepasado); solo se pide si de todos modos hace falta otra foto
+    !L.fecha && ((!L.clave && !conReferencia) || (cortada && !conReferencia) || !monto) && "la fecha", !monto && "el monto"].filter(Boolean) as string[];
+  if (faltan.length) {
+    return { ...(await guardar({ ...base, estado: "manual", detalle: `En el comprobante no se ve ${unir(faltan)}. Agrega otra foto donde se vea.` })), faltan };
   }
 
   // 5. Banxico: solo con el monto del comprobante (el que se escribió en el sistema solo se compara, no se busca)
   const montos = [monto];
   const emisores = emisorLeido ? [emisorLeido] : BANCOS_COMUNES;
   const sinFecha = !L.fecha;
-  const b = await buscarEnBanxico({ fecha: L.fecha || hoyMx(), fechas: sinFecha ? [hoyMx(), sumarDias(hoyMx(), -1), sumarDias(hoyMx(), -2)] : undefined,
-    clave: L.clave, emisores, destinos: porSpei, montos });
+  const fechasSin = sinFecha ? [hoyBase, sumarDias(hoyBase, -1), sumarDias(hoyBase, -2)] : undefined;
+  let b = await buscarEnBanxico({ fecha: L.fecha || hoyBase, fechas: fechasSin,
+    clave: conReferencia ? L.referencia : L.clave, emisores, destinos: porSpei, montos, porReferencia: conReferencia });
+  // Con clave no apareció pero el comprobante también trae número de referencia: se intenta con él
+  if (!b.encontrada && !conReferencia && L.referencia && b.peor === "no_encontrada") {
+    await esperar(PAUSA_BANXICO_MS);
+    const b2 = await buscarEnBanxico({ fecha: L.fecha || hoyBase, fechas: fechasSin, clave: L.referencia, emisores, destinos: porSpei, montos, porReferencia: true });
+    if (b2.encontrada || b2.peor !== "no_encontrada") b = b2;
+  }
 
   // 6. Guardar
   if (b.encontrada) {
@@ -434,7 +462,7 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
       estado: "manual", revisado_at: new Date().toISOString(), detalle: textoFutura(L.fecha) });
   }
   const conQue = b.peor === "no_encontrada"
-    ? ` Se buscó con: clave ${L.clave}, ${sinFecha ? "hoy, ayer y antier (el comprobante no trae fecha; si es más vieja, pide foto donde se vea la fecha)" : fechaCorta(L.fecha)}, ${fmt(monto)}${L.bancoOrigen ? ", desde " + L.bancoOrigen : ""}${L.ultimos ? ", a la cuenta que termina en " + L.ultimos.slice(-4) : ""}. Si uno de estos datos no es igual al del comprobante, ese es el problema.`
+    ? ` Se buscó con: ${conReferencia ? "número de referencia " + L.referencia : "clave " + L.clave + (L.referencia ? " (y referencia " + L.referencia + ")" : "")}, ${sinFecha ? "hoy, ayer y antier (el comprobante no trae fecha; si es más vieja, pide foto donde se vea la fecha)" : fechaCorta(L.fecha)}, ${fmt(monto)}${L.bancoOrigen ? ", desde " + L.bancoOrigen : ""}${L.ultimos ? ", a la cuenta que termina en " + L.ultimos.slice(-4) : ""}. Si uno de estos datos no es igual al del comprobante, ese es el problema.`
     : "";
   return guardar({ ...base, banco_emisor: emisorLeido || null, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
     estado: "no_encontrada", revisado_at: new Date().toISOString(), detalle: TEXTO_BUSQUEDA[b.peor] + conQue });
@@ -447,6 +475,7 @@ function claveIncompleta(clave: string, emisor: string): boolean {
   return false;
 }
 const MARCA_FUTURA = "Banxico la registra el";
+const MARCA_MISMO_BANCO = "Es del mismo banco que la cuenta del negocio";
 function textoFutura(iso: string) {
   const dia = new Date(iso + "T12:00:00Z").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return `Transferencia de fin de semana o fuera de horario: ${MARCA_FUTURA} ${dia}. Revisa en la app del banco que el dinero llegó; ese día se confirma sola.`;
@@ -454,7 +483,7 @@ function textoFutura(iso: string) {
 
 // Guarda las fotos/PDF del comprobante en la carpeta privada "comprobantes" (no detiene nada si falla)
 // deno-lint-ignore no-explicit-any
-async function guardarArchivos(admin: any, id: number, archivos: Archivo[]): Promise<string[]> {
+async function guardarArchivos(admin: any, id: number, archivos: Archivo[], desde = 0): Promise<string[]> {
   const rutas: string[] = [];
   const mes = hoyMx().slice(0, 7);
   for (let i = 0; i < archivos.length; i++) {
@@ -462,12 +491,42 @@ async function guardarArchivos(admin: any, id: number, archivos: Archivo[]): Pro
       const a = archivos[i];
       const bytes = Uint8Array.from(atob(a.archivo), (c) => c.charCodeAt(0));
       const ext = /pdf/i.test(a.tipo) ? "pdf" : /png/i.test(a.tipo) ? "png" : "jpg";
-      const ruta = `${mes}/${id}-${i + 1}.${ext}`;
+      const ruta = `${mes}/${id}-${desde + i + 1}.${ext}`;
       const { error } = await admin.storage.from("comprobantes").upload(ruta, bytes, { contentType: a.tipo || "image/jpeg", upsert: true });
       if (error) console.error("No se pudo guardar el archivo:", error.message); else rutas.push(ruta);
     } catch (e) { console.error("Archivo:", e); }
   }
   return rutas;
+}
+
+// Baja de la carpeta "comprobantes" las fotos ya guardadas de una transferencia (para volver a leerlas sin tomar otra foto)
+// deno-lint-ignore no-explicit-any
+async function archivosGuardados(admin: any, rutas: string[]): Promise<Archivo[]> {
+  const lista: Archivo[] = [];
+  for (const ruta of (rutas || []).slice(0, 10)) {
+    try {
+      const { data, error } = await admin.storage.from("comprobantes").download(ruta);
+      if (error || !data) continue;
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      lista.push({ archivo: btoa(bin), tipo: /\.pdf$/i.test(ruta) ? "application/pdf" : /\.png$/i.test(ruta) ? "image/png" : "image/jpeg" });
+    } catch (e) { console.error("No se pudo bajar", ruta, e); }
+  }
+  return lista;
+}
+
+// Vuelve a leer y revisar una transferencia guardada con sus fotos (+ las nuevas que se agreguen). Actualiza el mismo registro.
+// deno-lint-ignore no-explicit-any
+async function releerGuardada(admin: any, t: Fila, nuevos: Archivo[], subidoPor: string | null): Promise<Fila> {
+  if (t.estado === "liquidada") return t;
+  const rutas: string[] = Array.isArray(t.archivos) ? t.archivos : [];
+  const previos = await archivosGuardados(admin, rutas);
+  const todos = [...previos, ...nuevos].slice(0, 10);
+  if (!todos.length) return t.estado === "no_encontrada" ? await revisarGuardada(admin, t) : { ...t, error: "Esta transferencia no tiene fotos guardadas: agrega una." };
+  // Mismo banco: no hay nada que revisar con Banxico (solo se vuelve a leer si agregaron foto nueva)
+  if (!nuevos.length && String(t.detalle || "").startsWith(MARCA_MISMO_BANCO)) return t;
+  return await validarComprobante(admin, todos, { subidoPor, ligaId: t.liga_id || null, montoEsperado: n(t.monto),
+    existente: t, rutasPrevias: rutas, cuantasPrevias: Math.min(previos.length, todos.length) });
 }
 
 // Volver a preguntar a Banxico por una transferencia guardada (sin gastar en la IA)
@@ -796,6 +855,28 @@ Deno.serve(async (req) => {
       const { data: t } = await admin.from("transferencias").select("*").eq("id", Number(body.id)).maybeSingle();
       if (!t) return json({ error: "No se encontró." }, 404);
       return json(await revisarGuardada(admin, t));
+    }
+
+    // Volver a leer una guardada (con sus fotos) y, si se manda, agregarle fotos nuevas
+    if (body.accion === "releer") {
+      const { data: t } = await admin.from("transferencias").select("*").eq("id", Number(body.id)).maybeSingle();
+      if (!t) return json({ error: "No se encontró." }, 404);
+      return json(await releerGuardada(admin, t, archivosDe(body), u.user.id));
+    }
+
+    // Botón "Revisar todas las pendientes": el sistema manda los ids en grupos chicos (para no pasarse de tiempo)
+    if (body.accion === "revisar_pendientes") {
+      const ids = (Array.isArray(body.ids) ? body.ids : []).map(Number).filter(Boolean).slice(0, 5);
+      const { data: filas } = await admin.from("transferencias").select("*").in("id", ids);
+      const resultados: unknown[] = [];
+      let limite = false;
+      for (const t of filas || []) {
+        if (limite) { resultados.push({ id: t.id, estado: t.estado, sin_revisar: true }); continue; }
+        const r = await releerGuardada(admin, t, [], u.user.id);
+        resultados.push({ id: t.id, antes: t.estado, estado: r.estado || t.estado, detalle: r.detalle || r.error || "", duplicada: !!r.duplicada });
+        if (/esperar/.test(r.detalle || "")) limite = true;   // Banxico pidió esperar
+      }
+      return json({ resultados, limite });
     }
 
     if (body.accion === "validar") {

@@ -610,3 +610,15 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .dom-btn{ display:inline-flex; align-items:center; padding:7px 12px; border-radius:999px; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:700; font-size:13px; text-decoration:none; background:#fff; }
 .dom-falta{ background:#F6E7CF; border-radius:8px; padding:6px 8px; font-size:13px; font-weight:700; margin-top:4px; }
 .dom-hecho{ opacity:.7; }
+.dom-filtro{ display:flex; gap:6px; margin:4px 0 12px; }
+.dom-filtro button{ flex:1; width:auto; padding:10px 12px; border-radius:999px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:800; font-size:15px; }
+.dom-filtro button.sel{ background:var(--cocoa); color:var(--yeso); }
+.dom-filtro button span{ display:inline-block; min-width:22px; border-radius:999px; margin-left:4px; padding:1px 7px; background:rgba(0,0,0,.08); }
+.dom-filtro button.sel span{ background:rgba(255,255,255,.2); }
+.dom-ruta{ text-align:left; }
+.dom-ruta-t{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.dom-mapa{ height:260px; border-radius:12px; overflow:hidden; background:#EEE9E0; }
+.dom-ruta-btn{ display:block; text-align:center; margin-top:10px; padding:12px; border-radius:12px; background:var(--cocoa); color:var(--yeso) !important; font-weight:800; text-decoration:none; }
+.dom-pin{ background:var(--cocoa); color:#fff; border-radius:50%; border:2px solid #fff; font-weight:800; font-size:13px; display:flex !important; align-items:center; justify-content:center; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+.dom-pin.local{ background:#C98A2B; }
+.dom-parada{ display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--cocoa); color:var(--yeso); font-weight:800; font-size:13px; margin-right:8px; vertical-align:middle; }

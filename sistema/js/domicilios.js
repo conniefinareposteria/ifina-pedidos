@@ -10,6 +10,9 @@ let domDatos = [];
 let domSel = new Set();
 let domBuscar = '';
 let domCompras = [];      // listas de compras que hizo Envíos (para lo que se le debe)
+let domFiltro = 'pendientes';   // 'pendientes' | 'entregados'
+let domRuta = { clave: '', orden: [], coords: {}, calculando: false };   // ruta sugerida de lo pendiente
+const LOCAL_DIRECCION = 'Av. Teniente Juan de la Barrera Nte. 1141, Chapultepec, 80040 Culiacán Rosales, Sinaloa';
 const esDirDom = () => rolActual === 'director';
 const ENVIO_TXT = { por_recoger:'Por recoger', en_camino:'En camino', entregado:'Entregado' };
 
@@ -80,8 +83,16 @@ function pintarDomicilios(){
       <div>${porHacer ? `Tienes <b>${porHacer} ${porHacer === 1 ? 'envío pendiente' : 'envíos pendientes'}</b> en estas fechas. Abajo está todo: a quién llamar, la dirección y el pedido.` : 'No tienes envíos pendientes en estas fechas. ¡Gracias!'}</div>
       ${abiertas.length ? `<div style="margin-top:6px;">También tienes <b>${abiertas.length === 1 ? 'una lista de compras' : abiertas.length + ' listas de compras'}</b> en la pestaña Compras.</div>` : ''}
     </div>`;
+  const pend = L.filter(d=> d.envio_estado !== 'entregado'), hechos = L.filter(d=> d.envio_estado === 'entregado');
+  const ver = domFiltro === 'entregados' ? hechos : pend;
+  // La ruta es del primer día que tenga entregas pendientes (normalmente hoy)
+  const diaRuta = pend.length ? pend.map(d=> fechaStrDesdeDate(new Date(d.fecha_entrega))).sort()[0] : '';
+  const pendRuta = pend.filter(d=> fechaStrDesdeDate(new Date(d.fecha_entrega)) === diaRuta);
+  // Pendientes: en el orden de la ruta sugerida (si ya se calculó); si no, por hora
+  const pos = id => { const i = domRuta.orden.indexOf(id); return i < 0 ? 999 : i; };
+  const ordenados = domFiltro === 'pendientes' ? ver.slice().sort((a, b)=> pos(a.id) - pos(b.id) || new Date(a.fecha_entrega) - new Date(b.fecha_entrega)) : ver;
   const dias = {};
-  L.forEach(d=>{ const f = fechaStrDesdeDate(new Date(d.fecha_entrega)); (dias[f] = dias[f] || []).push(d); });
+  ordenados.forEach(d=>{ const f = fechaStrDesdeDate(new Date(d.fecha_entrega)); (dias[f] = dias[f] || []).push(d); });
   const bloques = Object.keys(dias).sort().map(f=>{
     const nombreDia = new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
     return `<h3 class="hz-h2 dom-dia">${nombreDia.charAt(0).toUpperCase() + nombreDia.slice(1)} <span class="hint" style="margin:0; font-family:inherit;">· ${dias[f].length} ${dias[f].length === 1 ? 'envío' : 'envíos'}</span></h3>
@@ -101,12 +112,18 @@ function pintarDomicilios(){
         <button type="button" class="btn-secundario" onclick="domSeleccionarPendientes()">Todos los pendientes</button>
         <button type="button" class="primary" id="dom-btn-pagar" onclick="domMarcarPagado()">Marcar pagado (<span id="dom-n-sel">0</span>)</button></div>
       <div class="msg" id="dom-msg"></div></div>` : '<div class="msg" id="dom-msg"></div>'}
-    ${bloques || '<div class="empty">No hay envíos en estas fechas.</div>'}
+    <div class="dom-filtro">
+      <button type="button" class="${domFiltro === 'pendientes' ? 'sel' : ''}" onclick="domFiltro='pendientes'; pintarDomicilios()">Por entregar <span>${pend.length}</span></button>
+      <button type="button" class="${domFiltro === 'entregados' ? 'sel' : ''}" onclick="domFiltro='entregados'; pintarDomicilios()">Entregados <span>${hechos.length}</span></button>
+    </div>
+    ${domFiltro === 'pendientes' && pendRuta.length ? htmlRuta(pendRuta, diaRuta) : ''}
+    ${bloques || `<div class="empty">${domFiltro === 'pendientes' ? 'No hay envíos por entregar en estas fechas.' : 'Todavía no hay envíos entregados en estas fechas.'}</div>`}
     ${htmlComprasEnvios(cerradas)}
     ${quien ? '<div class="hint" style="margin:12px 0 0;">El servicio a domicilio no cuenta como venta: es del repartidor.</div>' : ''}`;
   const b = document.getElementById('dom-buscar');
   b.oninput = ()=>{ domBuscar = b.value; const pos = b.selectionStart; pintarDomicilios(); const n = document.getElementById('dom-buscar'); n.focus(); n.setSelectionRange(pos, pos); };
   actualizarSelDom();
+  if(domFiltro === 'pendientes' && pendRuta.length) prepararRuta(pendRuta);
 }
 // Compras que hizo Envíos: ticket + mandado, y si ya se le pagó
 function htmlComprasEnvios(cerradas){
@@ -140,9 +157,11 @@ function tarjetaDomicilio(d){
   const hora = new Date(d.fecha_entrega).toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
   const prod = d.categoria === 'pastel' ? `Pastel ${formatNombre(d.tamano_o_sabor).toLowerCase()} ${formatNombre(d.sabor)}` : ({ cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués' }[d.categoria] || formatNombre(d.categoria || '')) + (d.sabor ? ': ' + d.sabor : '');
   const num = t => { const x = String(t || '').replace(/\D/g, ''); return x.length === 10 ? '52' + x : x; };
+  // WhatsApp con el saludo ya escrito (solo el nombre de pila); lo demás lo escribe el repartidor
+  const msgWa = nombre => `Hola ${String(nombre || '').trim().split(/\s+/)[0] || ''}, te hablo de Connie Repostería para hacer entrega de tu pedido${d.folio ? ' con folio ' + folioPed(d.folio) : ''}: ${prod}.`;
   const contacto = (titulo, nombre, tel, principal) => !tel && !nombre ? '' : `<div class="dom-contacto${principal ? ' principal' : ''}">
       <small>${titulo}</small><b>${escHtml(nombre || '')}</b> ${tel ? `<span class="hz-mini">${escHtml(tel)}</span>` : ''}
-      ${tel ? `<div class="dom-botones"><a class="dom-btn" href="tel:${escHtml(String(tel).replace(/\D/g, ''))}">Llamar</a><a class="dom-btn" href="https://wa.me/${num(tel)}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}
+      ${tel ? `<div class="dom-botones"><a class="dom-btn" href="tel:${escHtml(String(tel).replace(/\D/g, ''))}">Llamar</a><a class="dom-btn" href="https://wa.me/${num(tel)}?text=${encodeURIComponent(msgWa(nombre))}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}
     </div>`;
   const recibe = d.recibe_nombre || d.recibe_telefono;
   const dir = d.direccion ? d.direccion + (/culiac/i.test(d.direccion) ? '' : ', Culiacán, Sinaloa') : '';
@@ -171,7 +190,7 @@ function tarjetaDomicilio(d){
     ? `<label class="dom-sel"><input type="checkbox" class="dom-chk" data-id="${d.id}" ${domSel.has(d.id) ? 'checked' : ''} onchange="domToggle(${d.id}, this.checked)"> Seleccionar</label>` : '';
   const falta = Number(d.falta) || 0;
   return `<div class="hz-card dom-card${est === 'entregado' ? ' dom-hecho' : ''}">
-    <div class="dom-top"><div><b class="dom-hora">${hora}</b>${d.folio ? `<span class="hz-mini"> · ${folioPed(d.folio)}</span>` : ''}${quien && d.domicilio_quien ? `<span class="hz-mini"> · lleva ${escHtml(d.domicilio_quien)}</span>` : ''}</div>
+    <div class="dom-top"><div>${est !== 'entregado' && domRuta.orden.includes(d.id) ? `<span class="dom-parada">${domRuta.orden.indexOf(d.id) + 1}</span>` : ''}<b class="dom-hora">${hora}</b>${d.folio ? `<span class="hz-mini"> · ${folioPed(d.folio)}</span>` : ''}${quien && d.domicilio_quien ? `<span class="hz-mini"> · lleva ${escHtml(d.domicilio_quien)}</span>` : ''}</div>
       <div class="dom-costo">${costo > 0 ? fmtDinero(costo) : '<span class="hz-mini">sin costo</span>'}</div></div>
     <div class="dom-estados"><span class="dom-envio ${est}">${ENVIO_TXT[est]}</span><span class="hz-etq ${d.domicilio_estado === 'pendiente' ? 'esp' : 'ok'}">Viaje: ${escHtml(domEstadoTxt(d))}</span></div>
     ${recibe ? contacto('Recibe (llama primero)', d.recibe_nombre, d.recibe_telefono, true) + contacto('Hizo el pedido', d.nombre_cliente, d.telefono, false)
@@ -216,4 +235,95 @@ async function domMarcar(ids, estado, pagadoA){
   const { error } = await sb.rpc('domicilio_marcar', { p_ids: ids, p_estado: estado, p_pagado_a: pagadoA || null });
   if(error){ if(msg){ msg.className = 'msg err'; msg.textContent = 'No se pudo guardar: ' + error.message; } return; }
   cargarDomicilios();
+}
+
+// ---------- Ruta sugerida: orden por hora y cercanía, mapa y Google Maps ----------
+// Las direcciones se ubican con OpenStreetMap (gratis) y se guardan en este celular para no buscarlas otra vez.
+function dirCompleta(d){ return d.direccion ? d.direccion + (/culiac/i.test(d.direccion) ? '' : ', Culiacán, Sinaloa') : ''; }
+function htmlRuta(pend, dia){
+  const n = pend.length;
+  const lista = domRuta.orden.map(id=> pend.find(d=> d.id === id)).filter(Boolean);
+  const sinUbicar = lista.filter(d=> !domRuta.coords[dirCompleta(d)]).length;
+  return `<div class="hz-card dom-ruta">
+    <div class="dom-ruta-t"><b>Tu ruta ${dia === fechaHoyStr() ? 'de hoy' : 'del ' + escHtml(fechaDia(dia))}</b><span class="hint" style="margin:0;">${n} ${n === 1 ? 'entrega' : 'entregas'} · por hora y cercanía</span></div>
+    <div id="dom-mapa" class="dom-mapa">${domRuta.calculando ? '<div class="loading" style="padding:40px 0;">Ubicando direcciones en el mapa…</div>' : ''}</div>
+    ${sinUbicar ? `<div class="hint" style="margin:6px 0 0;">${sinUbicar} ${sinUbicar === 1 ? 'dirección no se encontró' : 'direcciones no se encontraron'} en el mapa; van por su hora.</div>` : ''}
+    <a class="primary dom-ruta-btn" href="${urlRutaGoogle(lista.length ? lista : pend)}" target="_blank" rel="noopener">Abrir la ruta completa en Google Maps</a>
+  </div>`;
+}
+function urlRutaGoogle(lista){
+  const dirs = lista.map(dirCompleta).filter(Boolean).slice(0, 10);
+  if(!dirs.length) return '#';
+  const destino = dirs[dirs.length - 1], paradas = dirs.slice(0, -1);
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(destino) + (paradas.length ? '&waypoints=' + encodeURIComponent(paradas.join('|')) : '');
+}
+async function geocodificar(dir){
+  const k = 'geo:' + dir;
+  try { const c = localStorage.getItem(k); if(c) return c === 'x' ? null : JSON.parse(c); } catch(_){}
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=mx&viewbox=-107.55,24.95,-107.25,24.65&bounded=0&q=' + encodeURIComponent(dir);
+    const r = await fetch(url, { headers: { 'Accept-Language': 'es' } });
+    const j = await r.json();
+    const p = j && j[0] ? [Number(j[0].lat), Number(j[0].lon)] : null;
+    try { localStorage.setItem(k, p ? JSON.stringify(p) : 'x'); } catch(_){}
+    return p;
+  } catch(e){ return null; }
+}
+const distKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+async function prepararRuta(pend){
+  const clave = pend.map(d=> d.id + ':' + d.envio_estado).sort().join(',');
+  if(domRuta.clave === clave || domRuta.calculando){ if(!domRuta.calculando) pintarMapaRuta(pend); return; }
+  domRuta.calculando = true; domRuta.clave = clave;
+  const dirs = [LOCAL_DIRECCION, ...new Set(pend.map(dirCompleta).filter(Boolean))];
+  for(const dir of dirs){
+    if(domRuta.coords[dir] !== undefined) continue;
+    const enCache = (()=>{ try { return localStorage.getItem('geo:' + dir); } catch(_){ return null; } })();
+    domRuta.coords[dir] = await geocodificar(dir);
+    if(!enCache) await new Promise(r=> setTimeout(r, 1100));   // OpenStreetMap pide 1 búsqueda por segundo
+  }
+  // Orden: primero lo más temprano; entre los que se entregan en la misma hora (±60 min), el más cercano
+  const pendientes = pend.slice().sort((a, b)=> new Date(a.fecha_entrega) - new Date(b.fecha_entrega));
+  const orden = []; let aqui = domRuta.coords[LOCAL_DIRECCION];
+  // Lo que ya recogió (en camino) va primero
+  const resto = pendientes.filter(d=> d.envio_estado === 'en_camino').concat(pendientes.filter(d=> d.envio_estado !== 'en_camino'));
+  while(resto.length){
+    const t0 = new Date(resto[0].fecha_entrega).getTime();
+    const ventana = resto.filter(d=> d.envio_estado === resto[0].envio_estado && new Date(d.fecha_entrega).getTime() - t0 <= 60 * 60000);
+    let mejor = ventana[0];
+    if(aqui){ let m = Infinity; ventana.forEach(d=>{ const c = domRuta.coords[dirCompleta(d)]; if(c){ const x = distKm(aqui, c); if(x < m){ m = x; mejor = d; } } }); }
+    orden.push(mejor.id); resto.splice(resto.indexOf(mejor), 1);
+    aqui = domRuta.coords[dirCompleta(mejor)] || aqui;
+  }
+  domRuta.orden = orden; domRuta.calculando = false;
+  pintarDomicilios();
+}
+function cargarLeaflet(){
+  if(window.L && window.L.map) return Promise.resolve();
+  if(cargarLeaflet.p) return cargarLeaflet.p;
+  cargarLeaflet.p = new Promise((ok, mal)=>{
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = ok; js.onerror = mal; document.head.appendChild(js);
+  });
+  return cargarLeaflet.p;
+}
+async function pintarMapaRuta(pend){
+  const cont = document.getElementById('dom-mapa'); if(!cont) return;
+  try { await cargarLeaflet(); } catch(e){ cont.innerHTML = '<div class="hint" style="margin:0;">No se pudo cargar el mapa.</div>'; return; }
+  cont.innerHTML = '';
+  const mapa = L.map(cont, { zoomControl: true, attributionControl: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
+  const puntos = [];
+  const local = domRuta.coords[LOCAL_DIRECCION];
+  if(local){ L.marker(local, { icon: L.divIcon({ className: 'dom-pin local', html: 'C', iconSize: [28, 28] }) }).addTo(mapa).bindPopup('Connie (local)'); puntos.push(local); }
+  domRuta.orden.forEach((id, i)=>{
+    const d = pend.find(x=> x.id === id); if(!d) return;
+    const c = domRuta.coords[dirCompleta(d)]; if(!c) return;
+    const hora = new Date(d.fecha_entrega).toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
+    L.marker(c, { icon: L.divIcon({ className: 'dom-pin', html: String(i + 1), iconSize: [28, 28] }) }).addTo(mapa)
+      .bindPopup(`<b>${i + 1}. ${escHtml(d.recibe_nombre || d.nombre_cliente || '')}</b><br>${escHtml(hora)} · ${escHtml(d.direccion || '')}`);
+    puntos.push(c);
+  });
+  if(puntos.length > 1) L.polyline(puntos, { color: '#3D3A2F', weight: 3, opacity: .7, dashArray: '6 6' }).addTo(mapa);
+  if(puntos.length) mapa.fitBounds(L.latLngBounds(puntos).pad(0.2)); else mapa.setView([24.8, -107.39], 12);
 }

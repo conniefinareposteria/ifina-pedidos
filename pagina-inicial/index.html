@@ -377,6 +377,11 @@ body{font-size:16.5px}
 .receta{margin:6px 4px 0}
 .receta .caps{font-size:9.5px;color:var(--amber);letter-spacing:.16em;margin:0 0 0 6px}
 .receta .hecho.mini{margin:4px 0 0}
+.aviso-fecha{border:1.5px solid var(--amber);border-radius:16px;padding:14px 16px;margin:-2px 0 12px;background:#FFFBF3;font-size:14.5px;line-height:1.5}
+.aviso-fecha b{display:block;font-size:15.5px;margin-bottom:2px}
+.aviso-fecha .bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.aviso-fecha .bts a{display:block;text-align:center;padding:11px 8px;border-radius:999px;font-weight:700;text-decoration:none;border:1.5px solid var(--char);color:var(--char);background:#fff}
+.aviso-fecha .bts a.wa{background:var(--char);color:#fff}
 .ayuda-receta{text-align:center;color:var(--soft);font-size:13.5px;line-height:1.6;margin:14px auto 26px;max-width:520px;padding:0 20px}
 .bienv-rot{display:block;font-style:italic;font-weight:600;color:var(--amber-l);min-height:1em;transition:opacity .35s,transform .35s}
 .bienv-rot.fuera{opacity:0;transform:translateY(14px)}
@@ -572,7 +577,8 @@ body.tecleando .barra{display:none}
     <input id="pd-tel" type="tel" inputmode="tel" placeholder="Celular con WhatsApp" autocomplete="tel" maxlength="20" style="margin-bottom:4px">
     <div class="nota-tel">Escribe el celular con el WhatsApp desde el que nos vas a mandar el pedido. Por ahí te daremos seguimiento.</div>
     <div class="caps lbl" style="margin-top:6px">Fecha de entrega</div>
-    <input id="pd-fecha" type="date">
+    <input id="pd-fecha" type="date" onchange="revisarFechaPedido()">
+    <div class="aviso-fecha" id="pd-aviso-fecha" hidden></div>
     <div class="ch" id="pd-entrega" style="margin-bottom:10px">
       <button data-v="recoger">Recojo en el local</button>
       <button data-v="domicilio">A domicilio</button>
@@ -596,7 +602,10 @@ body.tecleando .barra{display:none}
 const SUPABASE_URL = "https://cmdiowwxpectngfidpuc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Maj56l0lrEIGoIhKtAcJnw_HpkWaHIL";
 const WHATSAPP = "526671390756"; // 52 + 10 dígitos, sin espacios
-const WHATSAPP_LOCAL = "526671437730"; // número del local: disponibilidad de vitrina (WhatsApp y llamadas)
+const WHATSAPP_LOCAL = "526671437730";
+// Pedidos en línea: no se toman para hoy ni los 2 días siguientes (ej. el jueves ya no se agenda para el sábado).
+// Para esas fechas se pide escribir o llamar y se revisa a mano.
+const DIAS_MINIMOS = 3; // número del local: disponibilidad de vitrina (WhatsApp y llamadas)
 // Cómo encontrar el local en Google Maps (nombre del negocio + dirección)
 const LOCAL_MAPS = 'Connie Repostería Fina, Av. Teniente Juan de la Barrera Nte. 1141, Chapultepec, 80040 Culiacán Rosales, Sin.';
 document.getElementById('mapa-local').src = 'https://www.google.com/maps?q=' + encodeURIComponent(LOCAL_MAPS) + '&output=embed';
@@ -1082,6 +1091,7 @@ function abrirPedido(){
   const d = new Date(); const f = x => x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
   document.getElementById('pd-fecha').min = f(d);
   document.getElementById('pd-msg').textContent = '';
+  revisarFechaPedido();
   pintarPedido(); mostrar('hoja-ped');
 }
 // Bienvenida: "Para" + palabra que va cambiando (las palabras se editan en el sistema, separadas por coma)
@@ -1117,6 +1127,24 @@ function abrirPastelPorLiga(){
 document.addEventListener('DOMContentLoaded', abrirPorLiga); // cuando ya cargó todo el script
 function waLink(texto){ return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`; }
 
+// Fecha muy pronto: se avisa y no se deja enviar; se ofrece WhatsApp o llamada
+function fechaMuyPronto(fecha){
+  if(!fecha) return false;
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const f = new Date(fecha + 'T00:00:00');
+  return Math.round((f - hoy) / 86400000) < DIAS_MINIMOS;
+}
+function revisarFechaPedido(){
+  const fecha = document.getElementById('pd-fecha').value, aviso = document.getElementById('pd-aviso-fecha');
+  if(!fechaMuyPronto(fecha)){ aviso.hidden = true; aviso.innerHTML = ''; return false; }
+  const bonita = new Date(fecha + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
+  const texto = `¡Hola! Quisiera un pedido para el ${bonita}. ¿Todavía me lo pueden hacer?`;
+  aviso.innerHTML = `<b>Para esa fecha ya no tomamos pedidos en línea</b>
+    Normalmente necesitamos al menos ${DIAS_MINIMOS} días para preparar tu pedido. Escríbenos o márcanos al +52 667 139 0756 y revisamos si te lo podemos tener.
+    <div class="bts"><a class="wa" href="${waLink(texto)}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+526671390756">Llamar</a></div>`;
+  aviso.hidden = false;
+  return true;
+}
 async function enviarPedido(){
   const msg = document.getElementById('pd-msg'); msg.textContent = ''; msg.style.color = '';
   const nombre = document.getElementById('pd-nombre').value.trim();
@@ -1133,6 +1161,7 @@ async function enviarPedido(){
   if(!nombre){ msg.textContent = 'Escribe tu nombre.'; return; }
   if(tel.replace(/\D/g,'').length < 10){ msg.textContent = 'Escribe un teléfono de 10 dígitos.'; return; }
   if(!fecha){ msg.textContent = 'Elige la fecha de entrega.'; return; }
+  if(revisarFechaPedido()){ msg.textContent = 'Para esa fecha escríbenos o márcanos (arriba están los botones).'; document.getElementById('pd-aviso-fecha').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
   if(!entrega){ msg.textContent = 'Indica si recoges o es a domicilio.'; return; }
   if(entrega==='domicilio' && faltaDir.length){ msg.textContent = 'A la dirección le falta ' + faltaDir.join(', ') + '.'; return; }
 
@@ -1173,7 +1202,7 @@ async function enviarPedido(){
   ].join('\n');
   abrirWhatsApp(texto);
   msg.style.color = 'var(--char)';
-  msg.innerHTML = `Tu pedido quedó registrado. Si WhatsApp no se abrió, <a href="${waLink(texto)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">toca aquí</a>.`;
+  msg.innerHTML = `<b>¡Recibimos tu pedido${folio ? ' P-' + folio : ''}!</b> Ojo: todavía no está agendado. Lo revisamos y te confirmamos por WhatsApp; ya que te confirmemos, queda agendado. Si WhatsApp no se abrió, <a href="${waLink(texto)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">toca aquí</a>.`;
 }
 let ultimoEnviado = null;
 // En celular/iPad se abre la app de WhatsApp directo (sin pasar por la página de WhatsApp que ofrece descargarla).

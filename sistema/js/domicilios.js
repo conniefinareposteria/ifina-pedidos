@@ -104,7 +104,8 @@ function pintarDomicilios(){
   const dias = {};
   ver.slice().sort((a, b)=> new Date(a.fecha_entrega) - new Date(b.fecha_entrega)).forEach(d=>{ const f = fechaStrDesdeDate(new Date(d.fecha_entrega)); if(viajes.length && f === diaRuta) return; (dias[f] = dias[f] || []).push(d); });
   const tituloDia = f => { const n = new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' }); return n.charAt(0).toUpperCase() + n.slice(1); };
-  const bloqueViajes = viajes.length ? `<h3 class="hz-h2 dom-dia">${tituloDia(diaRuta)} <span class="hint" style="margin:0; font-family:inherit;">· ${pendRuta.length} por entregar</span></h3>`
+  const bloqueViajes = viajes.length ? `<h3 class="hz-h2 dom-dia">${tituloDia(diaRuta)} <span class="hint" style="margin:0; font-family:inherit;">· ${pendRuta.length} por entregar</span></h3>
+      <div class="hint" style="margin:-4px 0 8px;">En orden de entrega. ¿En el local te dicen cuál urge? Toca "Este va primero" en su tarjeta.</div>`
     + viajes.map((v, i)=> `<div class="dom-viaje-t"><b>Viaje ${i + 1}</b> · desde las ${escHtml(horaCorta(v.desde))} · ${v.items.length} ${v.items.length === 1 ? 'entrega' : 'entregas'}</div>
       <div class="dom-grid">${v.items.map(tarjetaDomicilio).join('')}</div>`).join('') : '';
   const bloques = bloqueViajes + Object.keys(dias).sort().map(f=> `<h3 class="hz-h2 dom-dia">${tituloDia(f)} <span class="hint" style="margin:0; font-family:inherit;">· ${dias[f].length} ${dias[f].length === 1 ? 'envío' : 'envíos'}</span></h3>
@@ -134,7 +135,6 @@ function pintarDomicilios(){
       <button type="button" class="${domFiltro === 'pendientes' ? 'sel' : ''}" onclick="domFiltro='pendientes'; pintarDomicilios()">Por entregar <span>${pend.length}</span></button>
       <button type="button" class="${domFiltro === 'entregados' ? 'sel' : ''}" onclick="domFiltro='entregados'; pintarDomicilios()">Entregados <span>${hechos.length}</span></button>
     </div>
-    ${viajes.length ? htmlRuta(viajes, diaRuta) : ''}
     ${bloques || `<div class="empty">${domFiltro === 'pendientes' ? 'No hay envíos por entregar en estas fechas.' : 'Todavía no hay envíos entregados en estas fechas.'}</div>`}
     ${htmlComprasEnvios(cerradas)}
     ${quien ? '<div class="hint" style="margin:12px 0 0;">El servicio a domicilio no cuenta como venta: es del repartidor.</div>' : ''}`;
@@ -258,11 +258,11 @@ async function domMarcar(ids, estado, pagadoA){
   cargarDomicilios();
 }
 
-// ---------- Ruta: viajes por horario, orden por cercanía, "va primero" y mapa ----------
+// ---------- Orden de entrega: viajes por horario, orden por cercanía y "va primero" (sin mapa) ----------
 // · Viaje = entregas que salen juntas: las que son dentro de 90 min de la primera del viaje. La de las 6 pm es otro viaje.
 // · Dentro del viaje: primero las que se marcaron "va primero"; luego, desde ahí, la más cercana, y así.
 // · Las direcciones se ubican con OpenStreetMap (gratis). Si la dirección exacta no aparece, se usa la colonia (aprox.).
-//   Se guardan en este celular para no buscarlas otra vez. El trazo por calles es de OSRM (gratis).
+//   Se guardan en este celular para no buscarlas otra vez. Si no se encuentra, va por su hora.
 const VIAJE_MIN = 90;
 const horaCorta = t => new Date(t).toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
 function dirCompleta(d){ return d.direccion ? d.direccion + (/culiac/i.test(d.direccion) ? '' : ', Culiacán, Sinaloa') : ''; }
@@ -299,25 +299,6 @@ function domVaPrimero(id, si){
   pintarDomicilios();
 }
 const coordDe = d => domRuta.coords['p:' + d.id] || null;
-function htmlRuta(viajes, dia){
-  const v = viajes[domRuta.viajeSel] || viajes[0];
-  const siguiente = v.items.find(d=> d.envio_estado !== 'entregado');
-  const aprox = v.items.filter(d=> domRuta.aprox[d.id]).length, sinUbicar = v.items.filter(d=> !coordDe(d)).length;
-  return `<div class="hz-card dom-ruta">
-    <div class="dom-ruta-t"><b>Tu ruta ${dia === fechaHoyStr() ? 'de hoy' : 'del ' + escHtml(fechaDia(dia))}</b><span class="hint" style="margin:0;">${viajes.length} ${viajes.length === 1 ? 'viaje' : 'viajes'} por horario</span></div>
-    ${viajes.length > 1 ? `<div class="dom-viajes">${viajes.map((x, i)=> `<button type="button" class="${i === domRuta.viajeSel ? 'sel' : ''}" onclick="domRuta.viajeSel=${i}; pintarDomicilios()">Viaje ${i + 1}<small>${escHtml(horaCorta(x.desde))} · ${x.items.length}</small></button>`).join('')}</div>` : ''}
-    <ol class="dom-paradas">${v.items.map(d=> `<li><b>${escHtml(horaCorta(d.fecha_entrega))}</b> ${escHtml(d.recibe_nombre || d.nombre_cliente || '')}${domPrimero.includes(d.id) ? ' <span class="dom-urge">Va primero</span>' : ''}<div class="hz-mini">${escHtml(d.direccion || 'Sin dirección')}</div></li>`).join('')}</ol>
-    <div id="dom-mapa" class="dom-mapa">${domRuta.calculando ? '<div class="loading" style="padding:40px 0;">Ubicando direcciones en el mapa…</div>' : ''}</div>
-    ${aprox || sinUbicar ? `<div class="hint" style="margin:6px 0 0;">${aprox ? `${aprox} ${aprox === 1 ? 'punto es aproximado' : 'puntos son aproximados'} (por colonia). ` : ''}${sinUbicar ? `${sinUbicar} sin ubicar en el mapa; van por su hora.` : ''}</div>` : ''}
-    ${siguiente ? `<a class="primary dom-ruta-btn" href="${urlIrGoogle(siguiente)}" target="_blank" rel="noopener">Ir a la siguiente: ${escHtml(siguiente.recibe_nombre || siguiente.nombre_cliente || '')} (${escHtml(horaCorta(siguiente.fecha_entrega))})</a>` : ''}
-    <div class="hint" style="margin:6px 0 0;">¿En el local te dicen cuál urge? Toca "Este va primero" en su tarjeta y la ruta se acomoda desde ahí.</div>
-  </div>`;
-}
-function urlIrGoogle(d){
-  const c = coordDe(d);
-  const destino = c && !domRuta.aprox[d.id] ? c.join(',') : dirCompleta(d);
-  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination=' + encodeURIComponent(destino);
-}
 async function geocodificar(q){
   const k = 'geo2:' + q.toLowerCase();
   try { const c = localStorage.getItem(k); if(c) return { p: c === 'x' ? null : JSON.parse(c), cache: true }; } catch(_){}
@@ -335,9 +316,9 @@ const distKm = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b
 async function prepararRuta(pend, viajes){
   const clave = pend.map(d=> d.id + ':' + d.envio_estado).sort().join(',') + '|' + domPrimero.join(',') + '|' + domRuta.viajeSel;
   if(domRuta.calculando) return;
-  if(domRuta.clave === clave){ pintarMapaRuta(viajes); return; }
+  if(domRuta.clave === clave) return;
   const falta = pend.filter(d=> domRuta.coords['p:' + d.id] === undefined);
-  if(!falta.length && domRuta.coords[LOCAL_DIRECCION] !== undefined){ domRuta.clave = clave; pintarMapaRuta(viajes); return; }
+  if(!falta.length && domRuta.coords[LOCAL_DIRECCION] !== undefined){ domRuta.clave = clave; return; }
   domRuta.calculando = true;
   const buscar = async q => { const r = await geocodificar(q); if(!r.cache) await new Promise(ok=> setTimeout(ok, 1100)); return r.p; };   // OpenStreetMap: 1 búsqueda por segundo
   if(domRuta.coords[LOCAL_DIRECCION] === undefined) domRuta.coords[LOCAL_DIRECCION] = await buscar(LOCAL_DIRECCION);
@@ -349,54 +330,6 @@ async function prepararRuta(pend, viajes){
   }
   domRuta.calculando = false;
   pintarDomicilios();
-}
-function cargarLeaflet(){
-  if(window.L && window.L.map) return Promise.resolve();
-  if(cargarLeaflet.p) return cargarLeaflet.p;
-  cargarLeaflet.p = new Promise((ok, mal)=>{
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = ok; js.onerror = mal; document.head.appendChild(js);
-  });
-  return cargarLeaflet.p;
-}
-// Trazo por calles (OSRM); si no responde, líneas rectas
-async function trazoCalles(puntos){
-  const k = puntos.map(p=> p.map(n=> n.toFixed(5)).join(',')).join(';');
-  if(trazoCalles.cache[k]) return trazoCalles.cache[k];
-  try {
-    const url = 'https://router.project-osrm.org/route/v1/driving/' + puntos.map(p=> p[1] + ',' + p[0]).join(';') + '?overview=full&geometries=geojson';
-    const j = await (await fetch(url)).json();
-    const g = j && j.routes && j.routes[0] ? j.routes[0].geometry.coordinates.map(c=> [c[1], c[0]]) : null;
-    if(g) trazoCalles.cache[k] = g;
-    return g;
-  } catch(e){ return null; }
-}
-trazoCalles.cache = {};
-async function pintarMapaRuta(viajes){
-  const cont = document.getElementById('dom-mapa'); if(!cont) return;
-  const v = viajes[domRuta.viajeSel] || viajes[0];
-  const conCoord = v.items.filter(d=> d.envio_estado !== 'entregado' && coordDe(d));
-  if(!conCoord.length){ cont.style.display = 'none'; return; }
-  try { await cargarLeaflet(); } catch(e){ cont.innerHTML = '<div class="hint" style="margin:0;">No se pudo cargar el mapa.</div>'; return; }
-  cont.innerHTML = '';
-  const mapa = L.map(cont, { zoomControl: true, attributionControl: true });
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
-  const puntos = [];
-  const local = domRuta.coords[LOCAL_DIRECCION];
-  if(local){ L.marker(local, { icon: L.divIcon({ className: 'dom-pin local', html: 'C', iconSize: [28, 28] }) }).addTo(mapa).bindPopup('Connie (local)'); puntos.push(local); }
-  v.items.forEach(d=>{
-    const c = coordDe(d); if(!c || d.envio_estado === 'entregado') return;
-    const n = domRuta.orden[d.id];
-    L.marker(c, { icon: L.divIcon({ className: 'dom-pin' + (domRuta.aprox[d.id] ? ' aprox' : ''), html: String(n), iconSize: [28, 28] }) }).addTo(mapa)
-      .bindPopup(`<b>${n}. ${escHtml(d.recibe_nombre || d.nombre_cliente || '')}</b><br>${escHtml(horaCorta(d.fecha_entrega))} · ${escHtml(d.direccion || '')}${domRuta.aprox[d.id] ? '<br><i>Ubicación aproximada (colonia)</i>' : ''}`);
-    puntos.push(c);
-  });
-  mapa.fitBounds(L.latLngBounds(puntos).pad(0.2));
-  if(puntos.length > 1){
-    const recta = L.polyline(puntos, { color: '#3D3A2F', weight: 3, opacity: .5, dashArray: '6 6' }).addTo(mapa);
-    const g = await trazoCalles(puntos);
-    if(g && document.body.contains(cont)){ mapa.removeLayer(recta); L.polyline(g, { color: '#3D3A2F', weight: 4, opacity: .8 }).addTo(mapa); }
-  }
 }
 
 // ---------- Pago del pedido: cuánto lleva pagado y cobro en efectivo por Envíos ----------

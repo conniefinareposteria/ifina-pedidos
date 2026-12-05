@@ -593,3 +593,4 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .ver-acc{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .ver-acc button, .ver-btn{ width:auto; padding:8px 14px; border-radius:999px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; }
 .ver-acc .ver-mano{ border:none; text-decoration:underline; font-weight:600; }
+.ph-probar{ background:#F6E7CF; border-radius:10px; padding:10px 12px; font-size:14px; }

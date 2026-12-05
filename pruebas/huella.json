@@ -746,7 +746,7 @@
       "pago_ligas",
       [
        {
-        "token": "IjCLTFLLltnJPZkj0cFYIoHM",
+        "token": "6oKWSzJbquJ2Uo0GtDza4Oyj",
         "tipo": "venta",
         "monto": 700,
         "detalle": [
@@ -1597,7 +1597,7 @@
     "vista": "view-lista",
     "texto": "Por confirmar (2)\nConfirmados\nPendientes por verificar (1)\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=F8uLNfiLLT20FdUIvXfVYBub\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=77IoDg0Sf6epNnAuCp9CD_WR\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [
      [
@@ -1605,7 +1605,7 @@
       "pago_ligas",
       [
        {
-        "token": "F8uLNfiLLT20FdUIvXfVYBub",
+        "token": "77IoDg0Sf6epNnAuCp9CD_WR",
         "folio": 12,
         "activa": true
        }
@@ -1633,7 +1633,7 @@
     "vista": "view-lista",
     "texto": "Por confirmar (2)\nConfirmados\nPendientes por verificar (1)\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=F8uLNfiLLT20FdUIvXfVYBub\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=77IoDg0Sf6epNnAuCp9CD_WR\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [],
     "dialogos": [],
@@ -2286,7 +2286,7 @@
    {
     "paso": "por hacer",
     "vista": "view-porhacer",
-    "texto": "Por hacer hoy\nMetas de pasteles\nMetas de cupcakes\nMetas de coronas\nmiércoles, 28 de octubre\nPor hacer hoy\nHacer = lo que debe haber − la existencia.\nPasteles mini\n1\nPasteles chicos\n2\nCupcakes\n13\nCoronas\n4\nSolo lo que hay que hacer\nPasteles mini\nSabor\tDebe haber\tExistencia\tHacer\nWhite velvet\t4\t3\t1\nTotal\t\t\t1\nPasteles chicos\nSabor\tDebe haber\tExistencia\tHacer\nWhite velvet\t2\t1\t1\nCoco\t1\t0\t1\nTotal\t\t\t2\nCupcakes\nSabor\tDebe haber\tExistencia\tHacer\nLimón\t24\t11\t13\nTotal\t\t\t13\nCoronas ámbar\nTipo\tDebe haber\tExistencia\tHacer\nMini\t10\t7\t3\nNormal\t6\t5\t1\nTotal\t\t\t4",
+    "texto": "Por hacer hoy\nMetas de coronas\nmiércoles, 28 de octubre\nPor hacer hoy\nHacer = lo que debe haber (pronóstico automático) − lo que hay ahora.\nPasteles mini\n1\nPasteles chicos\n2\nCupcakes\n2\nCoronas\n4\nSolo lo que hay que hacer\nPasteles mini\nSabor\tDebe haber\tHay ahora\tHacer\nWhite velvet\t4\t3\t1\nTotal\t\t\t1\nPasteles chicos\nSabor\tDebe haber\tHay ahora\tHacer\nWhite velvet\t2\t1\t1\nCoco\t1\t0\t1\nTotal\t\t\t2\nCupcakes\nSabor\tDebe haber\tHay ahora\tHacer\nLimón\t24\t22\t2\nTotal\t\t\t2\nCoronas ámbar\nTipo\tDebe haber\tHay ahora\tHacer\nMini\t10\t7\t3\nNormal\t6\t5\t1\nTotal\t\t\t4\nTodavía hay pocos días de ventas para pronosticar; se usaron las metas capturadas.",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -2308,7 +2308,7 @@
    {
     "paso": "metas pasteles",
     "vista": "view-porhacer",
-    "texto": "Por hacer hoy\nMetas de pasteles\nMetas de cupcakes\nMetas de coronas\nMetas de pasteles\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSabor\tMini\tChico\nWhite velvet\t\t\nBi-cajeta\t\t\nBi-especial\t\t\nBi-chocolate\t\t\nPistache\t\t\nLimón\t\t\nMarmoleado\t\t\nVintage\t\t\nChocolate\t\t\nCaramelo\t\t\nCajeta\t\t\nEspecial\t\t\nRayado\t\t\nZanahoria\t\t\nCoco\t\t\nCheesecakes\t\t\nGuardar",
+    "texto": "Por hacer hoy\nMetas de coronas\nMetas de pasteles\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSabor\tMini\tChico\nWhite velvet\t\t\nBi-cajeta\t\t\nBi-especial\t\t\nBi-chocolate\t\t\nPistache\t\t\nLimón\t\t\nMarmoleado\t\t\nVintage\t\t\nChocolate\t\t\nCaramelo\t\t\nCajeta\t\t\nEspecial\t\t\nRayado\t\t\nZanahoria\t\t\nCoco\t\t\nCheesecakes\t\t\nGuardar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -2330,7 +2330,7 @@
    {
     "paso": "metas cupcakes",
     "vista": "view-porhacer",
-    "texto": "Por hacer hoy\nMetas de pasteles\nMetas de cupcakes\nMetas de coronas\nMetas de cupcakes\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSabor\tDebe haber\nLimón\t\nPistache\t\nBi-cajeta\t\nCajeta\t\nWhite velvet\t\nEspecial\t\nBi-especial\t\nCoco\t\nCaramelo\t\nChocolate\t\nChoco phila\t\nZanahoria\t\nPlátano\t\nChoco cajeta\t\nChoco caramelo\t\nGuardar",
+    "texto": "Por hacer hoy\nMetas de coronas\nMetas de cupcakes\nCuántos debe haber cada día. Se capturan una vez y se usan todas las semanas.\nMartes\nMiércoles\nJueves\nViernes\nSábado\nSabor\tDebe haber\nLimón\t\nPistache\t\nBi-cajeta\t\nCajeta\t\nWhite velvet\t\nEspecial\t\nBi-especial\t\nCoco\t\nCaramelo\t\nChocolate\t\nChoco phila\t\nZanahoria\t\nPlátano\t\nChoco cajeta\t\nChoco caramelo\t\nGuardar",
     "modales": [],
     "log": [],
     "dialogos": [],
@@ -4888,10 +4888,10 @@
         "tabla": "pagina",
         "producto": "portada",
         "orden": 0,
-        "ruta": "pagina/portada/1793215800000-q8ija.jpg",
-        "url": "https://fotos.prueba/pagina/portada/1793215800000-q8ija.jpg",
-        "ruta_original": "pagina/portada/1793215800000-q8ija-original.png",
-        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-q8ija-original.png"
+        "ruta": "pagina/portada/1793215800000-jtgpd.jpg",
+        "url": "https://fotos.prueba/pagina/portada/1793215800000-jtgpd.jpg",
+        "ruta_original": "pagina/portada/1793215800000-jtgpd-original.png",
+        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-jtgpd-original.png"
        }
       ]
      ]
@@ -5239,10 +5239,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 0,
-        "ruta": "sabores_cupcakes/limon/1793215800000-suzuy.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-suzuy.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-suzuy-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-suzuy-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-93h17.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-93h17.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-93h17-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-93h17-original.png"
        }
       ]
      ],
@@ -5270,10 +5270,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 1,
-        "ruta": "sabores_cupcakes/limon/1793215800000-mh9n3.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-mh9n3.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-mh9n3-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-mh9n3-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-s2irb.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-s2irb.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-s2irb-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-s2irb-original.png"
        }
       ]
      ]
@@ -5324,7 +5324,7 @@
    {
     "paso": "por hacer",
     "vista": "view-porhacer",
-    "texto": "miércoles, 28 de octubre\nPor hacer hoy\nPasteles mini\n1\nPasteles chicos\n2\nCupcakes\n13\nCoronas\n4\nSolo lo que hay que hacer\nPasteles mini\nSabor\tHacer\nWhite velvet\t1\nTotal\t1\nPasteles chicos\nSabor\tHacer\nWhite velvet\t1\nCoco\t1\nTotal\t2\nCupcakes\nSabor\tHacer\nLimón\t13\nTotal\t13\nCoronas ámbar\nTipo\tHacer\nMini\t3\nNormal\t1\nTotal\t4",
+    "texto": "miércoles, 28 de octubre\nPor hacer hoy\nPasteles mini\n1\nPasteles chicos\n2\nCupcakes\n2\nCoronas\n4\nSolo lo que hay que hacer\nPasteles mini\nSabor\tHacer\nWhite velvet\t1\nTotal\t1\nPasteles chicos\nSabor\tHacer\nWhite velvet\t1\nCoco\t1\nTotal\t2\nCupcakes\nSabor\tHacer\nLimón\t2\nTotal\t2\nCoronas ámbar\nTipo\tHacer\nMini\t3\nNormal\t1\nTotal\t4",
     "modales": [],
     "log": [],
     "dialogos": [],

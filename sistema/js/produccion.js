@@ -33,12 +33,13 @@ async function abrirPorHacer(){
   const cont = document.getElementById('ph-contenido');
   cont.className = 'loading'; cont.textContent = 'Cargando...';
   if(catalogosListos) await catalogosListos;
-  let base, vendHoy, cierreHoy;
+  let base, vendHoy, cierreHoy, pron = null;
   try {
     let r;
-    [base, vendHoy, r] = await Promise.all([existenciaInicial(fechaHoyStr()), movimientosHoy(), sb.from('cierres_dia').select('coronas').eq('fecha', fechaHoyStr()).maybeSingle(), cargarMetas()]);
+    [base, vendHoy, r] = await Promise.all([existenciaInicial(fechaHoyStr()), movimientosHoy(), sb.from('cierres_dia').select('coronas,pasteles,cupcakes').eq('fecha', fechaHoyStr()).maybeSingle(), cargarMetas()]);
     if(r.error) throw r.error;
     cierreHoy = r.data || {};
+    try { pron = await calcularPronostico(fechaHoyStr()); } catch(e){ console.error('pronóstico', e); pron = null; }
   }
   catch(e){ cont.className = 'empty'; cont.textContent = 'No se pudo cargar: ' + e.message + ' (revisa que ya se haya corrido el SQL de producción).'; return; }
   // Coronas: meta general vs. lo que hay en este momento
@@ -47,9 +48,19 @@ async function abrirPorHacer(){
   const meta = metasData[hoy.getDay()] && DIAS_METAS.some(d=>d[0] === hoy.getDay()) ? metasData[hoy.getDay()] : { pasteles:{}, cupcakes:{} };
   const hx = (m, hay) => Math.max(0, (Number(m)||0) - hay);
   // Filas de cada tabla: [nombre, debe haber, existencia, hacer]
-  const fMini = PASTEL_SABORES.map(n=>{ const m = Number((meta.pasteles[n] || {}).mini)||0, e = base.pasteles[n + '|mini'] || 0; return [n, m, e, hx(m, e)]; });
-  const fChico = PASTEL_SABORES.map(n=>{ const m = Number((meta.pasteles[n] || {}).chico)||0, e = base.pasteles[n + '|chico'] || 0; return [n, m, e, hx(m, e)]; });
-  const fCup = CUPCAKE_SABORES.map(n=>{ const m = Number(meta.cupcakes[n])||0, e = base.cupcakes[n + '|'] || 0; return [n, m, e, hx(m, e)]; });
+  // Lo que hay AHORA (se va ajustando conforme se vende): existencia de la mañana + lo que entró hoy − vendido − merma − cortesía
+  const hayAhora = (cat, n, tam) => {
+    const k = n + '|' + (tam || ''), d = invDato(cierreHoy, cat, n, tam);
+    const mv = x => ((vendHoy[x][cat]) || {})[k] || 0;
+    return Math.max(0, (base[cat][k] || 0) + (Number(d.in) || 0) - mv('v') - Math.max(Number(d.merma) || 0, mv('m')) - Math.max(Number(d.cortesia) || 0, mv('c')));
+  };
+  // "Debe haber" sale del pronóstico automático; si todavía no hay datos, de las metas que se capturaron a mano
+  const usaPron = pron && !pron.pocosDatos && !pron.sinProduccion;
+  const debePastel = (n, tam) => usaPron ? (pron.pasteles[tam][n] || 0) : (Number((meta.pasteles[n] || {})[tam]) || 0);
+  const debeCup = n => usaPron ? (pron.cupcakes[n] || 0) : (Number(meta.cupcakes[n]) || 0);
+  const fMini = PASTEL_SABORES.map(n=>{ const m = debePastel(n, 'mini'), e = hayAhora('pasteles', n, 'mini'); return [n, m, e, hx(m, e)]; });
+  const fChico = PASTEL_SABORES.map(n=>{ const m = debePastel(n, 'chico'), e = hayAhora('pasteles', n, 'chico'); return [n, m, e, hx(m, e)]; });
+  const fCup = CUPCAKE_SABORES.map(n=>{ const m = debeCup(n), e = hayAhora('cupcakes', n, ''); return [n, m, e, hx(m, e)]; });
   const fCor = CORONA_TIPOS.map(t=>{
     const d = ((cierreHoy.coronas)||{})[t] || {};
     const k = t + '|', mv = x => ((vendHoy[x].coronas)||{})[k]||0;
@@ -63,7 +74,7 @@ async function abrirPorHacer(){
     const ver = phSoloHacer ? filas.filter(x=> x[3] > 0) : filas;
     if(!ver.length) return `<div class="hz-card"><h3 class="hz-h3">${titulo}</h3><div class="hint" style="margin:0;">Nada por hacer.</div></div>`;
     return `<div class="hz-card"><h3 class="hz-h3">${titulo}</h3><table class="hz-tabla ph-tabla">
-      <thead><tr><th class="hz-izq">${col}</th>${completo ? '<th>Debe haber</th><th>Existencia</th>' : ''}<th>Hacer</th></tr></thead>
+      <thead><tr><th class="hz-izq">${col}</th>${completo ? '<th>Debe haber</th><th>Hay ahora</th>' : ''}<th>Hacer</th></tr></thead>
       <tbody>${ver.map(([n, m, e, h])=> `<tr><td class="hz-izq">${escHtml(n)}</td>${completo ? `<td class="ph-dato">${m}</td><td class="ph-dato">${e}</td>` : ''}<td>${pill(h)}</td></tr>`).join('')}
         <tr class="hz-tot"><td class="hz-izq">Total</td>${completo ? '<td></td><td></td>' : ''}<td>${suma(filas)}</td></tr></tbody></table></div>`;
   };
@@ -73,7 +84,8 @@ async function abrirPorHacer(){
     <label class="ph-solo"><input type="checkbox" id="ph-solo"${phSoloHacer ? ' checked' : ''}> Solo lo que hay que hacer</label>
     <div class="hz-dos ph-pasteles">${tabla('Pasteles mini', fMini, 'Sabor')}${tabla('Pasteles chicos', fChico, 'Sabor')}</div>
     ${tabla('Cupcakes', fCup, 'Sabor')}
-    ${tabla('Coronas ámbar', fCor, 'Tipo')}`;
+    ${tabla('Coronas ámbar', fCor, 'Tipo')}
+    ${completo ? htmlPorQue(pron) : ''}`;
   document.getElementById('ph-solo').onchange = e=>{ phSoloHacer = e.target.checked; abrirPorHacer(); };
 }
 async function abrirMetas(cat){
@@ -152,4 +164,21 @@ async function guardarMetas(){
   if(error){ msg.className = 'msg err'; msg.textContent = 'No se pudo guardar: ' + error.message; return; }
   if(!data || data.length !== filas.length){ msg.className = 'msg err'; msg.textContent = 'No se guardó. Revisa que ya se haya corrido el SQL de producción.'; return; }
   msg.className = 'msg ok'; msg.textContent = 'Metas guardadas.';
+}
+
+// Explicación corta del pronóstico (solo directora)
+function htmlPorQue(pron){
+  if(!pron) return '<div class="hz-card"><div class="hint" style="margin:0;">No se pudo calcular el pronóstico; se usaron las metas capturadas.</div></div>';
+  if(pron.sinProduccion) return '<div class="hz-card"><div class="hint" style="margin:0;">Hoy no hay producción: lo del sábado cubre el domingo.</div></div>';
+  if(pron.pocosDatos) return '<div class="hz-card"><div class="hint" style="margin:0;">Todavía hay pocos días de ventas para pronosticar; se usaron las metas capturadas.</div></div>';
+  const hora = h => h == null ? '' : (Math.floor(h) > 12 ? Math.floor(h) - 12 : Math.floor(h)) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') + (h >= 12 ? ' pm' : ' am');
+  const rapidos = (pron.pastelInfo.chico || []).filter(f=> f.hora != null).slice(0, 5)
+    .map(f=> `<tr><td class="hz-izq">${escHtml(f.n)}</td><td>${f.d.toFixed(1)}</td><td>${hora(f.hora)}</td></tr>`).join('');
+  return `<div class="hz-card"><h3 class="hz-h3">Cómo se calculó</h3>
+    <div class="hint" style="margin:0 0 8px;">Con las ventas del local de las últimas ${pron.semanas} semanas, dándole más peso a lo reciente y a lo que se vende más temprano.
+    ${pron.cubreDomingo ? 'Hoy es sábado: incluye lo del domingo, que no hay producción.' : ''}
+    Cupcakes: mínimo ${PRON_MIN_CUP} de cada sabor. Pasteles: mínimo ${PRON_MIN_PASTEL} chicos y ${PRON_MIN_PASTEL} mini, repartidos con pan y relleno distintos.</div>
+    ${pron.probar ? `<div class="ph-probar"><b>Para probar hoy:</b> un pastel chico de ${escHtml(pron.probar)} (casi no se ha llevado al local y se pide en pedidos).</div>` : ''}
+    ${rapidos ? `<table class="hz-tabla ph-tabla" style="margin-top:10px;"><thead><tr><th class="hz-izq">Pastel chico</th><th>Se venden al día</th><th>Hora promedio de venta</th></tr></thead><tbody>${rapidos}</tbody></table>` : ''}
+  </div>`;
 }

@@ -1,0 +1,136 @@
+// Pronóstico de producción para "Por hacer" (cupcakes y pasteles del local).
+// Se calcula solo, cada vez que se abre Por hacer, con las ventas del punto de venta y los cierres de los últimos 56 días,
+// así que se va ajustando conforme se vende.
+//
+// Reglas de la dueña:
+//  · Cupcakes: de cada sabor que se maneja, mínimo 3 en vitrina; los que más se venden, más (según lo que se vende ese día).
+//  · Pasteles: siempre mínimo 4 chicos y 4 mini, con VARIEDAD real: se reparte por pan y relleno distintos
+//    (marmoleado, white velvet y cajeta son casi lo mismo: vainilla + cajeta + merengue).
+//  · Importa la RAPIDEZ: un sabor que se vende temprano pesa más que uno que se vende en la tarde.
+//  · Se vende por lo que pasa en el local (white velvet se pide mucho por pedido porque lo decoran, eso no cuenta aquí).
+//  · Un pastel chico para probar: un sabor que casi no se lleva (coco, caramelo, etc.), escogido por lo que más se pide en pedidos.
+//  · Domingo no se produce: lo del sábado cubre sábado y domingo. Los bollitos duran 2 a 3 días.
+
+const PRON_DIAS = 56;
+const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
+const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4;
+
+const pronClave = t => claveNombre(t);
+function pronFecha(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function pronDow(iso){ return new Date(iso + 'T12:00:00').getDay(); }   // 0 domingo … 6 sábado
+
+async function calcularPronostico(fechaObjetivo){
+  const hoy = new Date(fechaObjetivo + 'T12:00:00');
+  const dow = hoy.getDay();
+  if(dow === 0 || dow === 1) return { sinProduccion: true };
+  const desde = new Date(hoy); desde.setDate(desde.getDate() - PRON_DIAS);
+  const desdeISO = pronFecha(desde);
+  const hace90 = new Date(hoy); hace90.setDate(hace90.getDate() - 90);
+  const [ven, cie, ped] = await Promise.all([
+    traerTodas(()=> sb.from('ventas').select('fecha,created_at,items').gte('fecha', desdeISO).lt('fecha', fechaObjetivo)),
+    sb.from('cierres_dia').select('fecha,pasteles,cupcakes').gte('fecha', desdeISO).lt('fecha', fechaObjetivo),
+    traerTodas(()=> sb.from('pedidos').select('categoria,sabor,tamano_o_sabor,decorado').eq('categoria', 'pastel').gte('created_at', hace90.toISOString()))
+  ]);
+  if(ven.error) throw ven.error; if(cie.error) throw cie.error;
+  const ventas = ven.data || [], cierres = cie.data || [], pedidos = ped.data || [];
+  const cierrePorFecha = {}; cierres.forEach(c=> cierrePorFecha[c.fecha] = c);
+  const diasAbiertos = [...new Set(ventas.map(v=> v.fecha))].sort();
+  if(diasAbiertos.length < 7) return { pocosDatos: true };
+
+  // Ventas por día, sabor y tamaño (+ horas de venta para la rapidez)
+  const vend = {};        // fecha -> 'cat|clave|tam' -> unidades
+  const horas = {};       // 'cat|clave|tam' -> [horas]
+  ventas.forEach(v=> (v.items || []).forEach(it=>{
+    if(it.tipo !== 'local' || it.cortesia || it.merma || (it.cat !== 'cupcakes' && it.cat !== 'pasteles')) return;
+    const k = it.cat + '|' + it.clave + '|' + (it.tam || '');
+    const q = Number(it.cantidad) || 0;
+    (vend[v.fecha] = vend[v.fecha] || {})[k] = (vend[v.fecha][k] || 0) + q;
+    const t = v.created_at ? new Date(v.created_at) : null;
+    const h = t && !isNaN(t) ? t.getHours() + t.getMinutes() / 60 : null;
+    if(h != null) for(let i = 0; i < Math.min(q, 6); i++) (horas[k] = horas[k] || []).push(h);
+  }));
+  // ¿Había de ese producto ese día? (si no había, ese día no cuenta como "no se vendió")
+  const habia = (fecha, cat, n, tam, k)=>{
+    const c = cierrePorFecha[fecha];
+    if(((vend[fecha] || {})[k] || 0) > 0) return true;
+    if(!c) return true;                       // sin cierre: se cuenta
+    const d = invDato(c, cat, n, tam);
+    return (Number(d.exis) || 0) + (Number(d.in) || 0) > 0;
+  };
+  // Promedio por día de la semana (las semanas recientes pesan más); si casi no hay datos de ese día, se usa el promedio general ajustado
+  const totalPorDow = {}, diasPorDow = {};
+  diasAbiertos.forEach(f=>{ const w = pronDow(f); diasPorDow[w] = (diasPorDow[w] || 0) + 1;
+    totalPorDow[w] = (totalPorDow[w] || 0) + Object.values(vend[f] || {}).reduce((a, x)=> a + x, 0); });
+  const promGeneral = diasAbiertos.reduce((a, f)=> a + Object.values(vend[f] || {}).reduce((b, x)=> b + x, 0), 0) / diasAbiertos.length || 1;
+  const factorDow = w => diasPorDow[w] ? (totalPorDow[w] / diasPorDow[w]) / promGeneral : 1;
+  function tasa(cat, n, tam, w){
+    const k = cat + '|' + n + '|' + (tam || '');
+    let s = 0, p = 0, sg = 0, pg = 0;
+    diasAbiertos.forEach(f=>{
+      if(!habia(f, cat, n, tam, k)) return;
+      const semanas = Math.floor((hoy - new Date(f + 'T12:00:00')) / (7 * 864e5));
+      const peso = 1 / (1 + semanas * 0.15), q = (vend[f] || {})[k] || 0;
+      sg += q * peso; pg += peso;
+      if(pronDow(f) === w){ s += q * peso; p += peso; }
+    });
+    if(p >= 2) return s / p;
+    return pg ? (sg / pg) * factorDow(w) : 0;
+  }
+  const rapidez = k => { const l = horas[k] || []; if(l.length < 2) return 0.5;
+    return l.reduce((a, h)=> a + Math.min(1, Math.max(0, (PRON_CIERRA - h) / (PRON_CIERRA - PRON_ABRE))), 0) / l.length; };
+  const horaProm = k => { const l = horas[k] || []; return l.length ? l.reduce((a, b)=> a + b, 0) / l.length : null; };
+  const dias = dow === 6 ? [6, 0] : [dow];    // sábado cubre el domingo
+  const demanda = (cat, n, tam) => dias.reduce((a, w)=> a + tasa(cat, n, tam, w), 0);
+
+  // ---------- Cupcakes ----------
+  const hace28 = new Date(hoy); hace28.setDate(hace28.getDate() - 28);
+  const activosCup = CUPCAKE_SABORES.filter(n=> diasAbiertos.some(f=> new Date(f + 'T12:00:00') >= hace28 && ((vend[f] || {})['cupcakes|' + n + '|'] || 0) > 0));
+  const cupcakes = {}, cupDetalle = {};
+  activosCup.forEach(n=>{
+    const d = demanda('cupcakes', n, '');
+    cupcakes[n] = Math.max(PRON_MIN_CUP, Math.ceil(d * 1.15));
+    cupDetalle[n] = d;
+  });
+
+  // ---------- Pasteles ----------
+  const sabores = PASTEL_SABORES.filter(n=> !/cheesecake/i.test(n));
+  const fichaDe = n => (saboresPastelesData || []).find(s=> pronClave(s.nombre) === pronClave(n)) || {};
+  const pan = n => pronClave(fichaDe(n).pan) || pronClave(n);
+  const familia = n => pan(n) + '|' + (pronClave(fichaDe(n).relleno) || '');
+  // Sabor para probar: casi no se ha llevado al local en 3 semanas; gana el que más se pide en pedidos
+  const hace21 = new Date(hoy); hace21.setDate(hace21.getDate() - 21);
+  const llevado = n => cierres.some(c=> new Date(c.fecha + 'T12:00:00') >= hace21 && ['mini', 'chico'].some(t=> (Number(invDato(c, 'pasteles', n, t).in) || 0) > 0));
+  const pedidosDe = n => pedidos.filter(p=> pronClave(p.sabor) === pronClave(n)).length;
+  const candidatos = sabores.filter(n=> !llevado(n)).sort((a, b)=> pedidosDe(b) - pedidosDe(a)).slice(0, 5);
+  const diaDelAnio = Math.floor((hoy - new Date(hoy.getFullYear(), 0, 0)) / 864e5);
+  const probar = candidatos.length ? candidatos[diaDelAnio % candidatos.length] : null;
+
+  const pasteles = { mini: {}, chico: {} }, pastelInfo = { mini: [], chico: [] };
+  ['mini', 'chico'].forEach(tam=>{
+    const filas = sabores.map(n=>{
+      const k = 'pasteles|' + n + '|' + tam, d = demanda('pasteles', n, tam);
+      return { n, d, rap: rapidez(k), hora: horaProm(k), score: d * (0.6 + 0.8 * rapidez(k)) };
+    });
+    const total = filas.reduce((a, f)=> a + f.d, 0);
+    let lugares = Math.max(PRON_MIN_PASTEL, Math.ceil(total * 1.15));
+    const asignado = {};
+    const conProbar = tam === 'chico' && probar && lugares >= 4;
+    if(conProbar){ asignado[probar] = 1; lugares--; }
+    const orden = filas.filter(f=> f.score > 0 && f.n !== (conProbar ? probar : '')).sort((a, b)=> b.score - a.score);
+    // 1) Variedad: primero un pan distinto, luego pan+relleno distinto
+    const panes = new Set(), familias = new Set(conProbar ? [familia(probar)] : []);
+    if(conProbar) panes.add(pan(probar));
+    for(const f of orden){ if(lugares <= 0) break; if(panes.has(pan(f.n))) continue; panes.add(pan(f.n)); familias.add(familia(f.n)); asignado[f.n] = 1; lugares--; }
+    for(const f of orden){ if(lugares <= 0) break; if(asignado[f.n] || familias.has(familia(f.n))) continue; familias.add(familia(f.n)); asignado[f.n] = 1; lugares--; }
+    // 2) Lo que sobra: al que más se vende (y más rápido), repartido
+    while(lugares > 0 && orden.length){
+      const mejor = orden.reduce((m, f)=> (f.score / ((asignado[f.n] || 0) + 1)) > (m.score / ((asignado[m.n] || 0) + 1)) ? f : m, orden[0]);
+      asignado[mejor.n] = (asignado[mejor.n] || 0) + 1; lugares--;
+    }
+    // Sin historial suficiente: los más vendidos en general
+    if(!orden.length && lugares > 0) sabores.slice(0, lugares).forEach(n=> asignado[n] = (asignado[n] || 0) + 1);
+    pasteles[tam] = asignado;
+    pastelInfo[tam] = filas.filter(f=> f.d > 0).sort((a, b)=> b.score - a.score);
+  });
+  return { cupcakes, cupDetalle, pasteles, pastelInfo, probar, cubreDomingo: dow === 6, semanas: Math.round(diasAbiertos.length / 6) };
+}

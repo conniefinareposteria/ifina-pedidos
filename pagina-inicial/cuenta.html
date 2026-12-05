@@ -63,6 +63,12 @@ select{width:100%; font:16px 'Mulish',Arial,sans-serif; padding:13px 12px; borde
 .fc .m{font-weight:700; white-space:nowrap;}
 .fc .etq{margin:6px 0 0; display:inline-block;}
 .total-fac{display:flex; justify-content:space-between; border-top:2px solid var(--char); margin-top:8px; padding-top:12px; font-weight:800; font-size:18px;}
+
+.envio{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:8px; font-size:13px;}
+.envio span{border:1.5px solid var(--line); border-radius:99px; padding:3px 10px; color:var(--soft);}
+.envio span.hecho{border-color:var(--char); color:var(--char);}
+.envio span.ahora{background:var(--char); color:var(--cream); border-color:var(--char); font-weight:700;}
+.envio i{width:10px; height:2px; background:var(--line);}
 .volver{display:inline-block; color:var(--soft); margin-bottom:8px; font-size:15px;}
 </style>
 </head>
@@ -177,7 +183,8 @@ async function pantallaCuenta(){
     const estado = p.entregado ? '<span class="etq ok">Entregado</span>' : falta > 0 ? `<span class="etq esp">Falta ${dinero(falta)}</span>` : '<span class="etq ok">Pagado</span>';
     return `<div class="ped"><div class="t">${esc(descripcion(p))}${estado}</div>
       <div class="d">${p.entregado ? fechaCorta(p.fecha_entrega) : 'Entrega: ' + esc(fechaLarga(p.fecha_entrega))}${p.folio ? ' · Pedido P-' + esc(p.folio) : ''}</div>
-      <div class="d">Total ${dinero(Number(p.precio || 0) + Number(p.domicilio || 0))}${Number(p.domicilio) > 0 ? ' (incluye ' + dinero(p.domicilio) + ' de servicio a domicilio)' : ''}${Number(p.pagado) > 0 ? ' · Pagado ' + dinero(p.pagado) : ''}</div></div>`;
+      <div class="d">Total ${dinero(Number(p.precio || 0) + Number(p.domicilio || 0))}${Number(p.domicilio) > 0 ? ' (incluye ' + dinero(p.domicilio) + ' de servicio a domicilio)' : ''}${Number(p.pagado) > 0 ? ' · Pagado ' + dinero(p.pagado) : ''}</div>
+      ${p.envio_estado && !p.entregado ? htmlEnvio(p.envio_estado) : ''}</div>`;
   };
   const debe = enCurso.some(p => (Number(p.precio || 0) + Number(p.domicilio || 0)) - Number(p.pagado || 0) > 0);
   // Un botón de pago por pedido (folio) que tenga saldo
@@ -363,6 +370,12 @@ async function solicitarFactura(){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// Seguimiento del envío a domicilio (lo va actualizando el repartidor)
+function htmlEnvio(est){
+  const pasos = [['por_recoger','Preparando tu pedido'],['en_camino','En camino'],['entregado','Entregado']];
+  const i = Math.max(0, pasos.findIndex(x => x[0] === est));
+  return `<div class="envio">${pasos.map(([k, t], n) => `<span class="${n < i ? 'hecho' : n === i ? 'ahora' : ''}">${n < i ? '✓ ' : ''}${t}</span>`).join('<i></i>')}</div>`;
+}
 async function pagarPedido(folio, btn){
   btn.disabled = true; const antes = btn.textContent; btn.textContent = 'Preparando el pago…';
   try { const r = await llamar({ accion:'cuenta_pagar', folio }); location.href = 'pago.html?t=' + encodeURIComponent(r.token); }

@@ -39,8 +39,10 @@ function cmpMes(d){ return d.toLocaleDateString('es-MX', { month: 'long' }); }
 function cmpMsg(t, tipo){ const m = document.getElementById('cmp-msg'); if(!m) return; m.className = 'msg' + (tipo ? ' ' + tipo : ''); m.textContent = t || ''; if(tipo === 'ok') setTimeout(()=>{ if(m.textContent === t){ m.className = 'msg'; m.textContent = ''; } }, 2500); }
 
 // ---------- Cargar ----------
+const cmpEsEnvios = () => rolActual === 'repartidor';   // perfil Envíos: solo compra lo que le mandan
 function abrirCompras(){
   activarVistaDirectora('tab-compras', 'view-compras');
+  if(cmpEsEnvios()) cmp.vista = 'comprar';
   cargarCompras();
 }
 async function cargarCompras(){
@@ -53,7 +55,7 @@ async function cargarCompras(){
     sb.from('compras_tiendas').select('*').order('id'),
     sb.from('compras_articulos').select('*'),
     sb.from('compras_presentaciones').select('*').order('id'),
-    sb.from('compras_listas').select('*').eq('cerrada', false).order('id', { ascending: false }).limit(1),
+    (cmpEsEnvios() ? sb.from('compras_listas').select('*').eq('cerrada', false).eq('para_repartidor', true) : sb.from('compras_listas').select('*').eq('cerrada', false)).order('id', { ascending: false }).limit(1),
     sb.from('insumos_historial').select('*').gte('fecha', desde),
     sb.from('compras_movimientos').select('*').eq('estado', 'comprado').gte('created_at', desde),
     sb.from('compras_equivalencias').select('*'),
@@ -94,7 +96,7 @@ function pintarCompras(){
   const msg = document.getElementById('cmp-msg');
   const msgPrev = msg ? [msg.className, msg.textContent] : null;
   cont.className = '';
-  const chips = `<div class="chip-group cf-chips">${CMP_VISTAS.map(v=> `<div class="chip${v.id === cmp.vista ? ' selected' : ''}" onclick="elegirVistaCompras('${v.id}')">${v.titulo}</div>`).join('')}</div>`;
+  const chips = cmpEsEnvios() ? '' : `<div class="chip-group cf-chips">${CMP_VISTAS.map(v=> `<div class="chip${v.id === cmp.vista ? ' selected' : ''}" onclick="elegirVistaCompras('${v.id}')">${v.titulo}</div>`).join('')}</div>`;
   const cuerpo = ({ inventario: vistaInventarioCompras, comprar: vistaComprar, tickets: vistaTicketsCompras, ajustes: vistaAjustesCompras })[cmp.vista]();
   cont.innerHTML = chips + '<div class="msg" id="cmp-msg"></div>' + cuerpo;
   if(msgPrev){ const m = document.getElementById('cmp-msg'); m.className = msgPrev[0]; m.textContent = msgPrev[1]; }
@@ -231,11 +233,19 @@ function cmpComparar(pu, i, ex){
 }
 
 function vistaComprar(){
-  if(!cmp.lista) return `<div class="empty">Primero haz el conteo en Inventario.</div>`;
+  if(!cmp.lista) return cmpEsEnvios()
+    ? `<div class="dom-hola"><div class="dom-hola-t">${saludoHora()}${nombrePersona ? ', ' + escHtml(nombrePersona) : ''}</div>No tienes compras pendientes. Cuando te manden una lista, aparece aquí. Lo que ya compraste y lo que se te debe está en la pestaña Envíos.</div>`
+    : `<div class="empty">Primero haz el conteo en Inventario.</div>`;
+  if(cmp.terminando) return formaTerminarEnvios();
   const pend = cmp.insumos.filter(i=> cmpFalta(i) > 0).sort((a, b)=> a.nombre.localeCompare(b.nombre, 'es'));
   const ruta = (cmp.lista.ruta || []).filter(id=> cmpTienda(id));
   const gastado = cmp.movs.filter(m=> m.estado === 'comprado' && m.precio != null).reduce((s, m)=> s + Number(m.precio) * Number(m.cantidad || 0), 0);
-  let html = `<div class="fin-titulo"><h3>Tu ruta de hoy</h3></div>
+  const envios = cmpEsEnvios()
+    ? `<div class="dom-hola"><div class="dom-hola-t">${saludoHora()}${nombrePersona ? ', ' + escHtml(nombrePersona) : ''}</div>Esta es la lista de compras. Escoge las tiendas en orden, marca lo que vas comprando con su precio y al final sube la foto del ticket.</div>`
+    : (cmp.lista.para_repartidor
+      ? `<div class="hz-card cmp-envios"><b>Esta lista la tiene Envíos</b>${cmp.lista.enviada_at ? ' · mandada ' + escHtml(fechaDia(cmp.lista.enviada_at)) : ''}<div class="hint" style="margin:2px 0 8px;">Él la ve en su perfil y va marcando lo que compra.</div><button type="button" class="btn-secundario" onclick="mandarListaEnvios(false)">Quitársela</button></div>`
+      : `<div class="hz-card cmp-envios"><b>¿La compra la hace Envíos?</b><div class="hint" style="margin:2px 0 8px;">Mándale esta lista: la ve en su perfil por tiendas, con cantidades y presentación.</div><button type="button" class="primary" onclick="mandarListaEnvios(true)">Mandar a Envíos</button></div>`);
+  let html = envios + `<div class="fin-titulo"><h3>Tu ruta de hoy</h3></div>
     <div class="hint fin-nota">Toca las tiendas en el orden en que vas a ir. Lo que ya compraste se quita de las demás.</div>
     ${cmp.tiendas.length ? `<div class="chip-group cmp-ruta">${cmp.tiendas.map(t=>{ const n = ruta.indexOf(t.id); return `<div class="chip${n >= 0 ? ' selected' : ''}" onclick="rutaCompras(${t.id})">${n >= 0 ? (n + 1) + ' · ' : ''}${escHtml(t.nombre)}</div>`; }).join('')}</div>` : '<div class="empty">No hay tiendas. Agrégalas en Ajustes.</div>'}`;
   ruta.forEach((tid, n)=>{
@@ -355,7 +365,48 @@ async function rutaCompras(tid){
   cmp.lista.ruta = nueva;
   pintarCompras();
 }
+async function mandarListaEnvios(si){
+  const { error } = await sb.from('compras_listas').update({ para_repartidor: si, enviada_at: si ? new Date().toISOString() : null }).eq('id', cmp.lista.id);
+  if(error){ cmpMsg('No se pudo: ' + error.message, 'err'); return; }
+  cmp.lista.para_repartidor = si; cmp.lista.enviada_at = si ? new Date().toISOString() : null;
+  pintarCompras();
+  cmpMsg(si ? 'Listo: Envíos ya ve esta lista.' : 'Se le quitó la lista a Envíos.', 'ok');
+}
+// Envíos termina: foto del ticket, total y lo que cobra por el mandado
+function formaTerminarEnvios(){
+  const gastado = cmp.movs.filter(m=> m.estado === 'comprado' && m.precio != null).reduce((s, m)=> s + Number(m.precio) * Number(m.cantidad || 0), 0);
+  return `<div class="hz-card"><h3 class="hz-h3">Terminar la compra</h3>
+    <label>Fotos del ticket (o tickets)</label><input type="file" id="cmp-env-fotos" accept="image/*" multiple>
+    <label>Total de los tickets</label><input type="text" inputmode="decimal" id="cmp-env-total" value="${gastado ? Math.round(gastado * 100) / 100 : ''}" placeholder="$0">
+    <label>Lo que cobras por el mandado</label><input type="text" inputmode="decimal" id="cmp-env-mandado" placeholder="$0">
+    <div class="msg" id="cmp-env-msg"></div>
+    <button type="button" class="primary" id="cmp-env-btn" onclick="guardarTerminarEnvios()">Terminar y guardar</button>
+    <button type="button" class="btn-secundario" onclick="cmp.terminando=false; pintarCompras()">Regresar</button></div>`;
+}
+async function guardarTerminarEnvios(){
+  const m = document.getElementById('cmp-env-msg'), b = document.getElementById('cmp-env-btn');
+  const num = id => Number(String(document.getElementById(id).value || '').replace(/[^\d.]/g, '')) || 0;
+  const total = num('cmp-env-total'), mandado = num('cmp-env-mandado');
+  const archivos = Array.from(document.getElementById('cmp-env-fotos').files || []).slice(0, 10);
+  if(!archivos.length){ m.className = 'msg err'; m.textContent = 'Sube la foto del ticket.'; return; }
+  if(!(total > 0)){ m.className = 'msg err'; m.textContent = 'Escribe el total de los tickets.'; return; }
+  b.disabled = true; b.textContent = 'Subiendo fotos…';
+  const rutas = [];
+  for(let i = 0; i < archivos.length; i++){
+    const f = archivos[i], ext = /png/i.test(f.type) ? 'png' : 'jpg';
+    const ruta = `envios/${cmp.lista.id}/${Date.now()}-${i + 1}.${ext}`;
+    const { error } = await sb.storage.from('tickets').upload(ruta, f, { contentType: f.type || 'image/jpeg', upsert: true });
+    if(error){ b.disabled = false; b.textContent = 'Terminar y guardar'; m.className = 'msg err'; m.textContent = 'No se pudo subir la foto: ' + error.message; return; }
+    rutas.push(ruta);
+  }
+  const { error } = await sb.rpc('compra_terminar_envios', { p_id: cmp.lista.id, p_total: total, p_mandado: mandado, p_fotos: rutas });
+  if(error){ b.disabled = false; b.textContent = 'Terminar y guardar'; m.className = 'msg err'; m.textContent = 'No se pudo guardar: ' + error.message; return; }
+  cmp.terminando = false; cmp.cargado = false;
+  await cargarCompras();
+  cmpMsg(`Compra guardada: ticket ${fmtDinero(total)} + mandado ${fmtDinero(mandado)}. Se te paga desde la pestaña Envíos.`, 'ok');
+}
 async function terminarCompras(){
+  if(cmpEsEnvios()){ cmp.terminando = true; pintarCompras(); window.scrollTo(0, 0); return; }
   const faltan = cmp.insumos.filter(i=> cmpFalta(i) > 0).length;
   if(!confirm(faltan ? `Quedan ${faltan} ${faltan === 1 ? 'insumo' : 'insumos'} sin comprar. ¿Terminar de todos modos?` : '¿Terminar esta compra?')) return;
   const { error } = await sb.from('compras_listas').update({ cerrada: true, cerrada_at: new Date().toISOString() }).eq('id', cmp.lista.id);

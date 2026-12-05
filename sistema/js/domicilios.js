@@ -1,23 +1,29 @@
-// Domicilios: lo que se le debe al repartidor por los viajes.
+// Domicilios / Envíos.
 // El servicio a domicilio NO es del negocio: se le cobra al cliente y se le pasa completo al repartidor.
-//  · Directora: ve todos los domicilios de la semana, cuánto se le debe y marca lo que ya le pagó (a Pedro o a quien hizo el viaje).
-//  · Repartidor: ve sus servicios con cliente, teléfono, dirección y el pedido. No cobra el pedido;
-//    si el cliente le pagó directo el viaje, lo marca para que no se le pague dos veces.
-// Datos: funciones domicilios_lista y domicilio_marcar (sql/052).
+//  · Directora: ve todos los domicilios, cuánto se le debe a Envíos (viajes y compras) y marca lo que ya le pagó.
+//  · Envíos (repartidor): saludo, sus envíos del día con contacto (llamar / WhatsApp), mapa y el avance
+//    por recoger → en camino → entregado (el cliente lo ve en "Mi cuenta"). Si el cliente le pagó el viaje, lo marca.
+//    No cobra el pedido: si falta dinero, se le avisa para que lo pague el cliente al local.
+// Datos: domicilios_lista, domicilio_marcar (sql/052), envio_marcar y compras de Envíos (sql/059).
 
 let domDatos = [];
 let domSel = new Set();
+let domBuscar = '';
+let domCompras = [];      // listas de compras que hizo Envíos (para lo que se le debe)
 const esDirDom = () => rolActual === 'director';
+const ENVIO_TXT = { por_recoger:'Por recoger', en_camino:'En camino', entregado:'Entregado' };
 
 function abrirDomicilios(){
   activarVistaDirectora('tab-domicilios', 'view-domicilios');
-  if(!document.getElementById('dom-desde').value) rangoDomicilios('semana');
+  if(!document.getElementById('dom-desde').value) rangoDomicilios(esDirDom() ? 'semana' : 'hoy');
   else cargarDomicilios();
 }
 function rangoDomicilios(tipo){
   const hoy = new Date();
   const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
   let desde = lunes, hasta = new Date(lunes); hasta.setDate(lunes.getDate() + 6);
+  if(tipo === 'hoy'){ desde = new Date(hoy); hasta = new Date(hoy); }
+  if(tipo === 'manana'){ desde = new Date(hoy); desde.setDate(hoy.getDate() + 1); hasta = new Date(desde); }
   if(tipo === 'pasada'){ desde = new Date(lunes); desde.setDate(lunes.getDate() - 7); hasta = new Date(lunes); hasta.setDate(lunes.getDate() - 1); }
   if(tipo === 'mes'){ desde = new Date(hoy.getFullYear(), hoy.getMonth(), 1); hasta = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0); }
   document.getElementById('dom-desde').value = fechaStrDesdeDate(desde);
@@ -33,83 +39,157 @@ function rangoDomicilios(tipo){
 async function cargarDomicilios(){
   const desde = document.getElementById('dom-desde').value, hasta = document.getElementById('dom-hasta').value;
   const cont = document.getElementById('dom-contenido');
+  // En Envíos los botones rápidos son Hoy / Mañana / Esta semana / Este mes
+  document.querySelectorAll('#dom-rapido button').forEach(b=> b.style.display = (esDirDom() ? ['semana','pasada','mes'] : ['hoy','manana','semana','mes']).includes(b.dataset.p) ? '' : 'none');
   if(!desde || !hasta || hasta < desde){ cont.innerHTML = '<div class="empty">Escoge las fechas.</div>'; return; }
   cont.innerHTML = '<div class="loading">Cargando...</div>';
-  const { data, error } = await sb.rpc('domicilios_lista', { desde, hasta });
-  if(error){ cont.innerHTML = `<div class="empty">No se pudieron cargar: ${escHtml(error.message)}</div>`; return; }
-  domDatos = data || []; domSel = new Set();
+  const mesIni = new Date(); mesIni.setDate(1);
+  const [r, rc] = await Promise.all([
+    sb.rpc('domicilios_lista', { desde, hasta }),
+    sb.from('compras_listas').select('id,fecha,cerrada,cerrada_at,ticket_total,mandado_costo,fotos,pagado_at,enviada_at').eq('para_repartidor', true).order('id', { ascending:false }).limit(200)
+  ]);
+  if(r.error){ cont.innerHTML = `<div class="empty">No se pudieron cargar: ${escHtml(r.error.message)}</div>`; return; }
+  domDatos = r.data || []; domSel = new Set();
+  domCompras = rc.error ? [] : (rc.data || []);
   pintarDomicilios();
 }
 
 const domEstadoTxt = d => d.domicilio_estado === 'pagado' ? `Pagado${d.domicilio_pagado_a ? ' a ' + d.domicilio_pagado_a : ''}${d.domicilio_pagado_at ? ' · ' + fechaDia(d.domicilio_pagado_at) : ''}`
-  : d.domicilio_estado === 'cobrado' ? 'Lo cobró del cliente' : 'Pendiente de pagar';
+  : d.domicilio_estado === 'cobrado' ? 'Te lo pagó el cliente' : (esDirDom() ? 'Pendiente de pagar' : 'Por pagarte');
+function saludoHora(){ const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; }
+const domTexto = d => [d.folio, d.nombre_cliente, d.recibe_nombre, d.telefono, d.recibe_telefono, d.direccion, d.sabor, d.notas].join(' ').toLowerCase();
 
 function pintarDomicilios(){
   const cont = document.getElementById('dom-contenido');
-  const L = domDatos;
-  if(!L.length){ cont.innerHTML = '<div class="empty">No hay domicilios en estas fechas.</div>'; return; }
-  const suma = f => L.filter(f).reduce((a, d)=> a + (Number(d.domicilio_costo) || 0), 0);
-  const total = suma(()=> true), pagado = suma(d=> d.domicilio_estado === 'pagado'), cobrado = suma(d=> d.domicilio_estado === 'cobrado');
-  const pendiente = suma(d=> d.domicilio_estado === 'pendiente');
-  const sinCosto = L.filter(d=> !(Number(d.domicilio_costo) > 0)).length;
-  // Por día
+  const q = domBuscar.trim().toLowerCase();
+  const L = q ? domDatos.filter(d=> domTexto(d).includes(q) || String(d.folio || '') === q.replace(/\D/g, '')) : domDatos;
+  const quien = esDirDom();
+  const suma = (lista, f) => lista.filter(f).reduce((a, d)=> a + (Number(d.domicilio_costo) || 0), 0);
+  const total = suma(domDatos, ()=> true), pagado = suma(domDatos, d=> d.domicilio_estado === 'pagado'), cobrado = suma(domDatos, d=> d.domicilio_estado === 'cobrado');
+  const pendiente = suma(domDatos, d=> d.domicilio_estado === 'pendiente');
+  const sinCosto = domDatos.filter(d=> !(Number(d.domicilio_costo) > 0)).length;
+  const porHacer = domDatos.filter(d=> d.envio_estado !== 'entregado').length;
+  // Compras de Envíos: lo que se le debe (ticket + mandado)
+  const cerradas = domCompras.filter(c=> c.cerrada);
+  const debeCompras = cerradas.filter(c=> !c.pagado_at);
+  const sumaC = (l, k) => l.reduce((a, c)=> a + (Number(c[k]) || 0), 0);
+  const abiertas = domCompras.filter(c=> !c.cerrada);
+
+  const intro = quien ? '' : `<div class="dom-hola">
+      <div class="dom-hola-t">${saludoHora()}${nombrePersona ? ', ' + escHtml(nombrePersona) : ''}</div>
+      <div>${porHacer ? `Tienes <b>${porHacer} ${porHacer === 1 ? 'envío pendiente' : 'envíos pendientes'}</b> en estas fechas. Abajo está todo: a quién llamar, la dirección y el pedido.` : 'No tienes envíos pendientes en estas fechas. ¡Gracias!'}</div>
+      ${abiertas.length ? `<div style="margin-top:6px;">También tienes <b>${abiertas.length === 1 ? 'una lista de compras' : abiertas.length + ' listas de compras'}</b> en la pestaña Compras.</div>` : ''}
+    </div>`;
   const dias = {};
   L.forEach(d=>{ const f = fechaStrDesdeDate(new Date(d.fecha_entrega)); (dias[f] = dias[f] || []).push(d); });
   const bloques = Object.keys(dias).sort().map(f=>{
     const nombreDia = new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
-    return `<h3 class="hz-h2 dom-dia">${nombreDia.charAt(0).toUpperCase() + nombreDia.slice(1)} <span class="hint" style="margin:0; font-family:inherit;">· ${dias[f].length} ${dias[f].length === 1 ? 'domicilio' : 'domicilios'}</span></h3>
+    return `<h3 class="hz-h2 dom-dia">${nombreDia.charAt(0).toUpperCase() + nombreDia.slice(1)} <span class="hint" style="margin:0; font-family:inherit;">· ${dias[f].length} ${dias[f].length === 1 ? 'envío' : 'envíos'}</span></h3>
       <div class="dom-grid">${dias[f].map(tarjetaDomicilio).join('')}</div>`;
   }).join('');
-  const quien = esDirDom();
-  cont.innerHTML = `
+  cont.innerHTML = `${intro}
     <div class="res-kpis">
-      <div><small>Domicilios</small><b>${L.length}</b><span class="res-cambio">${sinCosto ? sinCosto + ' sin costo capturado' : 'todos con costo'}</span></div>
-      <div><small>Total de servicios</small><b>${fmtDinero(total)}</b><span class="res-cambio">lo que costaron los viajes</span></div>
-      <div><small>Ya pagado / lo cobró él</small><b>${fmtDinero(pagado + cobrado)}</b><span class="res-cambio">${fmtDinero(pagado)} pagado · ${fmtDinero(cobrado)} del cliente</span></div>
-      <div><small>${quien ? 'Le debes' : 'Te deben'}</small><b>${fmtDinero(pendiente)}</b><span class="res-cambio">pendiente de pagar</span></div>
+      <div><small>Envíos</small><b>${domDatos.length}</b><span class="res-cambio">${porHacer} por entregar${quien && sinCosto ? ' · ' + sinCosto + ' sin costo' : ''}</span></div>
+      <div><small>Viajes generados</small><b>${fmtDinero(total)}</b><span class="res-cambio">${fmtDinero(pagado)} pagado · ${fmtDinero(cobrado)} del cliente</span></div>
+      <div><small>${quien ? 'Le debes de viajes' : 'Te deben de viajes'}</small><b>${fmtDinero(pendiente)}</b><span class="res-cambio">en estas fechas</span></div>
+      <div><small>${quien ? 'Le debes de compras' : 'Te deben de compras'}</small><b>${fmtDinero(sumaC(debeCompras, 'ticket_total') + sumaC(debeCompras, 'mandado_costo'))}</b><span class="res-cambio">${fmtDinero(sumaC(debeCompras, 'ticket_total'))} tickets · ${fmtDinero(sumaC(debeCompras, 'mandado_costo'))} mandados</span></div>
     </div>
+    <input type="search" class="fin-buscar" id="dom-buscar" placeholder="Buscar por nombre, teléfono, dirección o folio" value="${escHtml(domBuscar)}" style="margin:6px 0 10px;">
     ${quien && pendiente > 0 ? `<div class="hz-card dom-pagar">
-      <div><b>Marcar como pagado</b><div class="hint" style="margin:2px 0 0;">Selecciona los servicios (o "todos los pendientes") y a quién se le depositó.</div></div>
+      <div><b>Marcar viajes como pagados</b><div class="hint" style="margin:2px 0 0;">Selecciona los servicios (o "todos los pendientes") y a quién se le depositó.</div></div>
       <div class="dom-pagar-form"><input type="text" id="dom-pagado-a" placeholder="¿A quién? (Pedro)" maxlength="60">
         <button type="button" class="btn-secundario" onclick="domSeleccionarPendientes()">Todos los pendientes</button>
         <button type="button" class="primary" id="dom-btn-pagar" onclick="domMarcarPagado()">Marcar pagado (<span id="dom-n-sel">0</span>)</button></div>
       <div class="msg" id="dom-msg"></div></div>` : '<div class="msg" id="dom-msg"></div>'}
-    ${bloques}
-    <div class="hint" style="margin:12px 0 0;">${quien ? 'El servicio a domicilio no cuenta como venta: es del repartidor.' : 'El pedido lo paga el cliente a Connie; tú solo cobras tu servicio si el cliente te lo da directo. Si te lo pagó, márcalo con "Me lo pagó el cliente".'}</div>
-`;
+    ${bloques || '<div class="empty">No hay envíos en estas fechas.</div>'}
+    ${htmlComprasEnvios(cerradas)}
+    <div class="hint" style="margin:12px 0 0;">${quien ? 'El servicio a domicilio no cuenta como venta: es del repartidor.' : 'El pedido lo paga el cliente a Connie; tú solo cobras tu viaje si el cliente te lo da directo. Si te lo pagó, márcalo con "El cliente me pagó el viaje".'}</div>`;
+  const b = document.getElementById('dom-buscar');
+  b.oninput = ()=>{ domBuscar = b.value; const pos = b.selectionStart; pintarDomicilios(); const n = document.getElementById('dom-buscar'); n.focus(); n.setSelectionRange(pos, pos); };
   actualizarSelDom();
 }
+// Compras que hizo Envíos: ticket + mandado, y si ya se le pagó
+function htmlComprasEnvios(cerradas){
+  if(!cerradas.length) return '';
+  const quien = esDirDom();
+  return `<h3 class="hz-h2 dom-dia">Compras ${quien ? 'de Envíos' : 'que hiciste'}</h3><div class="dom-grid">${cerradas.slice(0, 40).map(c=>{
+    const tot = (Number(c.ticket_total) || 0) + (Number(c.mandado_costo) || 0);
+    return `<div class="hz-card dom-card">
+      <div class="dom-top"><div><b class="dom-hora">${escHtml(fechaDia(c.cerrada_at || c.fecha))}</b></div><div class="dom-costo">${fmtDinero(tot)}</div></div>
+      <span class="hz-etq ${c.pagado_at ? 'ok' : 'esp'}">${c.pagado_at ? 'Pagado · ' + escHtml(fechaDia(c.pagado_at)) : (quien ? 'Pendiente de pagar' : 'Por pagarte')}</span>
+      <div class="dom-linea"><small>Ticket</small>${fmtDinero(c.ticket_total)} · <small style="display:inline">Mandado</small> ${fmtDinero(c.mandado_costo)}</div>
+      ${(c.fotos || []).length ? `<div class="dom-linea"><a href="#" onclick="verFotosCompraEnvios(${c.id}); return false;">Ver ${(c.fotos || []).length === 1 ? 'foto del ticket' : (c.fotos || []).length + ' fotos del ticket'}</a></div>` : ''}
+      ${quien ? `<div class="dom-acc"><button type="button" class="btn-secundario" onclick="pagarCompraEnvios(${c.id}, ${c.pagado_at ? 'false' : 'true'})">${c.pagado_at ? 'Deshacer pago' : 'Marcar pagado'}</button></div>` : ''}
+    </div>`; }).join('')}</div>`;
+}
+async function pagarCompraEnvios(id, pagado){
+  if(pagado && !confirm('¿Marcar esta compra (ticket + mandado) como pagada a Envíos?')) return;
+  const { error } = await sb.rpc('compra_envios_pagar', { p_ids: [id], p_pagado: pagado });
+  if(error){ alert('No se pudo: ' + error.message); return; }
+  cargarDomicilios();
+}
+async function verFotosCompraEnvios(id){
+  const c = domCompras.find(x=> x.id === id); if(!c) return;
+  for(const ruta of (c.fotos || [])){
+    const { data, error } = await sb.storage.from('tickets').createSignedUrl(ruta, 300);
+    if(!error && data) window.open(data.signedUrl, '_blank');
+  }
+}
+
 function tarjetaDomicilio(d){
   const hora = new Date(d.fecha_entrega).toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
   const prod = d.categoria === 'pastel' ? `Pastel ${formatNombre(d.tamano_o_sabor).toLowerCase()} ${formatNombre(d.sabor)}` : ({ cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués' }[d.categoria] || formatNombre(d.categoria || '')) + (d.sabor ? ': ' + d.sabor : '');
-  const tel = t => t ? `<a href="tel:${escHtml(String(t).replace(/\D/g, ''))}">${escHtml(t)}</a>` : '';
-  const mapa = d.direccion ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.direccion + ', Culiacán')}" target="_blank" rel="noopener">Ver mapa</a>` : '';
+  const num = t => { const x = String(t || '').replace(/\D/g, ''); return x.length === 10 ? '52' + x : x; };
+  const contacto = (titulo, nombre, tel, principal) => !tel && !nombre ? '' : `<div class="dom-contacto${principal ? ' principal' : ''}">
+      <small>${titulo}</small><b>${escHtml(nombre || '')}</b> ${tel ? `<span class="hz-mini">${escHtml(tel)}</span>` : ''}
+      ${tel ? `<div class="dom-botones"><a class="dom-btn" href="tel:${escHtml(String(tel).replace(/\D/g, ''))}">Llamar</a><a class="dom-btn" href="https://wa.me/${num(tel)}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}
+    </div>`;
+  const recibe = d.recibe_nombre || d.recibe_telefono;
+  const dir = d.direccion ? d.direccion + (/culiac/i.test(d.direccion) ? '' : ', Culiacán, Sinaloa') : '';
+  const det = d.direccion_detalle || {};
+  const refs = det.referencias || det.referencia || '';
+  const mapa = dir ? `<a class="dom-btn" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dir)}" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a>` : '';
   const costo = Number(d.domicilio_costo) || 0;
   const quien = esDirDom();
-  let accion = '';
+  // Avance del envío
+  const est = d.envio_estado || 'por_recoger';
+  const paso = est === 'por_recoger' ? `<button type="button" class="primary" onclick="domEnvio(${d.id}, 'en_camino')">Ya lo recogí</button>`
+    : est === 'en_camino' ? `<button type="button" class="primary" onclick="domEnvio(${d.id}, 'entregado')">Entregado</button>
+        <button type="button" class="btn-secundario" onclick="domEnvio(${d.id}, 'por_recoger')">Deshacer</button>`
+    : (!d.entregado || quien ? `<button type="button" class="btn-secundario" onclick="domEnvio(${d.id}, 'en_camino')">Deshacer</button>` : '');
+  let pago = '';
   if(quien){
-    accion = d.domicilio_estado === 'pendiente'
+    pago = d.domicilio_estado === 'pendiente'
       ? `<button type="button" class="btn-secundario" onclick="domMarcar([${d.id}], 'cobrado')">Lo cobró del cliente</button>`
-      : `<button type="button" class="btn-secundario" onclick="domMarcar([${d.id}], 'pendiente')">Deshacer</button>`;
-  } else if(d.domicilio_estado === 'pendiente'){
-    accion = `<button type="button" class="primary" onclick="domMarcar([${d.id}], 'cobrado')">Me lo pagó el cliente</button>`;
+      : `<button type="button" class="btn-secundario" onclick="domMarcar([${d.id}], 'pendiente')">Deshacer pago</button>`;
+  } else if(d.domicilio_estado === 'pendiente' && costo > 0){
+    pago = `<button type="button" class="btn-secundario" onclick="domMarcar([${d.id}], 'cobrado')">El cliente me pagó el viaje</button>`;
   } else if(d.domicilio_estado === 'cobrado'){
-    accion = `<button type="button" class="btn-secundario" onclick="domMarcar([${d.id}], 'pendiente')">Deshacer</button>`;
+    pago = `<button type="button" class="btn-secundario" onclick="domMarcar([${d.id}], 'pendiente')">Deshacer pago</button>`;
   }
   const chk = quien && d.domicilio_estado === 'pendiente' && costo > 0
     ? `<label class="dom-sel"><input type="checkbox" class="dom-chk" data-id="${d.id}" ${domSel.has(d.id) ? 'checked' : ''} onchange="domToggle(${d.id}, this.checked)"> Seleccionar</label>` : '';
-  return `<div class="hz-card dom-card">
-    <div class="dom-top"><div><b class="dom-hora">${hora}</b>${d.domicilio_quien ? `<span class="hz-mini"> · lleva ${escHtml(d.domicilio_quien)}</span>` : ''}</div>
+  const falta = Number(d.falta) || 0;
+  return `<div class="hz-card dom-card${est === 'entregado' ? ' dom-hecho' : ''}">
+    <div class="dom-top"><div><b class="dom-hora">${hora}</b>${d.folio ? `<span class="hz-mini"> · ${folioPed(d.folio)}</span>` : ''}${quien && d.domicilio_quien ? `<span class="hz-mini"> · lleva ${escHtml(d.domicilio_quien)}</span>` : ''}</div>
       <div class="dom-costo">${costo > 0 ? fmtDinero(costo) : '<span class="hz-mini">sin costo</span>'}</div></div>
-    <span class="hz-etq ${d.domicilio_estado === 'pendiente' ? 'esp' : 'ok'}">${escHtml(domEstadoTxt(d))}</span>
-    <div class="dom-linea"><small>Entregar a</small><b>${escHtml(d.recibe_nombre || d.nombre_cliente || '')}</b> ${tel(d.recibe_telefono || d.telefono)}
-      ${d.recibe_nombre ? `<div class="hz-mini">Pidió: ${escHtml(d.nombre_cliente || '')} ${tel(d.telefono)}</div>` : ''}</div>
-    <div class="dom-linea"><small>Dirección</small>${escHtml(d.direccion || 'Sin dirección')} ${mapa}</div>
-    <div class="dom-linea"><small>Pedido${d.folio ? ' ' + folioPed(d.folio) : ''}</small>${escHtml(prod)}
-      <div class="hz-mini">Total ${fmtDinero(d.total_pedido)} · ${Number(d.falta) > 0 ? 'falta ' + fmtDinero(d.falta) : 'pagado'}${d.entregado ? ' · entregado' : ''}</div>
+    <div class="dom-estados"><span class="dom-envio ${est}">${ENVIO_TXT[est]}</span><span class="hz-etq ${d.domicilio_estado === 'pendiente' ? 'esp' : 'ok'}">Viaje: ${escHtml(domEstadoTxt(d))}</span></div>
+    ${recibe ? contacto('Recibe (llama primero)', d.recibe_nombre, d.recibe_telefono, true) + contacto('Hizo el pedido', d.nombre_cliente, d.telefono, false)
+             : contacto('Cliente', d.nombre_cliente, d.telefono, true)}
+    <div class="dom-linea"><small>Dirección</small>${escHtml(d.direccion || 'Sin dirección')}${refs ? `<div class="hz-mini">${escHtml(refs)}</div>` : ''}
+      ${mapa ? `<div class="dom-botones">${mapa}</div>` : ''}</div>
+    <div class="dom-linea"><small>Pedido</small>${escHtml(prod)}
+      ${falta > 0 ? `<div class="dom-falta">Falta que el cliente pague ${fmtDinero(falta)} al local. No lo cobres tú: avisa al local.</div>` : '<div class="hz-mini">Pedido pagado</div>'}
       ${d.notas ? `<div class="hz-mini">${escHtml(d.notas)}</div>` : ''}</div>
-    ${chk || accion ? `<div class="dom-acc">${chk}${accion}</div>` : ''}
+    <div class="dom-acc">${paso}${pago}${chk}</div>
   </div>`;
+}
+async function domEnvio(id, estado){
+  const msg = document.getElementById('dom-msg');
+  const { error } = await sb.rpc('envio_marcar', { p_ids: [id], p_estado: estado });
+  if(error){ if(msg){ msg.className = 'msg err'; msg.textContent = 'No se pudo guardar: ' + error.message; } return; }
+  const d = domDatos.find(x=> x.id === id); if(d) d.envio_estado = estado;
+  pintarDomicilios();
 }
 function domToggle(id, si){ si ? domSel.add(id) : domSel.delete(id); actualizarSelDom(); }
 function domSeleccionarPendientes(){

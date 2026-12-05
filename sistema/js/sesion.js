@@ -12,8 +12,8 @@ const PERMISOS = {
                  acciones:[] },
   produccion:  { nombre:'Producción',  pestanas:['lista','porhacer'],                                         entrar: ()=> abrirPorHacer(),
                  acciones:[] },
-  // Repartidor: solo ve sus domicilios (cliente, dirección, pedido) y si ya se le pagó. No ve ventas ni nada del negocio.
-  repartidor:  { nombre:'Repartidor',  pestanas:['domicilios'],                                               entrar: ()=> abrirDomicilios(),
+  // Envíos (repartidor): sus envíos del día y las compras que le manda la directora. No ve ventas ni nada del negocio.
+  repartidor:  { nombre:'Envíos',      pestanas:['domicilios','compras'],                                               entrar: ()=> abrirDomicilios(),
                  acciones:[] },
 };
 function permisosDe(rol){ return PERMISOS[rol] || PERMISOS.colaborador; }
@@ -106,7 +106,7 @@ async function cargarSesion(){
 
   const { data: perfil, error: perfilError } = await sb
     .from('perfiles')
-    .select('rol')
+    .select('*')
     .eq('user_id', session.user.id)
     .single();
 
@@ -119,6 +119,7 @@ async function cargarSesion(){
   }
 
   rolActual = perfil.rol;
+  nombrePersona = perfil.nombre || '';
   const permisos = permisosDe(rolActual);
 
   document.getElementById('login-screen').style.display = 'none';
@@ -128,6 +129,9 @@ async function cargarSesion(){
   document.getElementById('link-eliminados-wrap').style.display = puede('pedidos_eliminados') ? 'block' : 'none';
   document.body.classList.toggle('rol-director', rolActual === 'director');
   document.body.classList.toggle('rol-colaborador', rolActual === 'colaborador');
+  document.body.classList.toggle('rol-repartidor', rolActual === 'repartidor');
+  // En el perfil de Envíos, "Domicilios" se llama "Envíos"
+  document.getElementById('tab-domicilios').textContent = rolActual === 'repartidor' ? 'Envíos' : 'Domicilios';
   permisos.entrar();
   if(['director','colaborador'].includes(rolActual)) iniciarAvisos();
 

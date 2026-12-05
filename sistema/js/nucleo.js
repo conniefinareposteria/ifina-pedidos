@@ -5,6 +5,7 @@ const SUPABASE_KEY = "sb_publishable_Maj56l0lrEIGoIhKtAcJnw_HpkWaHIL";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let rolActual = null;   // perfil de quien entró: 'director' | 'colaborador' | 'produccion' (ver PERMISOS en sesion.js)
+let nombrePersona = '';   // nombre de quien entró (perfiles.nombre), para saludar
 let categoriaActual = null;
 let tamanosData = [];
 let saboresPastelesData = [];

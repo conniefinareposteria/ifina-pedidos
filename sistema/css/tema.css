@@ -632,3 +632,29 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .dom-neto{ text-align:left; }
 .dom-neto-f{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; }
 .dom-neto-f.tot{ border-top:1.5px solid var(--cocoa); margin-top:4px; padding-top:6px; font-size:17px; }
+.fac-cab .hz-etq{ margin-top:6px; display:inline-block; }
+.fac-cliente{ margin:12px 0 8px; }
+.fac-cliente small, .fac-conceptos > small, .fac-dato small{ display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--cocoa-soft); font-weight:700; }
+.fac-datos{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; margin:8px 0 12px; }
+.fac-dato{ display:flex; justify-content:space-between; align-items:center; gap:10px; background:#F7F3EC; border-radius:12px; padding:10px 12px; min-width:0; }
+.fac-dato > div{ min-width:0; }
+.fac-dato b{ display:block; font-size:16px; word-break:break-word; user-select:text; -webkit-user-select:text; }
+.fac-dato .hz-mini{ display:block; }
+.fac-copiar{ width:auto; flex:none; padding:7px 12px; border-radius:999px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:700; font-size:13px; cursor:pointer; font-family:inherit; }
+.fac-copiar.ok{ background:var(--cocoa); color:var(--yeso); }
+.fac-conceptos{ margin-bottom:10px; }
+.fac-concepto{ display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+.fac-sin{ align-self:center; }
+.fac-subir{ margin-top:14px; border:1.5px dashed var(--cocoa); border-radius:14px; padding:14px; background:#FFFDF8; }
+.fac-subir-t{ font-weight:800; margin-bottom:8px; }
+.fac-subir-g{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.fac-arch{ display:flex; flex-direction:column; gap:2px; border:1.5px solid var(--line); border-radius:12px; padding:12px; cursor:pointer; background:#fff; margin:0; }
+.fac-arch input{ display:none; }
+.fac-arch b{ font-size:16px; }
+.fac-arch span{ font-size:13px; color:var(--cocoa-soft); overflow-wrap:anywhere; }
+.fac-arch.lleno{ border-color:var(--cocoa); border-width:2px; }
+.fac-arch.lleno b::after{ content:' ✓'; }
+.fac-chk{ margin-top:10px; font-size:14px; font-weight:700; display:grid; gap:2px; }
+.fac-chk .ok{ color:#2F6B45; } .fac-chk .mal{ color:#9A3B2E; }
+.fac-cancelar{ width:auto; background:none; border:none; text-decoration:underline; color:var(--cocoa-soft); font-weight:600; cursor:pointer; padding:4px 0; font-family:inherit; }
+.fac-acc button:disabled{ opacity:.45; }

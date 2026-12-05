@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261205e">
-<link rel="stylesheet" href="css/tema.css?v=20261205e">
+<link rel="stylesheet" href="css/base.css?v=20261205f">
+<link rel="stylesheet" href="css/tema.css?v=20261205f">
 </head>
 <body>
 
@@ -530,16 +530,11 @@
     <div id="dom-contenido" style="margin-top:14px;"><div class="loading">Cargando...</div></div>
   </section>
 
-  <!-- VISTA: FACTURAS (solo directora): lo que piden los clientes en conniereposteria.com/factura -->
+  <!-- VISTA: FACTURAS (directora y contadores): lo que piden los clientes en conniereposteria.com/factura -->
   <section id="view-facturas" class="view">
     <div class="ph-tabs" id="fac-tabs">
       <button type="button" data-f="pendiente" class="sel" onclick="tabFacturas('pendiente')">Por hacer</button>
-      <button type="button" data-f="hecha" onclick="tabFacturas('hecha')">Hechas</button>
-    </div>
-    <div class="fac-correo">
-      <label for="fac-correo">Correo de los contadores</label>
-      <div class="fac-correo-fila"><input type="email" id="fac-correo" placeholder="contador@ejemplo.com" autocomplete="off"><button type="button" onclick="guardarCorreoContadores()">Guardar</button></div>
-      <div class="hint" id="fac-correo-msg" style="margin:4px 0 0;"></div>
+      <button type="button" data-f="enviada" onclick="tabFacturas('enviada')">Enviadas</button>
     </div>
     <div id="fac-contenido" style="margin-top:14px;"><div class="loading">Cargando...</div></div>
   </section>
@@ -781,33 +776,33 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261205e"></script>
-<script src="js/catalogos.js?v=20261205e"></script>
-<script src="js/cuentas.js?v=20261205e"></script>
-<script src="js/inventario.js?v=20261205e"></script>
-<script src="js/sesion.js?v=20261205e"></script>
-<script src="js/transferencias.js?v=20261205e"></script>
-<script src="js/liga-pago.js?v=20261205e"></script>
-<script src="js/nuevo-pedido.js?v=20261205e"></script>
-<script src="js/pedidos.js?v=20261205e"></script>
-<script src="js/solicitudes.js?v=20261205e"></script>
-<script src="js/clientes.js?v=20261205e"></script>
-<script src="js/fidelidad.js?v=20261205e"></script>
-<script src="js/productos-dia.js?v=20261205e"></script>
-<script src="js/resumen.js?v=20261205e"></script>
-<script src="js/historial.js?v=20261205e"></script>
-<script src="js/domicilios.js?v=20261205e"></script>
-<script src="js/facturas.js?v=20261205e"></script>
-<script src="js/verificar.js?v=20261205e"></script>
-<script src="js/pronostico.js?v=20261205e"></script>
-<script src="js/tickets.js?v=20261205e"></script>
-<script src="js/punto-venta.js?v=20261205e"></script>
-<script src="js/produccion.js?v=20261205e"></script>
-<script src="js/catalogo-fotos.js?v=20261205e"></script>
-<script src="js/finanzas.js?v=20261205e"></script>
-<script src="js/compras.js?v=20261205e"></script>
-<script src="js/interfaz.js?v=20261205e"></script>
-<script src="js/inicio.js?v=20261205e"></script>
+<script src="js/nucleo.js?v=20261205f"></script>
+<script src="js/catalogos.js?v=20261205f"></script>
+<script src="js/cuentas.js?v=20261205f"></script>
+<script src="js/inventario.js?v=20261205f"></script>
+<script src="js/sesion.js?v=20261205f"></script>
+<script src="js/transferencias.js?v=20261205f"></script>
+<script src="js/liga-pago.js?v=20261205f"></script>
+<script src="js/nuevo-pedido.js?v=20261205f"></script>
+<script src="js/pedidos.js?v=20261205f"></script>
+<script src="js/solicitudes.js?v=20261205f"></script>
+<script src="js/clientes.js?v=20261205f"></script>
+<script src="js/fidelidad.js?v=20261205f"></script>
+<script src="js/productos-dia.js?v=20261205f"></script>
+<script src="js/resumen.js?v=20261205f"></script>
+<script src="js/historial.js?v=20261205f"></script>
+<script src="js/domicilios.js?v=20261205f"></script>
+<script src="js/facturas.js?v=20261205f"></script>
+<script src="js/verificar.js?v=20261205f"></script>
+<script src="js/pronostico.js?v=20261205f"></script>
+<script src="js/tickets.js?v=20261205f"></script>
+<script src="js/punto-venta.js?v=20261205f"></script>
+<script src="js/produccion.js?v=20261205f"></script>
+<script src="js/catalogo-fotos.js?v=20261205f"></script>
+<script src="js/finanzas.js?v=20261205f"></script>
+<script src="js/compras.js?v=20261205f"></script>
+<script src="js/interfaz.js?v=20261205f"></script>
+<script src="js/inicio.js?v=20261205f"></script>
 
 </body>
 </html>

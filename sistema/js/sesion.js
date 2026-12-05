@@ -15,6 +15,9 @@ const PERMISOS = {
   // Envíos (repartidor): sus envíos del día y las compras que le manda la directora. No ve ventas ni nada del negocio.
   repartidor:  { nombre:'Envíos',      pestanas:['domicilios','compras'],                                               entrar: ()=> abrirDomicilios(),
                  acciones:[] },
+  // Contadores: solo las facturas que piden los clientes (por hacer / enviadas). No ven nada más del negocio.
+  contador:    { nombre:'Contadores',  pestanas:['facturas'],                                                           entrar: ()=> abrirFacturas(),
+                 acciones:[] },
 };
 function permisosDe(rol){ return PERMISOS[rol] || PERMISOS.colaborador; }
 function puede(accion){ return permisosDe(rolActual).acciones.includes(accion); }
@@ -130,12 +133,13 @@ async function cargarSesion(){
   document.body.classList.toggle('rol-director', rolActual === 'director');
   document.body.classList.toggle('rol-colaborador', rolActual === 'colaborador');
   document.body.classList.toggle('rol-repartidor', rolActual === 'repartidor');
+  document.body.classList.toggle('rol-contador', rolActual === 'contador');
   // En el perfil de Envíos, "Domicilios" se llama "Envíos"
   document.getElementById('tab-domicilios').textContent = rolActual === 'repartidor' ? 'Envíos' : 'Domicilios';
   permisos.entrar();
   if(['director','colaborador'].includes(rolActual)) iniciarAvisos();
 
-  catalogosListos = cargarCatalogos();
+  catalogosListos = rolActual === 'contador' ? Promise.resolve() : cargarCatalogos();
 }
 async function pedirResetPassword(){
   const email = document.getElementById('login-email').value.trim();

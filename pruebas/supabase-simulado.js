@@ -49,10 +49,10 @@
       {id:11,created_at:ts(-5),nombre_cliente:'Elena Soto',telefono:'6671000012',categoria:'pastel',tamano_o_sabor:'mini',sabor:'caramelo',precio:480,anticipo:480,metodo_pago:'efectivo',entrega:'local',fecha_entrega:ts(-1,'12:00'),corona_tipo:'ambar',corona_tamano:'mini',corona_precio:30,entregado:true,entregado_at:ts(-1,'12:10'),pagos:[]}],
     facturas_solicitudes: [
       { id:4, created_at:ts(0,'10:42'), estado:'pendiente', total:920, cliente_id:1,
-        datos:{ rfc:'GOMA850312AB1', razon_social:'ANA GÓMEZ MARTÍNEZ', cp:'80000', regimen:'612', uso_cfdi:'G03', correo:'ana@empresa.com', cliente:'Ana López', telefono:'6671000000', numero:7 },
+        datos:{ rfc:'GOMA850312AB1', razon_social:'ANA GÓMEZ MARTÍNEZ', cp:'80000', regimen:'612', uso_cfdi:'G03', correo:'ana@empresa.com', cliente:'Ana López', telefono:'6671000000', numero:7, constancia:'constancias/1/20261205-1' },
         conceptos:[{ tipo:'pedido', folio:1842, fecha:dia(-2), descripcion:'Pastel mediano white velvet', monto:650, metodo:'transferencia' },
                    { tipo:'ticket', folio:5531, fecha:dia(-1), descripcion:'6 Cupcake pistache', monto:270, metodo:'tarjeta' }] },
-      { id:3, created_at:ts(-3), estado:'hecha', hecha_at:ts(-2), total:450, cliente_id:1,
+      { id:3, created_at:ts(-3), estado:'enviada', hecha_at:ts(-2), enviada_at:ts(-2), enviada_a:'ana@empresa.com', archivos:{ xml:'cfdi/3/a.xml', pdf:'cfdi/3/a.pdf' }, uuid_fiscal:'6F1B2C3D-AAAA-BBBB-CCCC-123456789ABC', total:450, cliente_id:1,
         datos:{ rfc:'GOMA850312AB1', razon_social:'ANA GÓMEZ MARTÍNEZ', cp:'80000', regimen:'612', uso_cfdi:'G03', correo:'ana@empresa.com', cliente:'Ana López' },
         conceptos:[{ tipo:'pedido', folio:1755, fecha:dia(-3), descripcion:'Cupcakes: 12 Limón', monto:450, metodo:'efectivo' }] }],
     facturas_config: [{ id:1, correo_contadores:'' }],

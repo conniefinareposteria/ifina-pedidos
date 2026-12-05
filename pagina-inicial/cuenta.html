@@ -70,6 +70,24 @@ select{width:100%; font:16px 'Mulish',Arial,sans-serif; padding:13px 12px; borde
 .envio span.ahora{background:var(--char); color:var(--cream); border-color:var(--char); font-weight:700;}
 .envio i{width:10px; height:2px; background:var(--line);}
 .volver{display:inline-block; color:var(--soft); margin-bottom:8px; font-size:15px;}
+.csf{border:1.5px dashed var(--char); border-radius:16px; padding:16px; margin:4px 0 14px; background:linear-gradient(180deg,#fff,#FBF7F0);}
+.csf-t{font-family:'Cormorant Garamond',Georgia,serif; font-size:23px; font-weight:600; line-height:1.15;}
+.csf-bot{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;}
+.csf-bot label{margin:0; display:flex; align-items:center; justify-content:center; gap:8px; padding:13px 8px; border-radius:999px; font-weight:700; font-size:15px; cursor:pointer; border:1px solid var(--char); background:var(--char); color:var(--cream);}
+.csf-bot label.sec{background:#fff; color:var(--char);}
+.csf-bot input{display:none;}
+.csf-bot svg{width:18px; height:18px; flex:none;}
+.csf-leyendo{display:flex; align-items:center; gap:12px; padding:6px 0; font-weight:700;}
+.csf-giro{width:26px; height:26px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--char); animation:csfg 0.9s linear infinite; flex:none;}
+@keyframes csfg{to{transform:rotate(360deg);}}
+.csf-ok{display:flex; gap:10px; align-items:flex-start;}
+.csf-ok .ic{width:26px; height:26px; border-radius:50%; background:var(--ok); color:#fff; display:flex; align-items:center; justify-content:center; flex:none; font-weight:800;}
+.leido{border-color:var(--ok) !important; background:#F4FAF5 !important;}
+.leido-etq{font-weight:600; font-size:12px; color:var(--ok); margin-left:6px;}
+.confirma{display:flex; gap:10px; align-items:flex-start; margin-top:14px; font-weight:600; font-size:15px; cursor:pointer;}
+.confirma input{width:22px; height:22px; flex:none; margin:2px 0 0;}
+.o-sep{display:flex; align-items:center; gap:10px; color:var(--soft); font-size:13px; margin:6px 0 2px; text-transform:uppercase; letter-spacing:.12em;}
+.o-sep::before,.o-sep::after{content:''; flex:1; height:1px; background:var(--line);}
 </style>
 </head>
 <body>
@@ -259,7 +277,8 @@ async function guardarDatos(){
 }
 
 // ---------- Facturas: datos fiscales, escoger compras y solicitar ----------
-// Datos que pide el SAT (CFDI 4.0): RFC, nombre o razón social, código postal fiscal, régimen y uso. No se pide constancia.
+// Datos que pide el SAT (CFDI 4.0): RFC, nombre o razón social, código postal fiscal, régimen y uso.
+// La constancia es opcional: si la sube, la leemos (función "facturas") y el cliente confirma los datos.
 const REGIMENES = [['605','Sueldos y salarios'],['612','Actividades empresariales y profesionales'],['626','Régimen Simplificado de Confianza (RESICO)'],
   ['606','Arrendamiento'],['625','Actividades empresariales por plataformas tecnológicas'],['621','Incorporación fiscal'],['616','Sin obligaciones fiscales'],
   ['601','General de ley personas morales'],['603','Personas morales con fines no lucrativos'],['622','Actividades agrícolas, ganaderas, silvícolas y pesqueras'],
@@ -303,7 +322,7 @@ async function pantallaFactura(msgOk){
 function htmlCompra(c){
   const ya = c.solicitud && c.solicitud.estado !== 'cancelada';
   const puede = c.listo && !ya;
-  const etq = ya ? (c.solicitud.estado === 'hecha' ? '<span class="etq ok">Ya facturado</span>' : '<span class="etq esp">Factura en proceso</span>')
+  const etq = ya ? (['hecha','enviada'].includes(c.solicitud.estado) ? '<span class="etq ok">Ya facturado</span>' : '<span class="etq esp">Factura en proceso</span>')
     : !c.listo ? `<span class="etq esp">${esc(c.motivo || 'Todavía no se puede')}</span>` : '';
   return `<div class="fc${puede ? '' : ' no'}" ${puede ? `data-k="${esc(llaveC(c))}" role="checkbox" aria-checked="false" tabindex="0"` : ''}>
     <div class="cuadro"></div>
@@ -319,7 +338,7 @@ function alternarCompra(el){
   document.getElementById('fac-btn').disabled = !FAC_SEL.size;
 }
 function htmlSolicitud(s){
-  const est = s.estado === 'hecha' ? '<span class="etq ok">Enviada a tu correo</span>' : s.estado === 'cancelada' ? '<span class="etq">Cancelada</span>' : '<span class="etq esp">En proceso</span>';
+  const est = s.estado === 'enviada' ? '<span class="etq ok">Enviada a tu correo</span>' : s.estado === 'hecha' ? '<span class="etq ok">Factura lista</span>' : s.estado === 'cancelada' ? '<span class="etq">Cancelada</span>' : '<span class="etq esp">En proceso</span>';
   return `<div class="ped"><div class="fila"><span class="t">Solicitud del ${esc(fechaCorta(s.fecha))}${est}</span><b>${dinero(s.total)}</b></div>
     <div class="d">${(s.conceptos || []).map(c => esc(folioTxt(c))).join(', ')}</div></div>`;
 }
@@ -332,17 +351,23 @@ function htmlDatosFiscales(editando, msg){
     <label>Régimen fiscal</label><div class="fijo">${esc(f.regimen)} · ${esc(nombreDe(REGIMENES, f.regimen))}</div>
     <label>Uso de la factura</label><div class="fijo">${esc(f.uso_cfdi)} · ${esc(nombreDe(USOS, f.uso_cfdi))}</div>
     <label>Correo para recibir la factura</label><div class="fijo">${esc(f.correo)}</div>
+    ${f.constancia ? '<div class="nota chica" style="margin-top:10px;">Constancia de situación fiscal: guardada.</div>' : ''}
     ${msg ? `<div class="res ok" style="margin-top:12px;">${esc(msg)}</div>` : ''}
     <button class="boton sec" onclick="editarFiscal()">Editar datos para factura</button>`;
   const opc = (lista, sel) => `<option value="">Escoge una opción</option>` + lista.map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${k} · ${esc(n)}</option>`).join('');
+  CSF_RUTA = null;
   return `<h2>Datos para tu factura</h2>
-    <div class="nota chica">Escríbelos tal cual están registrados en el SAT. No necesitas mandarnos tu constancia.</div>
+    <div class="csf" id="csf">${htmlCsfInicio()}</div>
+    <div class="o-sep" id="ff-sep">o escríbelos tú</div>
+    <div class="nota chica" id="ff-sep-n">Tal cual están registrados en el SAT.</div>
     <label for="ff-rfc">RFC</label><input id="ff-rfc" maxlength="13" value="${esc(f.rfc || '')}" autocapitalize="characters" autocomplete="off">
     <label for="ff-rs">Nombre o razón social (sin "S.A. de C.V." si es empresa)</label><input id="ff-rs" maxlength="250" value="${esc(f.razon_social || '')}" autocapitalize="characters">
     <label for="ff-cp">Código postal fiscal</label><input id="ff-cp" maxlength="5" inputmode="numeric" value="${esc(f.cp || '')}">
     <label for="ff-reg">Régimen fiscal</label><select id="ff-reg">${opc(REGIMENES, f.regimen)}</select>
     <label for="ff-uso">Uso de la factura</label><select id="ff-uso">${opc(USOS, f.uso_cfdi || 'G03')}</select>
     <label for="ff-correo">Correo para recibir la factura</label><input id="ff-correo" type="email" maxlength="120" value="${esc(f.correo || '')}" autocomplete="email">
+    <label class="confirma" id="ff-confirma" style="display:none;"><input type="checkbox" id="ff-ok" onchange="document.getElementById('ff-guardar').disabled = !this.checked">
+      <span>Revisé los datos y están bien</span></label>
     <div class="res mal" id="ff-msg" style="display:none; margin-top:12px;"></div>
     <button class="boton" id="ff-guardar" onclick="guardarFiscal()">Guardar</button>
     ${f.rfc ? `<button class="boton sec" onclick="document.getElementById('fac-datos').innerHTML = htmlDatosFiscales(false)">Cancelar</button>` : ''}`;
@@ -350,13 +375,78 @@ function htmlDatosFiscales(editando, msg){
 function editarFiscal(){ const c = document.getElementById('fac-datos'); c.innerHTML = htmlDatosFiscales(true); c.scrollIntoView({ behavior:'smooth', block:'start' }); }
 async function guardarFiscal(){
   const v = id => (document.getElementById(id).value || '').trim();
-  const p = { rfc: v('ff-rfc'), razon_social: v('ff-rs'), cp: v('ff-cp'), regimen: v('ff-reg'), uso_cfdi: v('ff-uso'), correo: v('ff-correo') };
+  const p = { rfc: v('ff-rfc'), razon_social: v('ff-rs'), cp: v('ff-cp'), regimen: v('ff-reg'), uso_cfdi: v('ff-uso'), correo: v('ff-correo'), constancia: CSF_RUTA || '' };
+  if(CSF_RUTA && !document.getElementById('ff-ok').checked){ const m0 = document.getElementById('ff-msg'); m0.style.display = 'block'; m0.textContent = 'Revisa los datos y marca la casilla de que están bien.'; return; }
   const m = document.getElementById('ff-msg'), b = document.getElementById('ff-guardar');
   b.disabled = true; b.textContent = 'Guardando…';
   const { data, error } = await sb.rpc('mi_fiscal_guardar', { p });
   if(error){ b.disabled = false; b.textContent = 'Guardar'; m.style.display = 'block'; m.textContent = error.message; return; }
   FAC.fiscal = data;
   document.getElementById('fac-datos').innerHTML = htmlDatosFiscales(false, 'Listo, guardamos tus datos para factura.');
+}
+// ---------- Constancia de situación fiscal (opcional): la leemos y llenamos los campos ----------
+let CSF_RUTA = null;
+const ICO_CAMARA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const ICO_SUBIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>';
+function htmlCsfInicio(error){
+  return `<div class="csf-t">Llénalo en segundos con tu constancia</div>
+    <div class="nota chica">Sube tu Constancia de Situación Fiscal (foto o PDF) y llenamos los datos por ti. Es opcional.</div>
+    ${error ? `<div class="res mal" style="margin:10px 0 0;">${esc(error)}</div>` : ''}
+    <div class="csf-bot">
+      <label>${ICO_CAMARA}Tomar foto<input type="file" accept="image/*" capture="environment" onchange="leerConstancia(this)"></label>
+      <label class="sec">${ICO_SUBIR}Subir archivo<input type="file" accept="image/*,application/pdf" multiple onchange="leerConstancia(this)"></label>
+    </div>
+    <div class="nota chica" style="margin-top:10px;">La usamos solo para tu factura y la guardamos de forma privada.</div>`;
+}
+// Fotos: se achican a 2000 px para que suban rápido; el PDF va tal cual
+function archivoABase64(f){
+  return new Promise((ok, mal)=>{
+    if(/pdf/i.test(f.type)){
+      if(f.size > 8 * 1024 * 1024) return mal(new Error('El PDF pesa mucho (máximo 8 MB).'));
+      const r = new FileReader(); r.onload = ()=> ok({ archivo: String(r.result).split(',')[1], tipo: 'application/pdf' }); r.onerror = ()=> mal(new Error('No se pudo abrir el archivo.')); r.readAsDataURL(f); return;
+    }
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = ()=>{
+      const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok({ archivo: c.toDataURL('image/jpeg', 0.85).split(',')[1], tipo: 'image/jpeg' });
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); mal(new Error('No se pudo abrir la foto. Prueba con otra.')); };
+    img.src = url;
+  });
+}
+async function leerConstancia(input){
+  const files = [...(input.files || [])].slice(0, 4); if(!files.length) return;
+  const caja = document.getElementById('csf');
+  caja.innerHTML = '<div class="csf-leyendo"><div class="csf-giro"></div><div>Leyendo tu constancia…<div class="nota chica" style="margin:0; font-weight:400;">Tarda unos segundos.</div></div></div>';
+  let archivos;
+  try { archivos = await Promise.all(files.map(archivoABase64)); }
+  catch(e){ caja.innerHTML = htmlCsfInicio(e.message); return; }
+  const { data, error } = await sb.functions.invoke('facturas', { body: { accion: 'leer_constancia', archivos } });
+  const r = data || {};
+  if(error && !r.error){ caja.innerHTML = htmlCsfInicio('No se pudo leer. Revisa tu internet o llena los datos abajo.'); return; }
+  if(!r.datos){ CSF_RUTA = r.constancia || null; caja.innerHTML = htmlCsfInicio(r.error || 'No se pudo leer. Llena los datos abajo.'); return; }
+  CSF_RUTA = r.constancia;
+  const d = r.datos;
+  const poner = (id, val) => { if(!val) return; const el = document.getElementById(id); el.value = val; el.classList.add('leido');
+    const lab = document.querySelector(`label[for="${id}"]`); if(lab && !lab.querySelector('.leido-etq')) lab.insertAdjacentHTML('beforeend', '<span class="leido-etq">· de tu constancia</span>'); };
+  poner('ff-rfc', d.rfc); poner('ff-rs', d.razon_social); poner('ff-cp', d.cp);
+  if(d.regimen && REGIMENES.some(x=> x[0] === d.regimen)) poner('ff-reg', d.regimen);
+  const varios = (d.regimenes || []).length > 1;
+  const faltan = r.faltan || [];
+  caja.innerHTML = `<div class="csf-ok"><div class="ic" aria-hidden="true">✓</div><div>
+      <b>Listo, leímos tu constancia.</b>
+      <div class="nota chica" style="margin-top:2px;">Revisa que cada dato esté bien antes de guardar.${r.legible === false ? ' La imagen se veía borrosa: revisa con más cuidado.' : ''}</div>
+      ${faltan.length ? `<div class="nota chica" style="color:var(--esp); font-weight:700;">No pudimos leer: ${esc(faltan.join(', '))}. Escríbelo abajo.</div>` : ''}
+      ${varios ? `<div class="nota chica" style="font-weight:700;">Tu constancia tiene ${d.regimenes.length} regímenes (${esc(d.regimenes.join(', '))}). Escoge abajo con cuál quieres facturar.</div>` : ''}
+    </div></div>
+    <button class="boton sec" style="margin-top:12px; padding:11px;" onclick="document.getElementById('csf').innerHTML = htmlCsfInicio()">Subir otra</button>`;
+  document.getElementById('ff-sep').textContent = 'Revisa tus datos'; document.getElementById('ff-sep-n').textContent = 'Corrige lo que haga falta.';
+  document.getElementById('ff-confirma').style.display = 'flex';
+  document.getElementById('ff-ok').checked = false;
+  document.getElementById('ff-guardar').disabled = true;
+  document.getElementById('ff-rfc').scrollIntoView({ behavior:'smooth', block:'center' });
 }
 async function solicitarFactura(){
   const m = document.getElementById('fac-msg'), b = document.getElementById('fac-btn');

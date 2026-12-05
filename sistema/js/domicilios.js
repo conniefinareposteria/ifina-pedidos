@@ -103,7 +103,7 @@ function pintarDomicilios(){
       <div class="msg" id="dom-msg"></div></div>` : '<div class="msg" id="dom-msg"></div>'}
     ${bloques || '<div class="empty">No hay envíos en estas fechas.</div>'}
     ${htmlComprasEnvios(cerradas)}
-    <div class="hint" style="margin:12px 0 0;">${quien ? 'El servicio a domicilio no cuenta como venta: es del repartidor.' : 'El pedido lo paga el cliente a Connie; tú solo cobras tu viaje si el cliente te lo da directo. Si te lo pagó, márcalo con "El cliente me pagó el viaje".'}</div>`;
+    ${quien ? '<div class="hint" style="margin:12px 0 0;">El servicio a domicilio no cuenta como venta: es del repartidor.</div>' : ''}`;
   const b = document.getElementById('dom-buscar');
   b.oninput = ()=>{ domBuscar = b.value; const pos = b.selectionStart; pintarDomicilios(); const n = document.getElementById('dom-buscar'); n.focus(); n.setSelectionRange(pos, pos); };
   actualizarSelDom();
@@ -179,7 +179,7 @@ function tarjetaDomicilio(d){
     <div class="dom-linea"><small>Dirección</small>${escHtml(d.direccion || 'Sin dirección')}${refs ? `<div class="hz-mini">${escHtml(refs)}</div>` : ''}
       ${mapa ? `<div class="dom-botones">${mapa}</div>` : ''}</div>
     <div class="dom-linea"><small>Pedido</small>${escHtml(prod)}
-      ${falta > 0 ? `<div class="dom-falta">Falta que el cliente pague ${fmtDinero(falta)} al local. No lo cobres tú: avisa al local.</div>` : '<div class="hz-mini">Pedido pagado</div>'}
+      ${quien ? (falta > 0 ? `<div class="hz-mini">Falta ${fmtDinero(falta)} del pedido</div>` : '<div class="hz-mini">Pedido pagado</div>') : ''}
       ${d.notas ? `<div class="hz-mini">${escHtml(d.notas)}</div>` : ''}</div>
     <div class="dom-acc">${paso}${pago}${chk}</div>
   </div>`;

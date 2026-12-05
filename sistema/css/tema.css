@@ -658,3 +658,13 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .fac-chk .ok{ color:#2F6B45; } .fac-chk .mal{ color:#9A3B2E; }
 .fac-cancelar{ width:auto; background:none; border:none; text-decoration:underline; color:var(--cocoa-soft); font-weight:600; cursor:pointer; padding:4px 0; font-family:inherit; }
 .fac-acc button:disabled{ opacity:.45; }
+.dom-viajes{ display:flex; gap:6px; overflow-x:auto; margin:4px 0 10px; }
+.dom-viajes button{ width:auto; flex:none; padding:8px 14px; border-radius:12px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:800; font-family:inherit; text-align:left; }
+.dom-viajes button small{ display:block; font-weight:600; font-size:12px; }
+.dom-viajes button.sel{ background:var(--cocoa); color:var(--yeso); }
+.dom-paradas{ margin:0 0 10px; padding-left:22px; }
+.dom-paradas li{ padding:4px 0; }
+.dom-urge{ display:inline-block; font-size:12px; font-weight:800; padding:1px 8px; border-radius:999px; border:1.5px solid #9A3B2E; color:#9A3B2E; }
+.dom-primero-f{ margin-top:8px; display:flex; gap:8px; align-items:center; }
+.dom-viaje-t{ margin:14px 0 8px; font-size:16px; padding:8px 12px; background:#EFE9DF; border-radius:10px; }
+.dom-pin.aprox{ background:#fff; color:var(--cocoa); border:2px dashed var(--cocoa); }

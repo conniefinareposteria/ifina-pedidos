@@ -9,7 +9,7 @@
 //  · Importa la RAPIDEZ: un sabor que se vende temprano pesa más que uno que se vende en la tarde.
 //  · Se vende por lo que pasa en el local (white velvet se pide mucho por pedido porque lo decoran, eso no cuenta aquí).
 //  · Un pastel chico para probar: un sabor que casi no se lleva (coco, caramelo, etc.), escogido por lo que más se pide en pedidos.
-//  · Domingo no se produce: lo del sábado cubre sábado y domingo. Los bollitos duran 2 a 3 días.
+//  · El sábado se lleva para sábado y domingo. El domingo solo sugiere lo que falte (normalmente 2 o 3 pasteles). Los bollitos duran 2 a 3 días.
 
 const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
@@ -22,7 +22,7 @@ function pronDow(iso){ return new Date(iso + 'T12:00:00').getDay(); }   // 0 dom
 async function calcularPronostico(fechaObjetivo){
   const hoy = new Date(fechaObjetivo + 'T12:00:00');
   const dow = hoy.getDay();
-  if(dow === 0 || dow === 1) return { sinProduccion: true };
+  if(dow === 1) return { sinProduccion: true };   // lunes cerrado
   const desde = new Date(hoy); desde.setDate(desde.getDate() - PRON_DIAS);
   const desdeISO = pronFecha(desde);
   const hace90 = new Date(hoy); hace90.setDate(hace90.getDate() - 90);
@@ -79,7 +79,7 @@ async function calcularPronostico(fechaObjetivo){
   const rapidez = k => { const l = horas[k] || []; if(l.length < 2) return 0.5;
     return l.reduce((a, h)=> a + Math.min(1, Math.max(0, (PRON_CIERRA - h) / (PRON_CIERRA - PRON_ABRE))), 0) / l.length; };
   const horaProm = k => { const l = horas[k] || []; return l.length ? l.reduce((a, b)=> a + b, 0) / l.length : null; };
-  const dias = dow === 6 ? [6, 0] : [dow];    // sábado cubre el domingo
+  const dias = dow === 6 ? [6, 0] : [dow];    // sábado cubre el domingo; el domingo, lo que falte con lo que sobró del sábado
   const demanda = (cat, n, tam) => dias.reduce((a, w)=> a + tasa(cat, n, tam, w), 0);
 
   // ---------- Cupcakes ----------

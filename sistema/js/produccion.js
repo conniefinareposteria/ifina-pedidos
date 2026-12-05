@@ -169,14 +169,14 @@ async function guardarMetas(){
 // Explicación corta del pronóstico (solo directora)
 function htmlPorQue(pron){
   if(!pron) return '<div class="hz-card"><div class="hint" style="margin:0;">No se pudo calcular el pronóstico; se usaron las metas capturadas.</div></div>';
-  if(pron.sinProduccion) return '<div class="hz-card"><div class="hint" style="margin:0;">Hoy no hay producción: lo del sábado cubre el domingo.</div></div>';
+  if(pron.sinProduccion) return '<div class="hz-card"><div class="hint" style="margin:0;">Lunes: el local está cerrado.</div></div>';
   if(pron.pocosDatos) return '<div class="hz-card"><div class="hint" style="margin:0;">Todavía hay pocos días de ventas para pronosticar; se usaron las metas capturadas.</div></div>';
   const hora = h => h == null ? '' : (Math.floor(h) > 12 ? Math.floor(h) - 12 : Math.floor(h)) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') + (h >= 12 ? ' pm' : ' am');
   const rapidos = (pron.pastelInfo.chico || []).filter(f=> f.hora != null).slice(0, 5)
     .map(f=> `<tr><td class="hz-izq">${escHtml(f.n)}</td><td>${f.d.toFixed(1)}</td><td>${hora(f.hora)}</td></tr>`).join('');
   return `<div class="hz-card"><h3 class="hz-h3">Cómo se calculó</h3>
     <div class="hint" style="margin:0 0 8px;">Con las ventas del local de las últimas ${pron.semanas} semanas, dándole más peso a lo reciente y a lo que se vende más temprano.
-    ${pron.cubreDomingo ? 'Hoy es sábado: incluye lo del domingo, que no hay producción.' : ''}
+    ${pron.cubreDomingo ? 'Hoy es sábado: incluye lo del domingo.' : new Date().getDay() === 0 ? 'Domingo: solo lo que falte con lo que sobró del sábado.' : ''}
     Cupcakes: mínimo ${PRON_MIN_CUP} de cada sabor. Pasteles: mínimo ${PRON_MIN_PASTEL} chicos y ${PRON_MIN_PASTEL} mini, repartidos con pan y relleno distintos.</div>
     ${pron.probar ? `<div class="ph-probar"><b>Para probar hoy:</b> un pastel chico de ${escHtml(pron.probar)} (casi no se ha llevado al local y se pide en pedidos).</div>` : ''}
     ${rapidos ? `<table class="hz-tabla ph-tabla" style="margin-top:10px;"><thead><tr><th class="hz-izq">Pastel chico</th><th>Se venden al día</th><th>Hora promedio de venta</th></tr></thead><tbody>${rapidos}</tbody></table>` : ''}

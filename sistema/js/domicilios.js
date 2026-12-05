@@ -10,6 +10,8 @@ let domDatos = [];
 let domSel = new Set();
 let domBuscar = '';
 let domCompras = [];      // listas de compras que hizo Envíos (para lo que se le debe)
+let domEfectivo = [];    // efectivo que cobró Envíos y todavía no entrega (se descuenta de lo que se le debe)
+let domCobrando = null;  // id del pedido donde se está capturando un cobro en efectivo
 let domFiltro = 'pendientes';   // 'pendientes' | 'entregados'
 let domRuta = { clave: '', orden: [], coords: {}, calculando: false };   // ruta sugerida de lo pendiente
 const LOCAL_DIRECCION = 'Av. Teniente Juan de la Barrera Nte. 1141, Chapultepec, 80040 Culiacán Rosales, Sinaloa';
@@ -47,13 +49,15 @@ async function cargarDomicilios(){
   if(!desde || !hasta || hasta < desde){ cont.innerHTML = '<div class="empty">Escoge las fechas.</div>'; return; }
   cont.innerHTML = '<div class="loading">Cargando...</div>';
   const mesIni = new Date(); mesIni.setDate(1);
-  const [r, rc] = await Promise.all([
+  const [r, rc, re] = await Promise.all([
     sb.rpc('domicilios_lista', { desde, hasta }),
+    sb.from('envio_efectivo').select('id,pedido_id,monto,created_at').is('liquidado_at', null).order('id'),
     sb.from('compras_listas').select('id,fecha,cerrada,cerrada_at,ticket_total,mandado_costo,fotos,pagado_at,enviada_at').eq('para_repartidor', true).order('id', { ascending:false }).limit(200)
   ]);
   if(r.error){ cont.innerHTML = `<div class="empty">No se pudieron cargar: ${escHtml(r.error.message)}</div>`; return; }
   domDatos = r.data || []; domSel = new Set();
   domCompras = rc.error ? [] : (rc.data || []);
+  domEfectivo = re.error ? [] : (re.data || []);
   pintarDomicilios();
 }
 
@@ -77,6 +81,9 @@ function pintarDomicilios(){
   const debeCompras = cerradas.filter(c=> !c.pagado_at);
   const sumaC = (l, k) => l.reduce((a, c)=> a + (Number(c[k]) || 0), 0);
   const abiertas = domCompras.filter(c=> !c.cerrada);
+  const efectivoTraes = domEfectivo.reduce((a, e)=> a + (Number(e.monto) || 0), 0);
+  const debeTotal = pendiente + sumaC(debeCompras, 'ticket_total') + sumaC(debeCompras, 'mandado_costo');
+  const neto = debeTotal - efectivoTraes;
 
   const intro = quien ? '' : `<div class="dom-hola">
       <div class="dom-hola-t">${saludoHora()}${nombrePersona ? ', ' + escHtml(nombrePersona) : ''}</div>
@@ -104,7 +111,14 @@ function pintarDomicilios(){
       <div><small>Viajes generados</small><b>${fmtDinero(total)}</b><span class="res-cambio">${fmtDinero(pagado)} pagado · ${fmtDinero(cobrado)} del cliente</span></div>
       <div><small>${quien ? 'Le debes de viajes' : 'Te deben de viajes'}</small><b>${fmtDinero(pendiente)}</b><span class="res-cambio">en estas fechas</span></div>
       <div><small>${quien ? 'Le debes de compras' : 'Te deben de compras'}</small><b>${fmtDinero(sumaC(debeCompras, 'ticket_total') + sumaC(debeCompras, 'mandado_costo'))}</b><span class="res-cambio">${fmtDinero(sumaC(debeCompras, 'ticket_total'))} tickets · ${fmtDinero(sumaC(debeCompras, 'mandado_costo'))} mandados</span></div>
+      ${efectivoTraes ? `<div><small>${quien ? 'Efectivo que trae Envíos' : 'Efectivo que traes'}</small><b>${fmtDinero(efectivoTraes)}</b><span class="res-cambio">cobrado a clientes · se descuenta</span></div>` : ''}
     </div>
+    ${efectivoTraes ? `<div class="hz-card dom-neto">
+      <div class="dom-neto-f"><span>${quien ? 'Le debes' : 'Te debemos'} (viajes + compras)</span><b>${fmtDinero(debeTotal)}</b></div>
+      <div class="dom-neto-f"><span>Menos el efectivo que ${quien ? 'trae' : 'traes'}</span><b>− ${fmtDinero(efectivoTraes)}</b></div>
+      <div class="dom-neto-f tot"><span>${neto >= 0 ? (quien ? 'Le pagas' : 'Te pagamos') : (quien ? 'Te debe entregar' : 'Entregas al local')}</span><b>${fmtDinero(Math.abs(neto))}</b></div>
+      ${quien ? `<button type="button" class="btn-secundario" style="margin-top:8px;" onclick="domLiquidarEfectivo()">Ya se descontó o me lo entregó (${fmtDinero(efectivoTraes)})</button>` : ''}
+    </div>` : ''}
     <input type="search" class="fin-buscar" id="dom-buscar" placeholder="Buscar por nombre, teléfono, dirección o folio" value="${escHtml(domBuscar)}" style="margin:6px 0 10px;">
     ${quien && pendiente > 0 ? `<div class="hz-card dom-pagar">
       <div><b>Marcar viajes como pagados</b><div class="hint" style="margin:2px 0 0;">Selecciona los servicios (o "todos los pendientes") y a quién se le depositó.</div></div>
@@ -198,8 +212,8 @@ function tarjetaDomicilio(d){
     <div class="dom-linea"><small>Dirección</small>${escHtml(d.direccion || 'Sin dirección')}${refs ? `<div class="hz-mini">${escHtml(refs)}</div>` : ''}
       ${mapa ? `<div class="dom-botones">${mapa}</div>` : ''}</div>
     <div class="dom-linea"><small>Pedido</small>${escHtml(prod)}
-      ${quien ? (falta > 0 ? `<div class="hz-mini">Falta ${fmtDinero(falta)} del pedido</div>` : '<div class="hz-mini">Pedido pagado</div>') : ''}
       ${d.notas ? `<div class="hz-mini">${escHtml(d.notas)}</div>` : ''}</div>
+    ${htmlPagoPedido(d, falta)}
     <div class="dom-acc">${paso}${pago}${chk}</div>
   </div>`;
 }
@@ -326,4 +340,45 @@ async function pintarMapaRuta(pend){
   });
   if(puntos.length > 1) L.polyline(puntos, { color: '#3D3A2F', weight: 3, opacity: .7, dashArray: '6 6' }).addTo(mapa);
   if(puntos.length) mapa.fitBounds(L.latLngBounds(puntos).pad(0.2)); else mapa.setView([24.8, -107.39], 12);
+}
+
+// ---------- Pago del pedido: cuánto lleva pagado y cobro en efectivo por Envíos ----------
+function htmlPagoPedido(d, falta){
+  const total = Number(d.total_pedido) || 0, pagado = Math.max(0, total - falta);
+  const efe = Array.isArray(d.efectivo) ? d.efectivo : [];
+  const lineasEfe = efe.map(e=> `<div class="dom-efe">Recibido en efectivo por Envíos: <b>${fmtDinero(e.monto)}</b>${e.liquidado_at ? ' · ya entregado' : ` <button type="button" class="dom-link" onclick="domDeshacerEfectivo(${e.id})">Deshacer</button>`}</div>`).join('');
+  const form = domCobrando === d.id ? `<div class="dom-cobro">
+      <label>¿Cuánto efectivo recibiste?</label>
+      <div class="dom-cobro-f"><input type="text" inputmode="decimal" id="dom-cobro-monto" value="${falta}" class="mini-input">
+        <button type="button" class="primary" onclick="domGuardarEfectivo(${d.id})">Guardar</button>
+        <button type="button" class="btn-secundario" onclick="domCobrando=null; pintarDomicilios()">Cancelar</button></div>
+      <div class="msg" id="dom-cobro-msg"></div></div>` : '';
+  return `<div class="dom-linea dom-pago"><small>Pago del pedido</small>
+      ${falta > 0.009 ? `<div class="dom-pago-f"><span>Total ${fmtDinero(total)}</span><span>Ya pagó ${fmtDinero(pagado)}</span><b>Falta ${fmtDinero(falta)}</b></div>` : `<div><b>Pagado completo</b> · ${fmtDinero(total)}</div>`}
+      ${lineasEfe}
+      ${falta > 0.009 && domCobrando !== d.id ? `<div class="dom-botones"><button type="button" class="dom-btn" onclick="domCobrando=${d.id}; pintarDomicilios()">Recibí efectivo</button></div>` : ''}
+      ${form}</div>`;
+}
+async function domGuardarEfectivo(id){
+  const msg = document.getElementById('dom-cobro-msg');
+  const monto = Number(String(document.getElementById('dom-cobro-monto').value || '').replace(/[^\d.]/g, ''));
+  if(!(monto > 0)){ msg.className = 'msg err'; msg.textContent = 'Escribe cuánto recibiste.'; return; }
+  const { error } = await sb.rpc('envio_cobrar_efectivo', { p_id: id, p_monto: monto });
+  if(error){ msg.className = 'msg err'; msg.textContent = error.message; return; }
+  domCobrando = null;
+  cargarDomicilios();
+}
+async function domDeshacerEfectivo(efId){
+  if(!confirm('¿Quitar este cobro en efectivo?')) return;
+  const { error } = await sb.rpc('envio_efectivo_deshacer', { p_efectivo_id: efId });
+  if(error){ alert(error.message); return; }
+  cargarDomicilios();
+}
+async function domLiquidarEfectivo(){
+  const ids = domEfectivo.map(e=> e.id);
+  if(!ids.length) return;
+  if(!confirm('¿Ese efectivo ya te lo entregó o ya lo descontaste de su pago?')) return;
+  const { error } = await sb.rpc('envio_efectivo_liquidar', { p_ids: ids });
+  if(error){ alert('No se pudo guardar: ' + error.message); return; }
+  cargarDomicilios();
 }

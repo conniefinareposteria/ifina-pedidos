@@ -56,14 +56,14 @@ async function dineroPorDia(desde, hasta){
       if(!f || f < desde || f > hasta || !(monto > 0)) return;
       const d = dia(f), m = metodoVenta(metodo);
       const x = { ...base, monto, metodo: m, origen, tipo };
-      if(esDelLocal(rol) && origen !== 'liga'){ d.A.metodos[m] += monto; d.A.extra += monto; d.A.extras.push(x); d.A.total += monto; }
+      if(esDelLocal(rol) && origen !== 'liga' && origen !== 'repartidor'){ d.A.metodos[m] += monto; d.A.extra += monto; d.A.extras.push(x); d.A.total += monto; }
       else { d.B.fuera.push(x); d.B.metodos[m] += monto; d.B.total += monto; }
     };
     poner(fechaLocalDe(p.created_at), Number(p.anticipo) || 0, p.metodo_pago, p.creado_rol, 'captura', 'Anticipo al agendar');
     pagosDe(p).forEach(x=>{
       if(x.origen === 'punto de venta') return;            // ya está en las ventas del punto de venta
       poner(fechaLocalDe(x.fecha), Number(x.monto) || 0, x.metodo, x.origen === 'liga' ? 'director' : (x.por || 'director'), x.origen || 'sistema',
-        x.origen === 'liga' ? 'Liga de pago' : 'Pago ingresado');
+        x.origen === 'liga' ? 'Liga de pago' : x.origen === 'repartidor' ? 'Cobrado por Envíos' : 'Pago ingresado');
     });
     // Servicio a domicilio: es del repartidor. Sale de los últimos pagos del pedido (lo que pasa del precio del pedido).
     const dom = domicilioDe(p);

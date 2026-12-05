@@ -111,6 +111,7 @@
       gte(c,v){ filtros.push(r=> r[c] >= v); return q; },
       in(c,v){ filtros.push(r=> v.includes(r[c])); return q; },
       ilike(c,v){ const t = String(v).replace(/%/g,'').toLowerCase(); filtros.push(r=> String(r[c]||'').toLowerCase().includes(t)); return q; },
+      is(c,v){ filtros.push(r=> (r[c] === undefined ? null : r[c]) === v); return q; },
       or(){ return q; }, match(o){ Object.entries(o).forEach(([c,v])=> filtros.push(r=> r[c] == v)); return q; },
       order(c,o){ if(orden === null){ orden = c; desc = !!(o && o.ascending === false); } return q; },
       limit(n){ limite = n; return q; },

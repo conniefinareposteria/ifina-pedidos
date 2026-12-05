@@ -622,3 +622,13 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .dom-pin{ background:var(--cocoa); color:#fff; border-radius:50%; border:2px solid #fff; font-weight:800; font-size:13px; display:flex !important; align-items:center; justify-content:center; box-shadow:0 1px 4px rgba(0,0,0,.4); }
 .dom-pin.local{ background:#C98A2B; }
 .dom-parada{ display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--cocoa); color:var(--yeso); font-weight:800; font-size:13px; margin-right:8px; vertical-align:middle; }
+.dom-pago-f{ display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; }
+.dom-efe{ font-size:14px; margin-top:4px; }
+.dom-link{ width:auto; background:none; border:0; padding:0 4px; color:var(--cocoa); text-decoration:underline; font-weight:700; font-size:14px; }
+.dom-cobro{ margin-top:8px; }
+.dom-cobro label{ display:block; font-weight:700; margin-bottom:4px; }
+.dom-cobro-f{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.dom-cobro-f button{ width:auto; }
+.dom-neto{ text-align:left; }
+.dom-neto-f{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; }
+.dom-neto-f.tot{ border-top:1.5px solid var(--cocoa); margin-top:4px; padding-top:6px; font-size:17px; }

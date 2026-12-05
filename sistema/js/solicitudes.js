@@ -128,7 +128,8 @@ function productosDeSolicitud(s){
       const nota = [it.base === 'blanca' ? 'Base blanca' : '', it.relleno ? 'Relleno de ' + String(it.relleno).toLowerCase() : '', it.comentario ? 'Nota del cliente: ' + it.comentario : ''].filter(Boolean).join(' · ');
       for(let k = 0; k < cant; k++){
         productos.push({ categoria:'pastel', tamano_o_sabor: it.tamano || '', sabor, precio: String(Number(it.precio) || 0), ...cor,
-          decorado:false, decorado_descripcion:null, ...(nota ? { nota_producto: nota } : {}) });
+          decorado:false, decorado_descripcion:null, ...(nota ? { nota_producto: nota } : {}),
+          ...(it.deco_navidena ? { deco_navidena:true, deco_navidena_precio: Number(it.deco_navidena_precio) || null } : {}) });
       }
     } else if(it.tipo === 'cupcake'){
       Object.entries(it.sabores || {}).forEach(([n, q])=>{ sumas.cupcake[n] = (sumas.cupcake[n] || 0) + Number(q) * cant; });

@@ -2312,3 +2312,8 @@ begin
 end $$;
 revoke execute on function factura_marcar(bigint, text, text) from public, anon;
 grant execute on function factura_marcar(bigint, text, text) to authenticated;
+
+-- ===== 056 Decoración navideña en la página =====
+-- 056: la página pública puede leer los precios de temporada (decoración navideña), para ofrecerla al agendar.
+drop policy if exists "extras temporada publico" on extras_temporada;
+create policy "extras temporada publico" on extras_temporada for select to anon using (true);

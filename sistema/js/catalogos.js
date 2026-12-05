@@ -88,6 +88,13 @@ function precioNavidena(tamano){
   const r = extrasTemporada.find(x=> x.clave === 'navidena' && String(x.tamano).toLowerCase() === String(tamano || '').toLowerCase());
   return r ? Number(r.precio) || 0 : null;
 }
+// En el local la decoración navideña tiene su propio precio (clave 'navidena_local' en extras_temporada)
+function precioNavidenaLocal(tam){
+  const hoy = fechaStrDesdeDate(new Date());
+  const r = extrasTemporada.find(x=> x.clave === 'navidena_local' && String(x.tamano).toLowerCase() === String(tam || '').toLowerCase()
+    && (!x.desde || x.desde <= hoy) && (!x.hasta || x.hasta >= hoy));
+  return r ? Number(r.precio) || 0 : null;
+}
 function textoCorona(p){
   const base = textoCoronaSola(p);
   return p && p.deco_navidena ? [base, 'Decoración navideña'].filter(Boolean).join(' · ') : base;

@@ -454,7 +454,7 @@ function agregarAVenta(cat, nombre, tam){
 }
 function cambiarCantidadPOS(idx, delta){
   const it = posVenta[idx]; if(!it) return;
-  if(delta > 0 && posDisponible(it.cat, it.clave, it.tam) <= 0) return;
+  if(delta > 0 && it.cat !== 'extras' && posDisponible(it.cat, it.clave, it.tam) <= 0) return;
   it.cantidad += delta;
   if(it.cantidad <= 0) posVenta.splice(idx, 1);
   posTotalManual = false;
@@ -840,7 +840,8 @@ function preguntarCorona(nombre, tam){
   const tipoCor = tam === 'mini' ? 'Mini' : 'Normal';
   const incluida = saborTraeCorona(nombre);
   const quedan = posDisponible('coronas', tipoCor, '');
-  document.getElementById('cor-titulo').textContent = '¿Lleva corona?';
+  const precioNav = precioNavidenaLocal(tam);
+  document.getElementById('cor-titulo').textContent = precioNav !== null ? '¿Corona o decoración navideña?' : '¿Lleva corona?';
   document.getElementById('cor-sub').textContent = `Pastel ${tam} ${nombre}` + (incluida ? ' · este sabor ya incluye la corona' : '') + ` · coronas ${tipoCor.toLowerCase()} disponibles: ${quedan}`;
   const cont = document.getElementById('cor-opciones'); cont.innerHTML = '';
   const boton = (texto, sub, fn, deshab) => {
@@ -856,7 +857,10 @@ function preguntarCorona(nombre, tam){
     boton(etiqueta, quedan <= 0 ? 'Ya no hay coronas ' + tipoCor.toLowerCase() : (incluida ? 'Incluida, sin costo' : '+ ' + fmtDinero(precio)),
       ()=>{ cerrarPreguntaCorona(); agregarAVenta('pasteles', nombre, tam); agregarCoronaVenta(tipoCor, tipo, etiqueta, incluida, precio); }, quedan <= 0);
   });
-  boton('Sin corona', 'Solo el pastel', ()=>{ cerrarPreguntaCorona(); agregarAVenta('pasteles', nombre, tam); });
+  // En temporada: decoración navideña (corona o navideña, no las dos)
+  if(precioNav !== null) boton('Decoración navideña', '+ ' + fmtDinero(precioNav),
+    ()=>{ cerrarPreguntaCorona(); agregarAVenta('pasteles', nombre, tam); agregarNavidenaVenta(tam, precioNav); });
+  boton(precioNav !== null ? 'Nada extra' : 'Sin corona', 'Solo el pastel', ()=>{ cerrarPreguntaCorona(); agregarAVenta('pasteles', nombre, tam); });
   document.getElementById('cor-velo').classList.add('on');
   document.getElementById('cor-hoja').classList.add('on');
 }
@@ -881,6 +885,14 @@ function preguntarCoronaPedido(p){
   boton('Sin corona', 'Se entrega sin corona', ()=> cerrarPreguntaCorona());
   document.getElementById('cor-velo').classList.add('on');
   document.getElementById('cor-hoja').classList.add('on');
+}
+function agregarNavidenaVenta(tam, precio){
+  const it = posVenta.find(x=>x.tipo==='local' && x.cat==='extras' && x.clave==='navidena' && x.tam===tam && !x.cortesia);
+  if(it) it.cantidad++;
+  else posVenta.push({ tipo:'local', cat:'extras', categoria:'decoracion', clave:'navidena', tam, variante:null,
+    nombre: `Decoración navideña ${tam}`, precio: Number(precio)||0, sinPrecio:false, cantidad:1 });
+  posTotalManual = false;
+  pintarVenta(); pintarCatalogoPOS();
 }
 function agregarCoronaVenta(tipoCor, tipo, etiqueta, incluida, precio){
   if(posDisponible('coronas', tipoCor, '') <= 0) return;

@@ -256,7 +256,7 @@
     "vista": "view-pos",
     "texto": "Resumen del día\n← Inicio\nmiércoles, 28 de octubre\nVenta actual\nToca un producto o un pedido de hoy para agregarlo.\nSubtotal\n$0\nDescuento\n10%\n15%\n20%\n25%\nOtro\nTOTAL\nCLIENTE (OPCIONAL, PARA SU TARJETA DE SELLOS)\nMÉTODO DE PAGO\nEfectivo\nTransferencia\nTarjeta\nCobrar\nAnticipo\nPago diferido\nMerma\nCortesía\nVaciar venta\nPasteles\nCupcakes\nCuchareables\nPanqués\nVelas\nPedidos de hoy2\nCoronas disponibles: mini 7 · normal 5\nWhite velvet\nMini - 8 personas\n$450\nQuedan 3\nChico - 15 personas\n$650\nQueda 1\nZanahoria\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nQueda 1\nCoco\nMini - 8 personas\n$450\nQuedan 2\nChico - 15 personas\n$650\nSin existencia",
     "modales": [
-     "¿Lleva corona?\nPastel mini White velvet · este sabor ya incluye la corona · coronas mini disponibles: 7\nCorona ámbar\nIncluida, sin costo\nSin corona\nSolo el pastel\nCancelar"
+     "¿Corona o decoración navideña?\nPastel mini White velvet · este sabor ya incluye la corona · coronas mini disponibles: 7\nCorona ámbar\nIncluida, sin costo\nDecoración navideña\n+ $75\nNada extra\nSolo el pastel\nCancelar"
     ],
     "log": [],
     "dialogos": [],
@@ -746,7 +746,7 @@
       "pago_ligas",
       [
        {
-        "token": "Ves3wkHx3TmvWigcagDn_j0V",
+        "token": "oizR_v4yMbWZ-9iM29J9A_mY",
         "tipo": "venta",
         "monto": 700,
         "detalle": [
@@ -1597,7 +1597,7 @@
     "vista": "view-lista",
     "texto": "Por confirmar (2)\nConfirmados\nPendientes por verificar (1)\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=shfiGm--Kmtf-rq8olfOw5JX\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=_1JENFTYiCiZntTyRhXJkJVH\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [
      [
@@ -1605,7 +1605,7 @@
       "pago_ligas",
       [
        {
-        "token": "shfiGm--Kmtf-rq8olfOw5JX",
+        "token": "_1JENFTYiCiZntTyRhXJkJVH",
         "folio": 12,
         "activa": true
        }
@@ -1633,7 +1633,7 @@
     "vista": "view-lista",
     "texto": "Por confirmar (2)\nConfirmados\nPendientes por verificar (1)\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=shfiGm--Kmtf-rq8olfOw5JX\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=_1JENFTYiCiZntTyRhXJkJVH\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [],
     "dialogos": [],
@@ -3381,18 +3381,6 @@
         1006
        ]
       }
-     ],
-     [
-      "update",
-      "fin_costos_fijos",
-      {
-       "datos": {
-        "costo_mensual": 18000
-       },
-       "filas": [
-        1006
-       ]
-      }
      ]
     ],
     "dialogos": [],
@@ -4900,10 +4888,10 @@
         "tabla": "pagina",
         "producto": "portada",
         "orden": 0,
-        "ruta": "pagina/portada/1793215800000-x93j1.jpg",
-        "url": "https://fotos.prueba/pagina/portada/1793215800000-x93j1.jpg",
-        "ruta_original": "pagina/portada/1793215800000-x93j1-original.png",
-        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-x93j1-original.png"
+        "ruta": "pagina/portada/1793215800000-crczp.jpg",
+        "url": "https://fotos.prueba/pagina/portada/1793215800000-crczp.jpg",
+        "ruta_original": "pagina/portada/1793215800000-crczp-original.png",
+        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-crczp-original.png"
        }
       ]
      ]
@@ -5251,10 +5239,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 0,
-        "ruta": "sabores_cupcakes/limon/1793215800000-kzx46.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-kzx46.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-kzx46-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-kzx46-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-35qc2.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-35qc2.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-35qc2-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-35qc2-original.png"
        }
       ]
      ],
@@ -5282,10 +5270,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 1,
-        "ruta": "sabores_cupcakes/limon/1793215800000-l7pjh.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-l7pjh.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-l7pjh-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-l7pjh-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-0int3.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-0int3.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-0int3-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-0int3-original.png"
        }
       ]
      ]

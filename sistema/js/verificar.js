@@ -83,7 +83,7 @@ function pintarVerificar(){
   cont.innerHTML = `
     <div class="ver-barra">
       <button type="button" class="primary" id="ver-todas" ${revisables.length && !verRevisando ? '' : 'disabled'} onclick="revisarTodasVerificar()">Revisar todas otra vez (${revisables.length})</button>
-      <div class="hint" id="ver-progreso" style="margin:6px 0 0;">Vuelve a leer las fotos guardadas y pregunta otra vez a Banxico, sin tomar otra foto. Últimos ${VER_DIAS} días.</div>
+      <div class="hint" id="ver-progreso" style="margin:6px 0 0;">Vuelve a preguntar a Banxico por cada una. No bloquees el celular ni salgas de la página mientras revisa.</div>
     </div>
     <h3 class="ver-h">Comprobante subido, falta que el sistema lo confirme <span>${T.length}</span></h3>
     ${T.length ? T.map(tarjetaVerTrans).join('') : '<div class="empty">No hay comprobantes pendientes.</div>'}
@@ -157,24 +157,28 @@ async function revisarTodasVerificar(){
   if(btn) btn.disabled = true;
   let hechas = 0, confirmadas = 0;
   try{
-    const cola = ids.slice(); let esperas = 0;
+    // Banxico bloquea si se le pregunta mucho seguido: si pide esperar, se para aquí y se avisa (antes se quedaba esperando sin fin)
+    const cola = ids.slice();
     while(cola.length){
       const grupo = cola.splice(0, 5);
       if(pr) pr.textContent = `Revisando ${Math.min(hechas + grupo.length, ids.length)} de ${ids.length}… (${confirmadas} confirmadas hasta ahora)`;
       const r = await invocarTransfer({ accion:'revisar_pendientes', ids: grupo });
-      if(r.error){ if(pr) pr.textContent = 'Se detuvo: ' + r.error; break; }
+      if(r.error){
+        if(pr) pr.textContent = /Failed to send|fetch|network|conexi/i.test(r.error)
+          ? `Se cortó la conexión (pasa si se bloquea el celular o sales de la página). Revisadas: ${hechas} de ${ids.length}, ${confirmadas} confirmadas. Vuelve a tocar el botón para seguir.`
+          : 'Se detuvo: ' + r.error;
+        break;
+      }
       const res = r.resultados || [];
       const otraVez = res.filter(x=> x.sin_revisar || /esperar/.test(x.detalle || '')).map(x=> x.id);
       confirmadas += res.filter(x=> x.estado === 'liquidada').length;
       hechas += res.length - otraVez.length;
       if(r.limite && otraVez.length){
-        if(++esperas > 6){ if(pr) pr.textContent = 'Se detuvo: Banxico sigue pidiendo esperar. Intenta más tarde.'; break; }
-        if(pr) pr.textContent = `Banxico pidió esperar. Sigo solo en 1 minuto… (${hechas} de ${ids.length} revisadas, ${confirmadas} confirmadas)`;
-        await new Promise(ok=> setTimeout(ok, 60000));
-        cola.unshift(...otraVez);
+        if(pr) pr.textContent = `Banxico está bloqueando consultas por ahora (pasa cuando se le pregunta mucho seguido). Revisadas: ${hechas} de ${ids.length}, ${confirmadas} confirmadas. Intenta otra vez en unos 30 minutos.`;
+        break;
       }
     }
-    if(pr && !/Se detuvo/.test(pr.textContent)) pr.textContent = `Listo: ${confirmadas} confirmadas de ${ids.length} revisadas.`;
+    if(pr && !/Se detuvo|Se cortó|Banxico está/.test(pr.textContent)) pr.textContent = `Listo: ${confirmadas} confirmadas de ${ids.length} revisadas.`;
   } finally {
     verRevisando = false;
     const msg = pr ? pr.textContent : '';

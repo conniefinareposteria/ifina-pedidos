@@ -83,7 +83,7 @@ function pintarVerificar(){
   cont.innerHTML = `
     <div class="ver-barra">
       <button type="button" class="primary" id="ver-todas" ${revisables.length && !verRevisando ? '' : 'disabled'} onclick="revisarTodasVerificar()">Revisar todas otra vez (${revisables.length})</button>
-      <div class="hint" id="ver-progreso" style="margin:6px 0 0;">Vuelve a preguntar a Banxico por cada una. No bloquees el celular ni salgas de la página mientras revisa.</div>
+      <div class="hint" id="ver-progreso" style="margin:6px 0 0;">El sistema ya las revisa solo con Banxico cada 10 minutos, aunque nadie tenga la página abierta. Este botón es para forzarlo ahora (no bloquees el celular mientras revisa).</div>
     </div>
     <h3 class="ver-h">Comprobante subido, falta que el sistema lo confirme <span>${T.length}</span></h3>
     ${T.length ? T.map(tarjetaVerTrans).join('') : '<div class="empty">No hay comprobantes pendientes.</div>'}
@@ -165,7 +165,7 @@ async function revisarTodasVerificar(){
       const r = await invocarTransfer({ accion:'revisar_pendientes', ids: grupo });
       if(r.error){
         if(pr) pr.textContent = /Failed to send|fetch|network|conexi/i.test(r.error)
-          ? `Se cortó la conexión (pasa si se bloquea el celular o sales de la página). Revisadas: ${hechas} de ${ids.length}, ${confirmadas} confirmadas. Vuelve a tocar el botón para seguir.`
+          ? `Se cortó la conexión (pasa si se bloquea el celular o sales de la página). Revisadas: ${hechas} de ${ids.length}, ${confirmadas} confirmadas. El sistema sigue revisándolas solo.`
           : 'Se detuvo: ' + r.error;
         break;
       }
@@ -174,7 +174,7 @@ async function revisarTodasVerificar(){
       confirmadas += res.filter(x=> x.estado === 'liquidada').length;
       hechas += res.length - otraVez.length;
       if(r.limite && otraVez.length){
-        if(pr) pr.textContent = `Banxico está bloqueando consultas por ahora (pasa cuando se le pregunta mucho seguido). Revisadas: ${hechas} de ${ids.length}, ${confirmadas} confirmadas. Intenta otra vez en unos 30 minutos.`;
+        if(pr) pr.textContent = `Banxico está bloqueando consultas por ahora (pasa cuando se le pregunta mucho seguido). Revisadas: ${hechas} de ${ids.length}, ${confirmadas} confirmadas. No tienes que hacer nada: el sistema sigue revisando las demás solo, cada 10 minutos.`;
         break;
       }
     }

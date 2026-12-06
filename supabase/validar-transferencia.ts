@@ -83,7 +83,7 @@ const BANCO_POR_NOMBRE: [string, string][] = [
 // Si no se sabe de qué banco salió, se prueban estos (los más comunes en México), en este orden
 const BANCOS_COMUNES = ["40012", "40072", "40014", "40002", "40137", "40127", "40638", "90722", "40021", "40044", "40036", "40058", "90646"];
 
-const norm = (s: string) => (s || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+const norm = (s: string) => (s || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 function bancoPorNombre(nombre: string): string {
@@ -811,6 +811,23 @@ Deno.serve(async (req) => {
   if (body.accion === "cuenta_ver" || body.accion === "cuenta_activar") {
     try { return json(await accionCuenta(admin, body)); }
     catch (e) { console.error("cuenta:", e); return json({ error: "No se pudo: " + String((e as Error).message || e) }, 500); }
+  }
+
+  // Revisión automática (pg_cron cada 10 min): pocas a la vez para que Banxico no bloquee; sigue sola aunque nadie tenga la página abierta
+  if (body.accion === "cron_revisar") {
+    const { data: cfg } = await admin.from("config_privada").select("valor").eq("clave", "cron_secreto").maybeSingle();
+    if (!cfg || !body.secreto || body.secreto !== cfg.valor) return json({ error: "Sin permiso." }, 403);
+    const { data: filas } = await admin.from("transferencias").select("*").eq("estado", "no_encontrada").gte("fecha", sumarDias(hoyMx(), -60))
+      .order("revisado_at", { ascending: true, nullsFirst: true }).limit(3);
+    const cambios: unknown[] = [];
+    for (const t of filas || []) {
+      const r = await revisarGuardada(admin, t);
+      await admin.from("transferencias").update({ revisado_at: new Date().toISOString() }).eq("id", t.id);
+      if (r.estado !== t.estado) cambios.push({ id: t.id, antes: t.estado, ahora: r.estado });
+      if (/esperar/.test(r.detalle || "")) break;
+      await esperar(PAUSA_BANXICO_MS);
+    }
+    return json({ revisadas: (filas || []).length, cambios });
   }
 
   // Lo demás necesita sesión

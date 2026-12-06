@@ -10,6 +10,13 @@
 //  · Se vende por lo que pasa en el local (white velvet se pide mucho por pedido porque lo decoran, eso no cuenta aquí).
 //  · Un pastel chico para probar: un sabor que casi no se lleva (coco, caramelo, etc.), escogido por lo que más se pide en pedidos.
 //  · El sábado se lleva para sábado y domingo. El domingo solo sugiere lo que falte (normalmente 2 o 3 pasteles). Los bollitos duran 2 a 3 días.
+//  · Objetivo: tener un poquito más de lo que se vende (15%) para no quedarse en ceros, sin llevar de más (merma).
+// Cómo se calcula (revisado dic 2026):
+//  1. CUÁNTOS en total: lo que de verdad se vende ese día de la semana (todos los sabores juntos), con más peso a las semanas
+//     recientes y ajustado por la tendencia de las últimas 2 semanas (ej. diciembre sube). Sumar sabor por sabor infla el número.
+//  2. LO QUE YA HAY cuenta: lo que hay en vitrina se resta del total y cuenta para la variedad (no se repite un sabor que ya está).
+//  3. HORA: si ya pasó parte del día, solo se pide lo que falta por vender de aquí al cierre (según a qué hora se vende ese día).
+//  4. CUÁLES: por lo que más se vende de cada sabor (en días que sí había) y lo rápido que se va.
 
 const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
@@ -19,7 +26,11 @@ const pronClave = t => claveNombre(t);
 function pronFecha(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function pronDow(iso){ return new Date(iso + 'T12:00:00').getDay(); }   // 0 domingo … 6 sábado
 
-async function calcularPronostico(fechaObjetivo){
+// opc.hay: lo que hay ahora { pasteles: { mini: {sabor: n}, chico: {...} }, cupcakes: {sabor: n} }
+// opc.ahora: Date para saber cuánto del día falta (si es hoy)
+async function calcularPronostico(fechaObjetivo, opc = {}){
+  const hayP = (tam, n) => Number((((opc.hay || {}).pasteles || {})[tam] || {})[n]) || 0;
+  const hayC = n => Number(((opc.hay || {}).cupcakes || {})[n]) || 0;
   const hoy = new Date(fechaObjetivo + 'T12:00:00');
   const dow = hoy.getDay();
   if(dow === 1) return { sinProduccion: true };   // lunes cerrado
@@ -90,6 +101,22 @@ async function calcularPronostico(fechaObjetivo){
     });
     return p ? s / p : 0;
   }
+  // Tendencia: las últimas 2 semanas contra las 8 (ej. en diciembre se vende más). Se limita a ±30%.
+  const totalDe = f => Object.values(vend[f] || {}).reduce((a, x)=> a + x, 0);
+  const recientes = diasAbiertos.filter(f=> (hoy - new Date(f + 'T12:00:00')) <= 14 * 864e5);
+  const tendencia = recientes.length >= 5 && promGeneral > 0
+    ? Math.min(1.3, Math.max(0.7, (recientes.reduce((a, f)=> a + totalDe(f), 0) / recientes.length) / promGeneral)) : 1;
+  // Qué parte del día falta por vender (si se abre a media tarde, ya no se pide lo de todo el día)
+  function fraccionQueFalta(cat){
+    const ahora = opc.ahora;
+    if(!ahora || pronFecha(ahora) !== fechaObjetivo) return 1;
+    const h = ahora.getHours() + ahora.getMinutes() / 60;
+    if(h <= PRON_ABRE) return 1;
+    if(h >= PRON_CIERRA) return 0;
+    const l = []; Object.entries(horas).forEach(([k, hs])=>{ if(k.startsWith(cat + '|')) l.push(...hs); });
+    if(l.length < 20) return (PRON_CIERRA - h) / (PRON_CIERRA - PRON_ABRE);
+    return l.filter(x=> x >= h).length / l.length;
+  }
   const dias = dow === 6 ? [6, 0] : [dow];    // sábado cubre el domingo; el domingo, lo que falte con lo que sobró del sábado
   const demanda = (cat, n, tam) => dias.reduce((a, w)=> a + tasa(cat, n, tam, w), 0);
 
@@ -97,9 +124,16 @@ async function calcularPronostico(fechaObjetivo){
   const hace28 = new Date(hoy); hace28.setDate(hace28.getDate() - 28);
   const activosCup = CUPCAKE_SABORES.filter(n=> diasAbiertos.some(f=> new Date(f + 'T12:00:00') >= hace28 && ((vend[f] || {})['cupcakes|' + n + '|'] || 0) > 0));
   const cupcakes = {}, cupDetalle = {};
+  // Total real del día (todos los sabores) y reparto por sabor según lo que vende cada uno
+  const fracCup = fraccionQueFalta('cupcakes');
+  const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendencia * fracCup;
+  const dCup = {}; activosCup.forEach(n=> dCup[n] = demanda('cupcakes', n, ''));
+  const sumaCup = Object.values(dCup).reduce((a, x)=> a + x, 0) || 1;
+  const escala = Math.min(1, totalCup / sumaCup);     // la suma por sabor infla: se ajusta al total real
+  const minCup = fracCup >= 0.5 ? PRON_MIN_CUP : (fracCup > 0 ? 1 : 0);
   activosCup.forEach(n=>{
-    const d = demanda('cupcakes', n, '');
-    cupcakes[n] = Math.max(PRON_MIN_CUP, Math.ceil(d * 1.15));
+    const d = dCup[n] * escala;
+    cupcakes[n] = fracCup > 0 ? Math.max(minCup, Math.ceil(d * 1.15)) : 0;
     cupDetalle[n] = d;
   });
 
@@ -116,7 +150,7 @@ async function calcularPronostico(fechaObjetivo){
   const diaDelAnio = Math.floor((hoy - new Date(hoy.getFullYear(), 0, 0)) / 864e5);
   const probar = candidatos.length ? candidatos[diaDelAnio % candidatos.length] : null;
 
-  const pasteles = { mini: {}, chico: {} }, pastelInfo = { mini: [], chico: [] };
+  const pasteles = { mini: {}, chico: {} }, pastelInfo = { mini: [], chico: [] }, pastelMeta = {};
   ['mini', 'chico'].forEach(tam=>{
     const filas = sabores.map(n=>{
       const k = 'pasteles|' + n + '|' + tam, d = demanda('pasteles', n, tam);
@@ -124,16 +158,22 @@ async function calcularPronostico(fechaObjetivo){
     });
     // Cuántos en total: lo que de verdad se vende ese día de la semana (todos los sabores juntos), no la suma de cada sabor
     // (sumar sabor por sabor infla el número). Domingo: el sábado ya llevó para el fin de semana, aquí solo 2 o 3.
-    const total = dias.reduce((a, w)=> a + totalDia('pasteles', tam, w), 0);
-    let lugares = Math.max(dow === 0 ? PRON_MIN_DOMINGO : PRON_MIN_PASTEL, Math.ceil(total * 1.15));
+    const frac = fraccionQueFalta('pasteles');
+    const total = dias.reduce((a, w)=> a + totalDia('pasteles', tam, w), 0) * tendencia * frac;
+    const minimo = Math.ceil((dow === 0 ? PRON_MIN_DOMINGO : PRON_MIN_PASTEL) * Math.min(1, frac * 1.5));
+    const meta = frac > 0 ? Math.max(minimo, Math.ceil(total * 1.15)) : 0;
+    // Lo que ya hay cuenta: se resta del total y ya cuenta para la variedad
     const asignado = {};
-    const conProbar = tam === 'chico' && probar && lugares >= 4;
+    sabores.forEach(n=>{ const h = hayP(tam, n); if(h > 0) asignado[n] = h; });
+    const yaHay = Object.values(asignado).reduce((a, x)=> a + x, 0);
+    let lugares = Math.max(0, meta - yaHay);
+    const conProbar = tam === 'chico' && probar && lugares >= 2 && !asignado[probar] && frac >= 0.8;
     if(conProbar){ asignado[probar] = 1; lugares--; }
     const orden = filas.filter(f=> f.score > 0 && f.n !== (conProbar ? probar : '')).sort((a, b)=> b.score - a.score);
-    // 1) Variedad: primero un pan distinto, luego pan+relleno distinto
-    const panes = new Set(), familias = new Set(conProbar ? [familia(probar)] : []);
-    if(conProbar) panes.add(pan(probar));
-    for(const f of orden){ if(lugares <= 0) break; if(panes.has(pan(f.n))) continue; panes.add(pan(f.n)); familias.add(familia(f.n)); asignado[f.n] = 1; lugares--; }
+    // 1) Variedad: primero un pan distinto, luego pan+relleno distinto (lo que ya está en vitrina cuenta)
+    const presentes = Object.keys(asignado);
+    const panes = new Set(presentes.map(pan)), familias = new Set(presentes.map(familia));
+    for(const f of orden){ if(lugares <= 0) break; if(asignado[f.n] || panes.has(pan(f.n))) continue; panes.add(pan(f.n)); familias.add(familia(f.n)); asignado[f.n] = 1; lugares--; }
     for(const f of orden){ if(lugares <= 0) break; if(asignado[f.n] || familias.has(familia(f.n))) continue; familias.add(familia(f.n)); asignado[f.n] = 1; lugares--; }
     // 2) Lo que sobra: al que más se vende (y más rápido), repartido
     while(lugares > 0 && orden.length){
@@ -142,8 +182,10 @@ async function calcularPronostico(fechaObjetivo){
     }
     // Sin historial suficiente: los más vendidos en general
     if(!orden.length && lugares > 0) sabores.slice(0, lugares).forEach(n=> asignado[n] = (asignado[n] || 0) + 1);
-    pasteles[tam] = asignado;
+    pasteles[tam] = asignado;      // "debe haber" por sabor (incluye lo que ya hay)
+    pastelMeta[tam] = { meta, yaHay, total };
     pastelInfo[tam] = filas.filter(f=> f.d > 0).sort((a, b)=> b.score - a.score);
   });
-  return { cupcakes, cupDetalle, pasteles, pastelInfo, probar, cubreDomingo: dow === 6, semanas: Math.round(diasAbiertos.length / 6) };
+  return { cupcakes, cupDetalle, pasteles, pastelInfo, pastelMeta, probar, cubreDomingo: dow === 6, semanas: Math.round(diasAbiertos.length / 6),
+    tendencia, fraccion: fraccionQueFalta('pasteles'), totalCup: Math.round(totalCup) };
 }

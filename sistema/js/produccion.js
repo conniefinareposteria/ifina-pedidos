@@ -39,7 +39,6 @@ async function abrirPorHacer(){
     [base, vendHoy, r] = await Promise.all([existenciaInicial(fechaHoyStr()), movimientosHoy(), sb.from('cierres_dia').select('coronas,pasteles,cupcakes').eq('fecha', fechaHoyStr()).maybeSingle(), cargarMetas()]);
     if(r.error) throw r.error;
     cierreHoy = r.data || {};
-    try { pron = await calcularPronostico(fechaHoyStr()); } catch(e){ console.error('pronóstico', e); pron = null; }
   }
   catch(e){ cont.className = 'empty'; cont.textContent = 'No se pudo cargar: ' + e.message + ' (revisa que ya se haya corrido el SQL de producción).'; return; }
   // Coronas: meta general vs. lo que hay en este momento
@@ -54,6 +53,11 @@ async function abrirPorHacer(){
     const mv = x => ((vendHoy[x][cat]) || {})[k] || 0;
     return Math.max(0, (base[cat][k] || 0) + (Number(d.in) || 0) - mv('v') - Math.max(Number(d.merma) || 0, mv('m')) - Math.max(Number(d.cortesia) || 0, mv('c')));
   };
+  // Pronóstico: sabe lo que ya hay en vitrina y la hora (si ya pasó parte del día, pide solo lo que falta por vender)
+  const hayMapa = { pasteles: { mini: {}, chico: {} }, cupcakes: {} };
+  PASTEL_SABORES.forEach(n=> ['mini', 'chico'].forEach(t=> hayMapa.pasteles[t][n] = hayAhora('pasteles', n, t)));
+  CUPCAKE_SABORES.forEach(n=> hayMapa.cupcakes[n] = hayAhora('cupcakes', n, ''));
+  try { pron = await calcularPronostico(fechaHoyStr(), { hay: hayMapa, ahora: new Date() }); } catch(e){ console.error('pronóstico', e); pron = null; }
   // "Debe haber" sale del pronóstico automático; si todavía no hay datos, de las metas que se capturaron a mano
   const usaPron = pron && !pron.pocosDatos && !pron.sinProduccion;
   const debePastel = (n, tam) => usaPron ? (pron.pasteles[tam][n] || 0) : (Number((meta.pasteles[n] || {})[tam]) || 0);
@@ -177,7 +181,10 @@ function htmlPorQue(pron){
   return `<div class="hz-card"><h3 class="hz-h3">Cómo se calculó</h3>
     <div class="hint" style="margin:0 0 8px;">Con las ventas del local de las últimas ${pron.semanas} semanas, dándole más peso a lo reciente y a lo que se vende más temprano.
     ${pron.cubreDomingo ? 'Hoy es sábado: incluye lo del domingo.' : new Date().getDay() === 0 ? 'Domingo: solo lo que falte con lo que sobró del sábado.' : ''}
-    Cupcakes: mínimo ${PRON_MIN_CUP} de cada sabor. Pasteles: los que de verdad se venden ese día de la semana (mínimo ${PRON_MIN_PASTEL} chicos y ${PRON_MIN_PASTEL} mini; el domingo ${PRON_MIN_DOMINGO}, porque el sábado ya llevó para el fin de semana), repartidos con pan y relleno distintos.</div>
+    ${pron.tendencia >= 1.08 ? `Las últimas 2 semanas se está vendiendo ${Math.round((pron.tendencia - 1) * 100)}% más de lo normal, ya va incluido.` : pron.tendencia <= 0.92 ? `Las últimas 2 semanas se está vendiendo ${Math.round((1 - pron.tendencia) * 100)}% menos de lo normal, ya va incluido.` : ''}
+    ${pron.fraccion < 1 ? `Ya pasó parte del día: solo cuenta lo que falta por vender de aquí al cierre (más o menos el ${Math.round(pron.fraccion * 100)}% de la venta del día).` : ''}</div>
+    <div class="hint" style="margin:0 0 8px;">${['mini', 'chico'].map(t=>{ const m = (pron.pastelMeta || {})[t]; return m ? `Pasteles ${t}: se venden unos ${m.total.toFixed(1)}; deben haber ${m.meta}${m.yaHay ? `, ya hay ${m.yaHay}` : ''}.` : ''; }).join(' ')}
+    Cupcakes: se venden unos ${pron.totalCup}; cada sabor según lo que vende, mínimo ${PRON_MIN_CUP}. Siempre un 15% más para no quedarse en ceros; lo que ya hay se resta.</div>
     ${pron.probar ? `<div class="ph-probar"><b>Para probar hoy:</b> un pastel chico de ${escHtml(pron.probar)} (casi no se ha llevado al local y se pide en pedidos).</div>` : ''}
     ${rapidos ? `<table class="hz-tabla ph-tabla" style="margin-top:10px;"><thead><tr><th class="hz-izq">Pastel chico</th><th>Se venden al día</th><th>Hora promedio de venta</th></tr></thead><tbody>${rapidos}</tbody></table>` : ''}
   </div>`;

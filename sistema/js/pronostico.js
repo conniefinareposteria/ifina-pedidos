@@ -13,7 +13,7 @@
 
 const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
-const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4;
+const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4, PRON_MIN_DOMINGO = 2;
 
 const pronClave = t => claveNombre(t);
 function pronFecha(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -79,6 +79,17 @@ async function calcularPronostico(fechaObjetivo){
   const rapidez = k => { const l = horas[k] || []; if(l.length < 2) return 0.5;
     return l.reduce((a, h)=> a + Math.min(1, Math.max(0, (PRON_CIERRA - h) / (PRON_CIERRA - PRON_ABRE))), 0) / l.length; };
   const horaProm = k => { const l = horas[k] || []; return l.length ? l.reduce((a, b)=> a + b, 0) / l.length : null; };
+  // Total vendido de una categoría y tamaño en ese día de la semana (promedio, las semanas recientes pesan más)
+  function totalDia(cat, tam, w){
+    let s = 0, p = 0;
+    diasAbiertos.forEach(f=>{
+      if(pronDow(f) !== w) return;
+      const semanas = Math.floor((hoy - new Date(f + 'T12:00:00')) / (7 * 864e5)), peso = 1 / (1 + semanas * 0.15);
+      const q = Object.entries(vend[f] || {}).reduce((a, [k, x])=> a + (k.startsWith(cat + '|') && k.endsWith('|' + tam) ? x : 0), 0);
+      s += q * peso; p += peso;
+    });
+    return p ? s / p : 0;
+  }
   const dias = dow === 6 ? [6, 0] : [dow];    // sábado cubre el domingo; el domingo, lo que falte con lo que sobró del sábado
   const demanda = (cat, n, tam) => dias.reduce((a, w)=> a + tasa(cat, n, tam, w), 0);
 
@@ -111,8 +122,10 @@ async function calcularPronostico(fechaObjetivo){
       const k = 'pasteles|' + n + '|' + tam, d = demanda('pasteles', n, tam);
       return { n, d, rap: rapidez(k), hora: horaProm(k), score: d * (0.6 + 0.8 * rapidez(k)) };
     });
-    const total = filas.reduce((a, f)=> a + f.d, 0);
-    let lugares = Math.max(PRON_MIN_PASTEL, Math.ceil(total * 1.15));
+    // Cuántos en total: lo que de verdad se vende ese día de la semana (todos los sabores juntos), no la suma de cada sabor
+    // (sumar sabor por sabor infla el número). Domingo: el sábado ya llevó para el fin de semana, aquí solo 2 o 3.
+    const total = dias.reduce((a, w)=> a + totalDia('pasteles', tam, w), 0);
+    let lugares = Math.max(dow === 0 ? PRON_MIN_DOMINGO : PRON_MIN_PASTEL, Math.ceil(total * 1.15));
     const asignado = {};
     const conProbar = tam === 'chico' && probar && lugares >= 4;
     if(conProbar){ asignado[probar] = 1; lugares--; }

@@ -177,7 +177,7 @@ function htmlPorQue(pron){
   return `<div class="hz-card"><h3 class="hz-h3">Cómo se calculó</h3>
     <div class="hint" style="margin:0 0 8px;">Con las ventas del local de las últimas ${pron.semanas} semanas, dándole más peso a lo reciente y a lo que se vende más temprano.
     ${pron.cubreDomingo ? 'Hoy es sábado: incluye lo del domingo.' : new Date().getDay() === 0 ? 'Domingo: solo lo que falte con lo que sobró del sábado.' : ''}
-    Cupcakes: mínimo ${PRON_MIN_CUP} de cada sabor. Pasteles: mínimo ${PRON_MIN_PASTEL} chicos y ${PRON_MIN_PASTEL} mini, repartidos con pan y relleno distintos.</div>
+    Cupcakes: mínimo ${PRON_MIN_CUP} de cada sabor. Pasteles: los que de verdad se venden ese día de la semana (mínimo ${PRON_MIN_PASTEL} chicos y ${PRON_MIN_PASTEL} mini; el domingo ${PRON_MIN_DOMINGO}, porque el sábado ya llevó para el fin de semana), repartidos con pan y relleno distintos.</div>
     ${pron.probar ? `<div class="ph-probar"><b>Para probar hoy:</b> un pastel chico de ${escHtml(pron.probar)} (casi no se ha llevado al local y se pide en pedidos).</div>` : ''}
     ${rapidos ? `<table class="hz-tabla ph-tabla" style="margin-top:10px;"><thead><tr><th class="hz-izq">Pastel chico</th><th>Se venden al día</th><th>Hora promedio de venta</th></tr></thead><tbody>${rapidos}</tbody></table>` : ''}
   </div>`;

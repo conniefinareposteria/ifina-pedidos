@@ -532,6 +532,17 @@ async function releerGuardada(admin: any, t: Fila, nuevos: Archivo[], subidoPor:
 // Volver a preguntar a Banxico por una transferencia guardada (sin gastar en la IA)
 // deno-lint-ignore no-explicit-any
 async function revisarGuardada(admin: any, t: Fila): Promise<Fila> {
+  // Fecha que todavía no llega (fin de semana / fuera de horario): espera su día y ese día se revisa sola
+  if (t.estado === "no_encontrada" && t.fecha && t.fecha > hoyMx()) {
+    const { data } = await admin.from("transferencias").update({ estado: "manual", detalle: textoFutura(t.fecha), revisado_at: new Date().toISOString() }).eq("id", t.id).select().single();
+    return data || t;
+  }
+  // Clave de rastreo cortada en la foto: Banxico nunca la va a encontrar así; se dice exactamente qué falta
+  if (t.estado === "no_encontrada" && t.clave_rastreo && claveIncompleta(t.clave_rastreo, t.banco_emisor || "")) {
+    const { data } = await admin.from("transferencias").update({ estado: "manual", revisado_at: new Date().toISOString(),
+      detalle: `En el comprobante no se ve la clave de rastreo completa (en la foto se ve cortada: ${t.clave_rastreo}…). Agrega otra foto donde se vea completa.` }).eq("id", t.id).select().single();
+    return data || t;
+  }
   const futura = t.estado === "manual" && String(t.detalle || "").includes(MARCA_FUTURA);
   if ((t.estado !== "no_encontrada" && !futura) || !t.clave_rastreo || !t.monto || !t.fecha) return t;
   if (futura && t.fecha > hoyMx()) return t;   // todavía no llega el día
@@ -817,10 +828,24 @@ Deno.serve(async (req) => {
   if (body.accion === "cron_revisar") {
     const { data: cfg } = await admin.from("config_privada").select("valor").eq("clave", "cron_secreto").maybeSingle();
     if (!cfg || !body.secreto || body.secreto !== cfg.valor) return json({ error: "Sin permiso." }, 403);
-    const { data: filas } = await admin.from("transferencias").select("*").eq("estado", "no_encontrada").gte("fecha", sumarDias(hoyMx(), -60))
-      .order("revisado_at", { ascending: true, nullsFirst: true }).limit(3);
+    const { data: todas } = await admin.from("transferencias").select("*").in("estado", ["no_encontrada", "manual"]).gte("fecha", sumarDias(hoyMx(), -60))
+      .order("revisado_at", { ascending: true, nullsFirst: true }).limit(200);
+    // Las que Banxico no encuentra y las de fin de semana cuyo día ya llegó
+    const filas = (todas || []).filter((t: Fila) => t.estado === "no_encontrada" || (String(t.detalle || "").includes(MARCA_FUTURA) && t.fecha <= hoyMx())).slice(0, 3);
     const cambios: unknown[] = [];
-    for (const t of filas || []) {
+    for (const t of filas) {
+      // Sin monto no se le puede preguntar a Banxico: se vuelve a leer la foto con la IA (una vez); sin foto, se dice qué falta
+      if (!t.monto) {
+        const tieneFotos = Array.isArray(t.archivos) && t.archivos.length > 0;
+        const r = tieneFotos && !t.releida_ia ? await releerGuardada(admin, t, [], null) : null;
+        if (tieneFotos && !t.releida_ia) await admin.from("transferencias").update({ releida_ia: true }).eq("id", t.id);
+        if (!r || (!r.monto && r.estado === "no_encontrada")) {
+          await admin.from("transferencias").update({ estado: "manual", revisado_at: new Date().toISOString(),
+            detalle: "No se pudo leer el monto del comprobante" + (tieneFotos ? "" : " y no hay foto guardada") + ". Revisa en la app del banco si llegó y toca \"Ya llegó\", o agrega otra foto donde se vea el monto." }).eq("id", t.id);
+        }
+        if (r) cambios.push({ id: t.id, antes: t.estado, ahora: r.estado });
+        continue;
+      }
       const r = await revisarGuardada(admin, t);
       await admin.from("transferencias").update({ revisado_at: new Date().toISOString() }).eq("id", t.id);
       if (r.estado !== t.estado) cambios.push({ id: t.id, antes: t.estado, ahora: r.estado });

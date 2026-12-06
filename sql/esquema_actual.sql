@@ -2758,3 +2758,6 @@ select cron.schedule('revisar-transferencias', '*/10 * * * *', $$
     body := jsonb_build_object('accion', 'cron_revisar', 'secreto', (select valor from config_privada where clave = 'cron_secreto')),
     timeout_milliseconds := 120000);
 $$);
+
+-- ===== 064 =====
+alter table transferencias add column if not exists releida_ia boolean not null default false;   -- la revisión automática relee con IA una sola vez las que no tienen monto

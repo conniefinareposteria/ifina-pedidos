@@ -31,7 +31,8 @@ async function cargarVerificar(soloConteo){
   const pend = trans.filter(t=> t.estado !== 'liquidada').sort((a, b)=> String(b.created_at).localeCompare(String(a.created_at)));
   const vistos = {}; const unicas = [];
   pend.forEach(t=>{
-    const k = [t.monto, t.fecha, (t.banco_emisor_nombre || '').toLowerCase(), t.clave_rastreo || ''].join('|');
+    // misma transferencia subida varias veces (aunque la IA leyera la clave distinta o cortada): mismo monto, fecha y banco
+    const k = [t.monto, t.fecha, (t.banco_emisor_nombre || '').toLowerCase(), t.monto ? '' : (t.clave_rastreo || t.id)].join('|');
     const ligada = t.pedido_id || t.venta_id;
     if(!ligada && vistos[k]){ vistos[k].veces++; return; }
     const it = { ...t, veces:1, folio: t.pedido_id ? folioDePedido[t.pedido_id] : null };

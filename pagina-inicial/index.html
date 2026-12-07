@@ -380,6 +380,9 @@ body{font-size:16.5px}
 .receta{margin:6px 4px 0}
 .receta .caps{font-size:9.5px;color:var(--amber);letter-spacing:.16em;margin:0 0 0 6px}
 .receta .hecho.mini{margin:4px 0 0}
+.loc-cerrado{text-align:center;padding:26px 6px}
+.loc-horario{display:grid;gap:8px;max-width:340px;margin:18px auto 0;text-align:left}
+.loc-horario div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}
 .aviso-fecha{border:1.5px solid var(--amber);border-radius:16px;padding:14px 16px;margin:-2px 0 12px;background:#FFFBF3;font-size:14.5px;line-height:1.5}
 .aviso-fecha b{display:block;font-size:15.5px;margin-bottom:2px}
 .aviso-fecha .bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -1352,13 +1355,42 @@ function alternarPrecios(){
   if(d === 'pared'){ const el = document.getElementById('precios'); el.classList.remove('wall'); el.classList.add('pared'); }
 })();
 // ===== Lo que hay hoy en el local (lo guarda el punto de venta; sql/030) =====
+// Horario del local (hora de Culiacán). Fuera de horario no se muestra el inventario.
+const HORARIO_LOCAL = { 0: [12, 16], 2: [11, 18.5], 3: [11, 18.5], 4: [11, 18.5], 5: [11, 18.5], 6: [11, 18.5] };   // 0 domingo … 6 sábado; lunes cerrado
+function ahoraCuliacan(){
+  const p = new Intl.DateTimeFormat('en-US', { timeZone:'America/Mazatlan', weekday:'short', hour:'numeric', minute:'numeric', hourCycle:'h23' }).formatToParts(new Date());
+  const v = t => (p.find(x=> x.type === t) || {}).value;
+  return { dia: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(v('weekday')), hora: Number(v('hour')) + Number(v('minute')) / 60 };
+}
+function localAbierto(){ const a = ahoraCuliacan(), h = HORARIO_LOCAL[a.dia]; return !!h && a.hora >= h[0] && a.hora < h[1]; }
+function proximaApertura(){
+  const a = ahoraCuliacan(), dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'], hh = h => { const hr = Math.floor(h), m = Math.round((h % 1) * 60); return (hr % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (hr < 12 ? ' am' : ' pm'); };
+  for(let i = 0; i < 8; i++){
+    const d = (a.dia + i) % 7, h = HORARIO_LOCAL[d];
+    if(!h || (i === 0 && a.hora >= h[0])) continue;
+    return (i === 0 ? 'hoy' : i === 1 ? 'mañana' : 'el ' + dias[d]) + ' a las ' + hh(h[0]);
+  }
+  return '';
+}
 async function abrirLocal(){
   // Lo del local va al número del local (no al de pedidos)
   document.getElementById('loc-wa').href = `https://wa.me/${WHATSAPP_LOCAL}?text=${encodeURIComponent('¡Hola! Vi lo que tienen hoy en el local y me gustaría apartar: ')}`;
   document.querySelector('.loc-apartar').style.display = '';
+  document.querySelector('.loc-nota').style.display = '';
   mostrar('hoja-local');
   registrar('sucursal', null, true);
   const cont = document.getElementById('loc-cont'), act = document.getElementById('loc-act');
+  if(!localAbierto()){
+    document.querySelector('.loc-apartar').style.display = 'none';
+    document.querySelector('.loc-nota').style.display = 'none';
+    act.textContent = '';
+    const prox = proximaApertura();
+    cont.innerHTML = `<div class="loc-cerrado"><div class="serif" style="font-size:30px">Cerrado</div>
+      ${prox ? `<div style="margin-top:4px">Abrimos ${prox}.</div>` : ''}
+      <div class="loc-horario"><div><b>Martes a sábado</b><span>11:00 am a 6:30 pm</span></div><div><b>Domingo</b><span>12:00 pm a 4:00 pm</span></div><div><b>Lunes</b><span>Cerrado</span></div></div>
+      <div style="color:var(--soft); font-size:14px; margin-top:12px">Lo que hay en la sucursal se ve aquí en horario de atención. Para pedidos con anticipación, elige tus productos en el menú.</div></div>`;
+    return;
+  }
   cont.innerHTML = '<div class="cargando">Cargando…</div>'; act.textContent = '';
   const { data, error } = await sb.from('existencias_local').select('datos,updated_at').eq('id', 1).maybeSingle();
   const hoy = new Date(); const fHoy = hoy.getFullYear() + '-' + String(hoy.getMonth()+1).padStart(2,'0') + '-' + String(hoy.getDate()).padStart(2,'0');

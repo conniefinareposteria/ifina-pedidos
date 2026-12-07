@@ -99,6 +99,13 @@ const WHATSAPP = '526671390756';
 const tokenAcceso = new URLSearchParams(location.search).get('a') || '';
 // conniereposteria.com/factura llega aquí como cuenta.html#factura
 let MODO_FACTURA = location.hash.toLowerCase() === '#factura';
+// Estadísticas anónimas de la página (mismo identificador que la página principal; solo las ve la directora)
+(()=>{ try {
+  const azar = ()=> (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+  let v = localStorage.getItem('connie_v'); if(!v){ v = azar(); localStorage.setItem('connie_v', v); }
+  let ss = sessionStorage.getItem('connie_s'); if(!ss){ ss = azar(); sessionStorage.setItem('connie_s', ss); }
+  sb.from('web_eventos').insert([{ visitante: v.slice(0, 40), sesion: ss.slice(0, 40), tipo: MODO_FACTURA ? 'factura' : 'cuenta' }]).then(()=>{}, ()=>{});
+} catch(_){} })();
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const dinero = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });

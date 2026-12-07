@@ -70,6 +70,12 @@
 
   let folioSim = 100;
   const rpcs = {
+    web_resumen: () => ({ visitantes: 182, visitas: 240, nuevos: 120, vieron_producto: 150, carrito: 61, abrieron_pedido: 34, enviaron_pedido: 12,
+      por_dia: [{dia:'2026-10-22',visitantes:20,pedidos:1},{dia:'2026-10-23',visitantes:31,pedidos:2},{dia:'2026-10-24',visitantes:44,pedidos:3}],
+      origenes: [{origen:'instagram',n:150},{origen:'directo',n:50},{origen:'whatsapp',n:30},{origen:'google',n:10}],
+      productos: [{detalle:'Bi Cajeta',n:60},{detalle:'Pistache',n:40}], agregados: [{detalle:'Caja de 6 cupcakes',n:20}],
+      secciones: [{tipo:'sucursal',n:40}], dispositivos: [{dispositivo:'iPhone',n:120},{dispositivo:'Android',n:60}],
+      horas: [{h:12,n:30},{h:19,n:80},{h:21,n:50}] }),
     mi_facturacion: () => ({ fiscal: window.__SIN_FISCAL ? {} : { rfc:'GOMA850312AB1', razon_social:'ANA GÓMEZ MARTÍNEZ', cp:'80000', regimen:'612', uso_cfdi:'G03', correo:'ana@empresa.com' },
       compras: [
         { tipo:'pedido', folio:1842, fecha:dia(-2), descripcion:'Pastel mediano white velvet', monto:650, metodo:'transferencia', listo:true, motivo:null, solicitud:null },

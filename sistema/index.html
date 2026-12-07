@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261206b">
-<link rel="stylesheet" href="css/tema.css?v=20261206b">
+<link rel="stylesheet" href="css/base.css?v=20261206c">
+<link rel="stylesheet" href="css/tema.css?v=20261206c">
 </head>
 <body>
 
@@ -82,6 +82,7 @@
   <button id="tab-compras" onclick="abrirCompras()" style="display:none;">Compras</button>
   <button id="tab-domicilios" onclick="abrirDomicilios()" style="display:none;">Domicilios</button>
   <button id="tab-facturas" onclick="abrirFacturas()" style="display:none;">Facturas<span class="pos-badge" id="fac-badge" style="display:none;"></span></button>
+  <button id="tab-web" onclick="abrirWeb()" style="display:none;">Página web</button>
 </nav>
 <div id="avisos-barra" aria-live="polite"></div>
 <div id="debug-banner" style="display:none; background:#F7E4E8; color:#8F2E44; padding:12px 18px; font-size:13px; font-weight:600; border-bottom:1px solid #E0A8B5;"></div>
@@ -530,6 +531,17 @@
     <div id="dom-contenido" style="margin-top:14px;"><div class="loading">Cargando...</div></div>
   </section>
 
+  <!-- VISTA: PÁGINA WEB (solo directora): quién entra a conniereposteria.com y qué hace -->
+  <section id="view-web" class="view">
+    <div class="res-rapido" id="web-rango">
+      <button type="button" data-r="hoy" onclick="rangoWeb('hoy')">Hoy</button>
+      <button type="button" data-r="7" onclick="rangoWeb('7')">7 días</button>
+      <button type="button" data-r="30" onclick="rangoWeb('30')">30 días</button>
+      <button type="button" data-r="mes" onclick="rangoWeb('mes')">Este mes</button>
+    </div>
+    <div id="web-contenido" style="margin-top:14px;"><div class="loading">Cargando...</div></div>
+  </section>
+
   <!-- VISTA: FACTURAS (directora y contadores): lo que piden los clientes en conniereposteria.com/factura -->
   <section id="view-facturas" class="view">
     <div class="ph-tabs" id="fac-tabs">
@@ -776,33 +788,34 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261206b"></script>
-<script src="js/catalogos.js?v=20261206b"></script>
-<script src="js/cuentas.js?v=20261206b"></script>
-<script src="js/inventario.js?v=20261206b"></script>
-<script src="js/sesion.js?v=20261206b"></script>
-<script src="js/transferencias.js?v=20261206b"></script>
-<script src="js/liga-pago.js?v=20261206b"></script>
-<script src="js/nuevo-pedido.js?v=20261206b"></script>
-<script src="js/pedidos.js?v=20261206b"></script>
-<script src="js/solicitudes.js?v=20261206b"></script>
-<script src="js/clientes.js?v=20261206b"></script>
-<script src="js/fidelidad.js?v=20261206b"></script>
-<script src="js/productos-dia.js?v=20261206b"></script>
-<script src="js/resumen.js?v=20261206b"></script>
-<script src="js/historial.js?v=20261206b"></script>
-<script src="js/domicilios.js?v=20261206b"></script>
-<script src="js/facturas.js?v=20261206b"></script>
-<script src="js/verificar.js?v=20261206b"></script>
-<script src="js/pronostico.js?v=20261206b"></script>
-<script src="js/tickets.js?v=20261206b"></script>
-<script src="js/punto-venta.js?v=20261206b"></script>
-<script src="js/produccion.js?v=20261206b"></script>
-<script src="js/catalogo-fotos.js?v=20261206b"></script>
-<script src="js/finanzas.js?v=20261206b"></script>
-<script src="js/compras.js?v=20261206b"></script>
-<script src="js/interfaz.js?v=20261206b"></script>
-<script src="js/inicio.js?v=20261206b"></script>
+<script src="js/nucleo.js?v=20261206c"></script>
+<script src="js/catalogos.js?v=20261206c"></script>
+<script src="js/cuentas.js?v=20261206c"></script>
+<script src="js/inventario.js?v=20261206c"></script>
+<script src="js/sesion.js?v=20261206c"></script>
+<script src="js/transferencias.js?v=20261206c"></script>
+<script src="js/liga-pago.js?v=20261206c"></script>
+<script src="js/nuevo-pedido.js?v=20261206c"></script>
+<script src="js/pedidos.js?v=20261206c"></script>
+<script src="js/solicitudes.js?v=20261206c"></script>
+<script src="js/clientes.js?v=20261206c"></script>
+<script src="js/fidelidad.js?v=20261206c"></script>
+<script src="js/productos-dia.js?v=20261206c"></script>
+<script src="js/resumen.js?v=20261206c"></script>
+<script src="js/historial.js?v=20261206c"></script>
+<script src="js/domicilios.js?v=20261206c"></script>
+<script src="js/facturas.js?v=20261206c"></script>
+<script src="js/web.js?v=20261206c"></script>
+<script src="js/verificar.js?v=20261206c"></script>
+<script src="js/pronostico.js?v=20261206c"></script>
+<script src="js/tickets.js?v=20261206c"></script>
+<script src="js/punto-venta.js?v=20261206c"></script>
+<script src="js/produccion.js?v=20261206c"></script>
+<script src="js/catalogo-fotos.js?v=20261206c"></script>
+<script src="js/finanzas.js?v=20261206c"></script>
+<script src="js/compras.js?v=20261206c"></script>
+<script src="js/interfaz.js?v=20261206c"></script>
+<script src="js/inicio.js?v=20261206c"></script>
 
 </body>
 </html>

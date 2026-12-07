@@ -746,7 +746,7 @@
       "pago_ligas",
       [
        {
-        "token": "mOmNbQ59M91fbKY1UyNdcDLY",
+        "token": "OkYcejUMZixwhAZPMmpoAT5N",
         "tipo": "venta",
         "monto": 700,
         "detalle": [
@@ -1517,7 +1517,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1541,7 +1542,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1565,7 +1567,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1589,7 +1592,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1597,7 +1601,7 @@
     "vista": "view-lista",
     "texto": "Por confirmar (2)\nConfirmados\nPendientes por verificar (1)\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=tFLfsYqLPmhJjZCiOCHK407t\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=cUzyEZWuLZT0cdD6EerLvMtt\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [
      [
@@ -1605,7 +1609,7 @@
       "pago_ligas",
       [
        {
-        "token": "tFLfsYqLPmhJjZCiOCHK407t",
+        "token": "cUzyEZWuLZT0cdD6EerLvMtt",
         "folio": 12,
         "activa": true
        }
@@ -1625,7 +1629,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1633,7 +1638,7 @@
     "vista": "view-lista",
     "texto": "Por confirmar (2)\nConfirmados\nPendientes por verificar (1)\nVer pedidos eliminados\nBUSCAR POR NOMBRE O FOLIO\nCATEGORÍA\nTodas\nPastel\nCupcake\nCuchareables\nPanqué\nMOSTRAR\nPróximos (desde hoy)\nTodos\nFechas personalizadas\nMiércoles, 28 de octubre\nEfectivo $450\nTransferencia $200\nTarjeta $100\nTotal $1,690\nFalta pago $940\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tAna López\t6671000000\tPastel\tChico\tChocolate · Corona ámbar\t11:00 a.m.\tRecoge en local\t$700\t$200\nTransferencia\n\t$500\tFeliz cumpleaños\nEditar\t2\tBeto Ramos\t6671000008\tPastel\tMini\tZanahoria\t12:00 p.m.\tRecoge en local\t$450\t$450\nEfectivo\n\t✓ Pagado\t\nEditar\t3\tCarmen Díaz\t6671000010\tCupcakes\t—\t6 Pistache, 6 Chocolate\t02:00 p.m.\tDomicilio\nRío Culiacán 12, Col. Centro\n\t$540\nfalta el costo del domicilio\n\t$100\nTarjeta\n\t$440\t\n🛵 Copiar domicilios para el repartidor (1)Imprimir\nDomingo, 1 de noviembre\nEfectivo $300\nTransferencia $0\nTarjeta $0\nTotal $1,000\nFalta pago $700\n\tNO.\tNOMBRE\tTELÉFONO\tPRODUCTO\tTAMAÑO\tSABOR / DETALLE\tHORA\tENTREGA\tTOTAL\tPAGÓ\tFALTA\tCOMENTARIOS\nEditar\t1\tDiego Ruiz\t6671000011\tPastel\tMediano\tWhite Velvet · Corona incluida · Decorado\nBlanco con perlas\n\t11:00 a.m.\tRecoge en local\t$1,000\t$300\nEfectivo\n\t$700\t\nImprimir",
     "modales": [
-     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=tFLfsYqLPmhJjZCiOCHK407t\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
+     "Liga de pago — Ana López\nHola Ana, aquí está el resumen de tu pedido P-12 de Connie Repostería Fina y los datos para tu transferencia. Cuando la hagas, sube tu comprobante en esta liga y se confirma al momento:\nhttps://conniereposteria.com/pago.html?t=cUzyEZWuLZT0cdD6EerLvMtt\nMandar a +52 667 100 0000 (el teléfono del pedido)\nCopiar mensaje\nSi quien te está escribiendo no es el del teléfono del pedido (ej. lo pidió para otra persona), copia el mensaje y pégalo en su chat.\nCuando el cliente suba su comprobante te aparece un aviso aquí en el sistema.\nCerrar"
     ],
     "log": [],
     "dialogos": [],
@@ -1649,7 +1654,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1684,7 +1690,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1720,7 +1727,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1742,7 +1750,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1764,7 +1773,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1786,7 +1796,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1808,7 +1819,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1871,7 +1883,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1893,7 +1906,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1915,7 +1929,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1973,7 +1988,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -1995,7 +2011,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2052,7 +2069,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2083,7 +2101,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2114,7 +2133,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2153,7 +2173,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2175,7 +2196,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2197,7 +2219,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2219,7 +2242,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2258,7 +2282,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2280,7 +2305,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2302,7 +2328,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2324,7 +2351,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2346,7 +2374,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2368,7 +2397,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2390,7 +2420,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2425,7 +2456,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2447,7 +2479,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2483,7 +2516,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2513,7 +2547,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2566,7 +2601,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2588,7 +2624,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2610,7 +2647,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2659,7 +2697,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2695,7 +2734,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2731,7 +2771,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2849,7 +2890,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2871,7 +2913,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2909,7 +2952,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -2999,7 +3043,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3021,7 +3066,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3075,7 +3121,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3110,7 +3157,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3132,7 +3180,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3154,7 +3203,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3196,7 +3246,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3236,7 +3287,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3258,7 +3310,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3317,7 +3370,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3339,7 +3393,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3396,7 +3451,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3431,7 +3487,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3500,7 +3557,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3535,7 +3593,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3566,7 +3625,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3673,7 +3733,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3720,7 +3781,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3742,7 +3804,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3764,7 +3827,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3823,7 +3887,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3845,7 +3910,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3888,7 +3954,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -3975,7 +4042,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4059,7 +4127,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4091,7 +4160,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4138,7 +4208,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4173,7 +4244,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4220,7 +4292,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4272,7 +4345,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4294,7 +4368,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4344,7 +4419,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4379,7 +4455,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4409,7 +4486,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4450,7 +4528,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4482,7 +4561,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4504,7 +4584,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4675,7 +4756,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4697,7 +4779,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4729,7 +4812,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4833,7 +4917,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4855,7 +4940,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4888,10 +4974,10 @@
         "tabla": "pagina",
         "producto": "portada",
         "orden": 0,
-        "ruta": "pagina/portada/1793215800000-w5xjp.jpg",
-        "url": "https://fotos.prueba/pagina/portada/1793215800000-w5xjp.jpg",
-        "ruta_original": "pagina/portada/1793215800000-w5xjp-original.png",
-        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-w5xjp-original.png"
+        "ruta": "pagina/portada/1793215800000-7lewh.jpg",
+        "url": "https://fotos.prueba/pagina/portada/1793215800000-7lewh.jpg",
+        "ruta_original": "pagina/portada/1793215800000-7lewh-original.png",
+        "url_original": "https://fotos.prueba/pagina/portada/1793215800000-7lewh-original.png"
        }
       ]
      ]
@@ -4909,7 +4995,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4931,7 +5018,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -4978,7 +5066,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5016,7 +5105,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5051,7 +5141,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5094,7 +5185,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5132,7 +5224,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5154,7 +5247,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5184,7 +5278,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5206,7 +5301,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5239,10 +5335,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 0,
-        "ruta": "sabores_cupcakes/limon/1793215800000-6vp9n.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-6vp9n.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-6vp9n-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-6vp9n-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-p01xv.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-p01xv.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-p01xv-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-p01xv-original.png"
        }
       ]
      ],
@@ -5270,10 +5366,10 @@
         "tabla": "sabores_cupcakes",
         "producto": "limon",
         "orden": 1,
-        "ruta": "sabores_cupcakes/limon/1793215800000-qbzw1.jpg",
-        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-qbzw1.jpg",
-        "ruta_original": "sabores_cupcakes/limon/1793215800000-qbzw1-original.png",
-        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-qbzw1-original.png"
+        "ruta": "sabores_cupcakes/limon/1793215800000-v16ac.jpg",
+        "url": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-v16ac.jpg",
+        "ruta_original": "sabores_cupcakes/limon/1793215800000-v16ac-original.png",
+        "url_original": "https://fotos.prueba/sabores_cupcakes/limon/1793215800000-v16ac-original.png"
        }
       ]
      ]
@@ -5291,7 +5387,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    },
    {
@@ -5313,7 +5410,8 @@
      "Finanzas",
      "Compras",
      "Domicilios",
-     "Facturas"
+     "Facturas",
+     "Página web"
     ]
    }
   ]

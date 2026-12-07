@@ -668,3 +668,13 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .dom-primero-f{ margin-top:8px; display:flex; gap:8px; align-items:center; }
 .dom-viaje-t{ margin:14px 0 8px; font-size:16px; padding:8px 12px; background:#EFE9DF; border-radius:10px; }
 .dom-pin.aprox{ background:#fff; color:var(--cocoa); border:2px dashed var(--cocoa); }
+/* Datos del comprobante (foto + campos para Banxico) */
+.trd{ margin-top:10px; padding:10px 12px; border:1px dashed var(--line); border-radius:12px; background:#FFFDF8; text-align:left; }
+.trd-fotos{ display:flex; gap:8px; overflow-x:auto; }
+.trd-fotos img{ height:150px; border-radius:8px; border:1px solid var(--line); }
+.trd-leido{ font-size:14px; margin:4px 0 8px; }
+.trd-campo{ display:block; margin:8px 0; font-size:13px; font-weight:600; }
+.trd-campo span{ display:block; margin-bottom:3px; }
+.trd-campo input, .trd-campo select{ width:100%; max-width:none; font-size:16px; }
+.trd-falta{ display:inline !important; font-size:11px; font-weight:700; border:1.5px solid #A3402F; color:#A3402F; border-radius:999px; padding:1px 7px; margin-left:6px; }
+.tr-card .tr-datos{ display:block; }

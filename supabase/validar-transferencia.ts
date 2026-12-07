@@ -403,6 +403,11 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   // 4. ¿Ya se usó?
   if (L.clave) {
     const { data: previas } = await admin.from("transferencias").select("*").eq("clave_rastreo", L.clave).neq("estado", "otra_cuenta").order("id", { ascending: false });
+    // Se está revisando otra vez una guardada y el mismo comprobante YA está confirmado en otro registro: esta se marca repetida
+    if (ctx.existente) {
+      const conf = (previas || []).find((x: Fila) => x.id !== ctx.existente!.id && x.estado === "liquidada");
+      if (conf) return { ...(await marcarRepetida(admin, ctx.existente, conf)), duplicada: true };
+    }
     for (const t of (previas || []).filter((x: Fila) => !ctx.existente || x.id !== ctx.existente.id)) {
       if (t.pedido_id || t.venta_id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
       if (t.liga_id && t.liga_id !== ctx.ligaId) {
@@ -480,6 +485,60 @@ function claveIncompleta(clave: string, emisor: string): boolean {
 }
 const MARCA_FUTURA = "Banxico la registra el";
 const MARCA_MISMO_BANCO = "Es del mismo banco que la cuenta del negocio";
+// El mismo comprobante se subió más de una vez y ya está confirmado en otro registro: esta copia sale de pendientes.
+// (No se marca como "liquidada" para que no cuente como un segundo pago.)
+// deno-lint-ignore no-explicit-any
+async function marcarRepetida(admin: any, t: Fila, conf: Fila): Promise<Fila> {
+  // Si esta copia ya está ligada a un pago distinto del confirmado, no se esconde: es un comprobante usado dos veces y hay que verlo
+  const ligadaDistinto = (t.pedido_id && conf.pedido_id && t.pedido_id !== conf.pedido_id) || (t.venta_id && conf.venta_id && t.venta_id !== conf.venta_id)
+    || (t.pedido_id && conf.venta_id) || (t.venta_id && conf.pedido_id);
+  if (ligadaDistinto) return t;
+  const { data } = await admin.from("transferencias").update({ estado: "repetida", revisado_at: new Date().toISOString(),
+    detalle: `Es el mismo comprobante que ya está confirmado (registro ${conf.id}${conf.venta_id ? ", venta L-" + conf.venta_id : conf.pedido_id ? ", pedido" : ""}). Se quita de pendientes.` })
+    .eq("id", t.id).select().single();
+  return data || { ...t, estado: "repetida" };
+}
+const NOMBRE_BANCO: Record<string, string> = {};
+for (const [alias, clave] of BANCO_POR_NOMBRE) if (!NOMBRE_BANCO[clave]) NOMBRE_BANCO[clave] = alias.charAt(0) + alias.slice(1).toLowerCase();
+// Cuentas del negocio para escoger a mano, sin mostrar el número completo
+const cuentasParaEscoger = () => CUENTAS.map((c, i) => ({ i, ultimos: c.slice(-4), cuenta: c.length === 18 ? c.slice(13, 17) : "",
+  texto: c.length === 18 ? `${NOMBRE_BANCO[BANCO_POR_PREFIJO[c.slice(0, 3)]] || "Banco"} · CLABE ••${c.slice(-4)} (cuenta ••${c.slice(13, 17)})` : `Tarjeta ••${c.slice(-4)}` }));
+const esReferencia = (c: string) => /^\d{1,7}$/.test(c || "");
+
+// La directora corrige o completa los datos que Banxico pide y se vuelve a revisar
+// deno-lint-ignore no-explicit-any
+async function corregirDatos(admin: any, t: Fila, d: Fila): Promise<Fila> {
+  if (t.estado === "liquidada") return t;
+  const clave = String(d.clave || "").replace(/\s+/g, "");
+  const monto = aNumero(d.monto), fecha = aFecha(d.fecha), emisor = /^\d{5}$/.test(String(d.banco_emisor || "")) ? String(d.banco_emisor) : "";
+  const i = d.cuenta === "" || d.cuenta == null ? -1 : Number(d.cuenta);
+  const c = i >= 0 ? CUENTAS[i] : "";
+  const destinos: Destino[] = c ? (c.length === 18 ? [{ cuenta: c, receptor: BANCO_POR_PREFIJO[c.slice(0, 3)] }] : BANCOS_DE_CLABES.map((r) => ({ cuenta: c, receptor: r })))
+    : destinosPosibles("", "");
+  const ahora = new Date().toISOString();
+  const base: Fila = { clave_rastreo: clave || null, monto: monto || null, fecha: fecha || null, banco_emisor: emisor || null,
+    banco_emisor_nombre: emisor ? (NOMBRE_BANCO[emisor] || t.banco_emisor_nombre) : t.banco_emisor_nombre,
+    cuenta_destino: destinos.length === 1 ? destinoATexto(destinos[0]) : (c ? c : t.cuenta_destino), revisado_at: ahora };
+  const guardar = async (f: Fila) => { const { data, error } = await admin.from("transferencias").update({ ...base, ...f }).eq("id", t.id).select().single();
+    return error ? { error: "No se pudo guardar: " + error.message } : data; };
+  const faltan = [!clave && "la clave de rastreo (o número de referencia)", !monto && "el monto", !fecha && "la fecha"].filter(Boolean) as string[];
+  if (faltan.length) return { ...(await guardar({ estado: "manual", detalle: `Falta ${unir(faltan)}. Escríbelo y vuelve a revisar.` })), faltan };
+  if (!esReferencia(clave)) {
+    const { data: otra } = await admin.from("transferencias").select("*").eq("clave_rastreo", clave).eq("estado", "liquidada").neq("id", t.id).limit(1);
+    if (otra && otra.length) { await guardar({}); return { ...(await marcarRepetida(admin, t, otra[0])), duplicada: true }; }
+  }
+  const porSpei = destinos.filter((x) => x.receptor !== emisor);
+  if (emisor && !porSpei.length)
+    return guardar({ estado: "manual", detalle: MARCA_MISMO_BANCO + `: Banxico no registra las transferencias dentro del mismo banco. Ve en la app del banco que llegó y toca \"Ya llegó\".` });
+  const b = await buscarEnBanxico({ fecha, clave, emisores: emisor ? [emisor] : BANCOS_COMUNES, destinos: porSpei, montos: [monto], porReferencia: esReferencia(clave) });
+  if (b.encontrada) {
+    const e = b.encontrada;
+    return guardar({ estado: "liquidada", detalle: "Banxico confirma que sí llegó.", monto: e.monto, fecha: e.fecha || fecha, banco_emisor: b.emisor,
+      cuenta_destino: b.destino ? destinoATexto(b.destino) : base.cuenta_destino, ...(e.ordenante ? { ordenante: e.ordenante } : {}) });
+  }
+  if (fecha > hoyMx() && (b.peor === "no_encontrada" || b.peor === "error")) return guardar({ estado: "manual", detalle: textoFutura(fecha) });
+  return guardar({ estado: "no_encontrada", detalle: TEXTO_BUSQUEDA[b.peor] + (b.peor === "no_encontrada" ? " Se buscó con los datos escritos: si alguno no es igual al del comprobante, corrígelo." : "") });
+}
 function textoFutura(iso: string) {
   const dia = new Date(iso + "T12:00:00Z").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return `Transferencia de fin de semana o fuera de horario: ${MARCA_FUTURA} ${dia}. Revisa en la app del banco que el dinero llegó; ese día se confirma sola.`;
@@ -553,7 +612,12 @@ async function revisarGuardada(admin: any, t: Fila): Promise<Fila> {
   const guardado = textoADestino(t.cuenta_destino || "");
   const emisor = t.banco_emisor || bancoPorNombre(t.banco_emisor_nombre || "") || bancoPorClave(t.clave_rastreo);
   const destinos = (guardado ? [guardado] : destinosPosibles("", "")).filter((d) => d.receptor !== emisor);
-  const b = await buscarEnBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisores: emisor ? [emisor] : BANCOS_COMUNES, destinos, montos: [n(t.monto)] });
+  // Mismo comprobante ya confirmado en otro registro: sale de pendientes
+  if (!esReferencia(t.clave_rastreo)) {
+    const { data: otra } = await admin.from("transferencias").select("*").eq("clave_rastreo", t.clave_rastreo).eq("estado", "liquidada").neq("id", t.id).limit(1);
+    if (otra && otra.length) return await marcarRepetida(admin, t, otra[0]);
+  }
+  const b = await buscarEnBanxico({ fecha: t.fecha, clave: t.clave_rastreo, emisores: emisor ? [emisor] : BANCOS_COMUNES, destinos, montos: [n(t.monto)], porReferencia: esReferencia(t.clave_rastreo) });
   const upd: Fila = { revisado_at: new Date().toISOString() };
   if (b.encontrada) {
     Object.assign(upd, { estado: "liquidada", detalle: "Banxico confirma que sí llegó.", monto: b.encontrada.monto, fecha: b.encontrada.fecha || t.fecha,
@@ -895,6 +959,18 @@ Deno.serve(async (req) => {
         await esperar(PAUSA_BANXICO_MS);
       }
       return json({ revisadas: (filas || []).length, cambios });
+    }
+
+    // Datos para corregir a mano (solo directora): cuentas del negocio sin el número completo
+    if (body.accion === "cuentas") {
+      if (perfil.rol !== "director") return json({ error: "Sin permiso." }, 403);
+      return json({ cuentas: cuentasParaEscoger() });
+    }
+    if (body.accion === "corregir") {
+      if (perfil.rol !== "director") return json({ error: "Sin permiso." }, 403);
+      const { data: t } = await admin.from("transferencias").select("*").eq("id", Number(body.id)).maybeSingle();
+      if (!t) return json({ error: "No se encontró." }, 404);
+      return json(await corregirDatos(admin, t, body));
     }
 
     if (body.accion === "reintentar") {

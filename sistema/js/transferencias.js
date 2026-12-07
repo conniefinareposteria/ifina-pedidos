@@ -55,7 +55,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       ${avisoFecha(r) ? `<div class="tr-dif">${escHtml(avisoFecha(r))}</div>` : ''}
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
       ${porConfirmar(r) ? (rolActual === 'director'
-        ? '<button type="button" class="primary tr-mano">Ya llegó (lo vi en la app del banco)</button><div class="hint tr-mano-msg" style="margin:4px 0 0;"></div>'
+        ? '<button type="button" class="primary tr-mano">Ya llegó (lo vi en la app del banco)</button><div class="hint tr-mano-msg" style="margin:4px 0 0;"></div><button type="button" class="btn-secundario tr-datos">Ver foto y datos (corregir)</button><div class="tr-datos-box"></div>'
         : '<div class="hint" style="margin:6px 0 0;">Al guardar queda en "Pendientes por verificar" y la directora confirma que llegó.</div>') : ''}
       ${(faltan || r.estado === 'no_encontrada') && c.archivos.length && c.archivos.length < TR_MAX_FOTOS ? '<label class="tr-subir tr-otra" style="margin-top:8px;"><input type="file" accept="image/*,application/pdf" multiple><span>Agregar otra foto del mismo comprobante</span></label>' : ''}
     </div>`;
@@ -72,6 +72,16 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       c.registro = { ...r, estado: 'liquidada', faltan: null, detalle: 'Confirmada a mano (revisada en la app del banco).' };
       pintar();
       if(opc.alTerminar) try{ opc.alTerminar(c.registro); }catch(_){}
+    };
+    const datosBtn = res.querySelector('.tr-datos');
+    if(datosBtn) datosBtn.onclick = ()=>{
+      const box = res.querySelector('.tr-datos-box');
+      if(box.dataset.abierto){ box.innerHTML = ''; delete box.dataset.abierto; return; }
+      box.dataset.abierto = '1';
+      panelDatosTransfer(box, r, nuevo=>{
+        if(nuevo.estado === 'liquidada' || nuevo.estado === 'repetida'){ c.registro = { ...nuevo, faltan: null, duplicada: nuevo.estado === 'repetida' }; setTimeout(pintar, 1200);
+          if(opc.alTerminar) try{ opc.alTerminar(c.registro); }catch(_){} }
+      });
     };
     const re = res.querySelector('.tr-re');
     if(re) re.onclick = ()=> llamar({ accion:'reintentar', id: r.id });
@@ -299,4 +309,59 @@ async function revisarTransferenciasMes(){
   msg.className = 'msg ok';
   msg.textContent = `Se revisaron ${data.revisadas || 0}. ` + (n ? `${n} cambiaron de estado (abajo).` : 'Ninguna cambió.');
   cargarTransferencias();
+}
+
+// ---------- Datos del comprobante: ver la foto y corregir/completar lo que Banxico pide (solo directora) ----------
+// Banxico pide: fecha, clave de rastreo (o número de referencia), banco que envía, cuenta que recibe y monto.
+const TR_BANCOS = [['40012','BBVA'],['40072','Banorte'],['40014','Santander'],['40002','Banamex'],['40137','BanCoppel'],['40127','Banco Azteca'],
+  ['40638','Nu'],['90722','Mercado Pago'],['90728','Spin by OXXO'],['40021','HSBC'],['40044','Scotiabank'],['40036','Inbursa'],['40058','Banregio'],
+  ['40167','Hey Banco'],['90661','Klar'],['40138','Ualá'],['90699','Fondeadora'],['90721','albo'],['40030','BanBajío'],['40062','Afirme'],['90646','STP'],['40166','Bienestar']];
+let trCuentas = null;
+async function trCargarCuentas(){
+  if(trCuentas) return trCuentas;
+  const { data, error } = await sb.functions.invoke('bright-task', { body:{ accion:'cuentas' } });
+  trCuentas = !error && data && Array.isArray(data.cuentas) ? data.cuentas : [];
+  return trCuentas;
+}
+async function panelDatosTransfer(cont, t, alTerminar){
+  cont.innerHTML = '<div class="hint">Cargando datos…</div>';
+  const [cuentas, fotos] = await Promise.all([
+    trCargarCuentas(),
+    Array.isArray(t.archivos) && t.archivos.length
+      ? sb.storage.from('comprobantes').createSignedUrls(t.archivos, 1800).then(r=> (r.data || []).map(x=> x.signedUrl).filter(Boolean)).catch(()=> [])
+      : Promise.resolve([])
+  ]);
+  const cd = String(t.cuenta_destino || '').split('@')[0];
+  const cuentaSel = cd ? cuentas.findIndex(c=> cd.endsWith(c.ultimos)) : -1;
+  const falta = v => v ? '' : ' <span class="trd-falta">Falta</span>';
+  const campo = (et, html, v) => `<label class="trd-campo"><span>${et}${falta(v)}</span>${html}</label>`;
+  cont.innerHTML = `<div class="trd">
+    ${fotos.length ? `<div class="trd-fotos">${fotos.map((u, i)=> `<a href="${escHtml(u)}" target="_blank" rel="noopener"><img src="${escHtml(u)}" alt="Foto ${i + 1} del comprobante"></a>`).join('')}</div><div class="hint" style="margin:2px 0 8px;">Toca la foto para verla grande.</div>`
+      : '<div class="hint" style="margin-bottom:8px;">No hay foto guardada de este comprobante.</div>'}
+    ${t.ordenante || t.concepto ? `<div class="trd-leido">${t.ordenante ? 'Envía: <b>' + escHtml(t.ordenante) + '</b>' : ''}${t.concepto ? ' · Concepto: ' + escHtml(t.concepto) : ''}</div>` : ''}
+    ${campo('Monto', `<input class="trd-monto" inputmode="decimal" value="${t.monto ? escHtml(String(Number(t.monto))) : ''}" placeholder="0.00">`, t.monto)}
+    ${campo('Fecha de la transferencia', `<input class="trd-fecha" type="date" value="${escHtml(t.fecha || '')}">`, t.fecha)}
+    ${campo('Clave de rastreo o número de referencia', `<input class="trd-clave" autocapitalize="characters" autocorrect="off" spellcheck="false" value="${escHtml(t.clave_rastreo || '')}">`, t.clave_rastreo)}
+    ${campo('Banco que envía', `<select class="trd-banco"><option value="">No sé (probar los más comunes)</option>${TR_BANCOS.map(([k, n])=> `<option value="${k}" ${t.banco_emisor === k ? 'selected' : ''}>${escHtml(n)}</option>`).join('')}</select>`, t.banco_emisor)}
+    ${campo('Cuenta del negocio que recibe', `<select class="trd-cuenta"><option value="">No sé (probar todas)</option>${cuentas.map(c=> `<option value="${c.i}" ${c.i === (cuentaSel >= 0 ? cuentas[cuentaSel].i : -9) ? 'selected' : ''}>${escHtml(c.texto)}</option>`).join('')}</select>`, cuentaSel >= 0)}
+    <button type="button" class="primary trd-revisar">Revisar con Banxico con estos datos</button>
+    <div class="hint trd-msg" style="margin:6px 0 0;"></div></div>`;
+  const q = s => cont.querySelector(s);
+  q('.trd-revisar').onclick = async ()=>{
+    const btn = q('.trd-revisar'); btn.disabled = true; q('.trd-msg').textContent = 'Consultando a Banxico…';
+    let r;
+    try{
+      const { data, error } = await sb.functions.invoke('bright-task', { body:{ accion:'corregir', id: t.id,
+        monto: q('.trd-monto').value, fecha: q('.trd-fecha').value, clave: q('.trd-clave').value.trim().toUpperCase(),
+        banco_emisor: q('.trd-banco').value, cuenta: q('.trd-cuenta').value } });
+      if(error){ let m = error.message || 'Error'; try{ const j = await error.context.json(); if(j && j.error) m = j.error; }catch(_){} r = { error: m }; }
+      else r = data || {};
+    }catch(e){ r = { error: String(e.message || e) }; }
+    btn.disabled = false;
+    q('.trd-msg').textContent = r.error ? 'No se pudo: ' + r.error
+      : r.estado === 'liquidada' ? 'Sí llegó: Banxico la confirmó.'
+      : r.estado === 'repetida' ? 'Este comprobante ya estaba confirmado en otro registro. Se quita de pendientes.'
+      : (r.detalle || 'Sigue pendiente.');
+    if(!r.error && alTerminar) alTerminar(r);
+  };
 }

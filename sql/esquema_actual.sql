@@ -2821,3 +2821,5 @@ begin
 end $$;
 revoke execute on function web_resumen(date, date) from public, anon;
 grant execute on function web_resumen(date, date) to authenticated;
+
+-- transferencias.estado ahora también puede ser repetida (copia de un comprobante ya confirmado; ver historial/066)

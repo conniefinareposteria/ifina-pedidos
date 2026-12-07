@@ -18,7 +18,7 @@ async function cargarVerificar(soloConteo){
   if(!soloConteo && cont) cont.innerHTML = '<div class="loading">Cargando…</div>';
   const desde = verDesde().toISOString();
   const [tr, ped, ven] = await Promise.all([
-    traerTodas(()=> sb.from('transferencias').select('id,created_at,estado,detalle,monto,fecha,banco_emisor_nombre,ordenante,clave_rastreo,pedido_id,venta_id,archivos').gte('created_at', desde)),
+    traerTodas(()=> sb.from('transferencias').select('id,created_at,estado,detalle,monto,fecha,banco_emisor,banco_emisor_nombre,ordenante,concepto,clave_rastreo,cuenta_destino,pedido_id,venta_id,archivos').gte('created_at', desde)),
     traerTodas(()=> sb.from('pedidos').select('id,folio,nombre_cliente,anticipo,metodo_pago,pago_entrega,metodo_entrega,pagos,fecha_entrega,created_at').gte('created_at', desde)),
     traerTodas(()=> sb.from('ventas').select('id,fecha,created_at,total,metodo_pago,pagos').gte('created_at', desde))
   ]);
@@ -28,7 +28,7 @@ async function cargarVerificar(soloConteo){
   const nombreDeFolio = {}; peds.forEach(p=> { if(p.folio) nombreDeFolio[p.folio] = nombreDeFolio[p.folio] || p.nombre_cliente; });
 
   // 1) Comprobantes sin confirmar. Si se subió varias veces la misma (mismo monto, fecha y banco, sin ligar), se muestra una sola.
-  const pend = trans.filter(t=> t.estado !== 'liquidada').sort((a, b)=> String(b.created_at).localeCompare(String(a.created_at)));
+  const pend = trans.filter(t=> t.estado !== 'liquidada' && t.estado !== 'repetida').sort((a, b)=> String(b.created_at).localeCompare(String(a.created_at)));
   const vistos = {}; const unicas = [];
   pend.forEach(t=>{
     // misma transferencia subida varias veces (aunque la IA leyera la clave distinta o cortada): mismo monto, fecha y banco
@@ -102,8 +102,10 @@ function tarjetaVerTrans(t){
     <div class="ver-acc">
       <label class="ver-btn"><input type="file" accept="image/*,application/pdf" multiple hidden onchange="agregarFotoVerificar(${t.id}, this)">Agregar foto</label>
       ${esMismoBanco(t) ? '' : `<button type="button" onclick="releerVerificar(${t.id}, this)">Volver a revisar</button>`}
+      <button type="button" onclick="datosVerificar(${t.id})">Ver foto y datos</button>
       <button type="button" class="ver-mano" onclick="confirmarManoVerificar(${t.id})">Ya llegó (lo vi en la app)</button>
     </div>
+    <div id="ver-datos-${t.id}"></div>
     <div class="hint ver-msg" style="margin:6px 0 0;"></div></div>`;
 }
 function tarjetaVerPago(p){
@@ -127,9 +129,9 @@ function msgVer(id, txt){ const el = document.querySelector(`#ver-t-${id} .ver-m
 async function releerVerificar(id, btn){
   if(btn) btn.disabled = true; msgVer(id, 'Revisando…');
   const r = await invocarTransfer({ accion:'releer', id });
-  msgVer(id, r.error ? 'No se pudo: ' + r.error : r.estado === 'liquidada' ? 'Sí llegó: confirmada.' : (r.detalle || 'Sigue pendiente.'));
+  msgVer(id, r.error ? 'No se pudo: ' + r.error : r.estado === 'liquidada' ? 'Sí llegó: confirmada.' : r.estado === 'repetida' ? 'Ya estaba confirmada en otro registro: se quita de pendientes.' : (r.detalle || 'Sigue pendiente.'));
   if(btn) btn.disabled = false;
-  if(r.estado === 'liquidada') setTimeout(()=> cargarVerificar(), 1200);
+  if(r.estado === 'liquidada' || r.estado === 'repetida') setTimeout(()=> cargarVerificar(), 1200);
 }
 async function agregarFotoVerificar(id, input){
   const fs = Array.from(input.files || []).slice(0, 10); input.value = '';
@@ -139,8 +141,16 @@ async function agregarFotoVerificar(id, input){
   try{ archivos = (await Promise.all(fs.map(archivoABase64))).map(a=> ({ archivo:a.base64, tipo:a.tipo })); }
   catch(e){ msgVer(id, String(e.message || e)); return; }
   const r = await invocarTransfer({ accion:'releer', id, archivos });
-  msgVer(id, r.error ? 'No se pudo: ' + r.error : r.estado === 'liquidada' ? 'Sí llegó: confirmada.' : (r.detalle || 'Sigue pendiente.'));
-  if(r.estado === 'liquidada') setTimeout(()=> cargarVerificar(), 1200);
+  msgVer(id, r.error ? 'No se pudo: ' + r.error : r.estado === 'liquidada' ? 'Sí llegó: confirmada.' : r.estado === 'repetida' ? 'Ya estaba confirmada en otro registro: se quita de pendientes.' : (r.detalle || 'Sigue pendiente.'));
+  if(r.estado === 'liquidada' || r.estado === 'repetida') setTimeout(()=> cargarVerificar(), 1200);
+}
+// Ver la foto y los datos que pide Banxico; se pueden corregir o completar y volver a revisar
+function datosVerificar(id){
+  const box = document.getElementById('ver-datos-' + id); if(!box) return;
+  if(box.dataset.abierto){ box.innerHTML = ''; delete box.dataset.abierto; return; }
+  const t = verDatos.trans.find(x=> x.id === id); if(!t) return;
+  box.dataset.abierto = '1';
+  panelDatosTransfer(box, t, r=>{ if(r.estado === 'liquidada' || r.estado === 'repetida') setTimeout(()=> cargarVerificar(), 1500); });
 }
 async function confirmarManoVerificar(id){
   if(!confirm('¿Ya revisaste en la app del banco que este dinero llegó y está disponible?\nQuedará como confirmada.')) return;

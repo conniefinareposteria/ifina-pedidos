@@ -1,0 +1,4 @@
+# Solo publica este sitio si cambió algo dentro de esta carpeta (cada publicación cuesta créditos de Netlify).
+# Si el comando no puede comparar (primera vez), publica normal.
+[build]
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."

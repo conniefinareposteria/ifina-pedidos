@@ -12,6 +12,23 @@ function verDesde(){ const d = new Date(); d.setDate(d.getDate() - VER_DIAS); re
 const verMonto = n => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits:2 });
 const verFecha = f => f ? fechaDia(String(f).slice(0, 10)) : '';
 const esMismoBanco = t => /^Es del mismo banco/.test(t.detalle || '');
+// Grupos por tipo de problema, para resolver todas las de un mismo tipo juntas
+const VER_GRUPOS = [
+  { k:'mismo',   tit:'Mismo banco',            ayuda:'Banxico no registra transferencias dentro del mismo banco. Revísalas en la app del banco y toca "Ya llegó".' },
+  { k:'datos',   tit:'Faltan datos',           ayuda:'En la foto no se vio algún dato. Toca "Ver foto y datos", complétalo y revisa con Banxico.' },
+  { k:'banxico', tit:'Banxico no la encuentra', ayuda:'Se buscó con los datos leídos y no aparece. Revisa en "Ver foto y datos" que sean iguales al comprobante.' },
+  { k:'futura',  tit:'Fin de semana',          ayuda:'Hechas en fin de semana o fuera de horario: Banxico las confirma el siguiente día hábil y el sistema las revisa solo.' },
+  { k:'otra',    tit:'A otra cuenta',          ayuda:'El comprobante no es a una cuenta del negocio.' },
+];
+let verGrupo = '';
+function grupoVer(t){
+  if(t.estado === 'otra_cuenta') return 'otra';
+  if(esMismoBanco(t)) return 'mismo';
+  if(/Banxico la registra el/.test(t.detalle || '')) return 'futura';
+  if(t.estado === 'no_encontrada') return 'banxico';
+  return 'datos';
+}
+function verElegirGrupo(k){ verGrupo = verGrupo === k ? '' : k; pintarVerificar(); }
 
 async function cargarVerificar(soloConteo){
   const cont = document.getElementById('verificar-contenido');
@@ -87,9 +104,22 @@ function pintarVerificar(){
       <div class="hint" id="ver-progreso" style="margin:6px 0 0;">El sistema ya las revisa solo con Banxico cada 10 minutos, aunque nadie tenga la página abierta. Este botón es para forzarlo ahora (no bloquees el celular mientras revisa).</div>
     </div>
     <h3 class="ver-h">Comprobante subido, falta que el sistema lo confirme <span>${T.length}</span></h3>
-    ${T.length ? T.map(tarjetaVerTrans).join('') : '<div class="empty">No hay comprobantes pendientes.</div>'}
+    ${T.length ? htmlGruposVer(T) : '<div class="empty">No hay comprobantes pendientes.</div>'}
     <h3 class="ver-h">Pagos por transferencia sin comprobante confirmado <span>${P.length}</span></h3>
     ${P.length ? P.map(tarjetaVerPago).join('') : '<div class="empty">Todos los pagos por transferencia tienen comprobante.</div>'}`;
+}
+// Botones por tipo de problema (con cuántas hay) y, debajo, cada grupo con su explicación
+function htmlGruposVer(T){
+  const por = {}; T.forEach(t=> (por[grupoVer(t)] = por[grupoVer(t)] || []).push(t));
+  const hay = VER_GRUPOS.filter(g=> por[g.k]);
+  if(verGrupo && !por[verGrupo]) verGrupo = '';
+  const chips = `<div class="ver-grupos">
+    <button type="button" class="ver-g ${verGrupo ? '' : 'activo'}" onclick="verElegirGrupo('')">Todas (${T.length})</button>
+    ${hay.map(g=> `<button type="button" class="ver-g ${verGrupo === g.k ? 'activo' : ''}" onclick="verElegirGrupo('${g.k}')">${escHtml(g.tit)} (${por[g.k].length})</button>`).join('')}</div>`;
+  return chips + hay.filter(g=> !verGrupo || g.k === verGrupo).map(g=> `
+    <div class="ver-grupo"><div class="ver-grupo-tit">${escHtml(g.tit)} <span>${por[g.k].length}</span></div>
+    <div class="hint" style="margin:0 0 8px;">${escHtml(g.ayuda)}</div>
+    ${por[g.k].map(tarjetaVerTrans).join('')}</div>`).join('');
 }
 function tarjetaVerTrans(t){
   const de = t.folio ? `Pedido P-${t.folio}${t.cliente ? ' · ' + escHtml(t.cliente) : ''}` : t.venta_id ? `Venta L-${t.venta_id}` : 'Sin ligar a un pago';

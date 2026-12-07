@@ -678,3 +678,10 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .trd-campo input, .trd-campo select{ width:100%; max-width:none; font-size:16px; }
 .trd-falta{ display:inline !important; font-size:11px; font-weight:700; border:1.5px solid #A3402F; color:#A3402F; border-radius:999px; padding:1px 7px; margin-left:6px; }
 .tr-card .tr-datos{ display:block; }
+/* Pendientes por verificar: grupos por tipo de problema */
+.ver-grupos{ display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 12px; }
+.ver-g{ width:auto; padding:7px 12px; border-radius:999px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:600; font-size:13px; font-family:inherit; cursor:pointer; }
+.ver-g.activo{ background:var(--cocoa); color:var(--yeso); font-weight:700; }
+.ver-grupo{ margin-bottom:14px; }
+.ver-grupo-tit{ text-align:left; font-weight:700; font-size:15px; margin:10px 0 2px; display:flex; align-items:center; gap:8px; }
+.ver-grupo-tit span{ background:var(--cocoa); color:var(--yeso); border-radius:999px; font-size:12px; padding:2px 9px; }

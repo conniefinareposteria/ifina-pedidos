@@ -666,6 +666,8 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
   // nota_producto: comentario de ese producto (pedidos de la página); se junta con las notas del pedido
   const filas = productos.map(({ nota_producto, ...prod }, k)=> ({
     ...base, ...prod,
+    // todas las filas llevan el dato (si a una le falta, Supabase lo manda vacío y no deja guardar)
+    deco_navidena: !!prod.deco_navidena, deco_navidena_precio: prod.deco_navidena ? (prod.deco_navidena_precio ?? null) : null,
     notas: [base.notas, nota_producto].filter(Boolean).join('\n'),
     precio: prod.precio || '0',
     anticipo: String(partes[k]),

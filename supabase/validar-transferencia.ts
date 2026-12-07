@@ -120,7 +120,11 @@ function textoADestino(t: string): Destino | null {
 }
 // Cuentas del negocio que pueden ser la del comprobante (por los últimos dígitos visibles)
 function destinosPosibles(ultimos: string, bancoDestino: string): Destino[] {
-  const cuentas = ultimos.length >= 3 ? CUENTAS.filter((c) => c.endsWith(ultimos.slice(-4))) : CUENTAS;
+  // Los comprobantes muestran los últimos dígitos de la CLABE, de la tarjeta o del NÚMERO DE CUENTA (BBVA, por ejemplo,
+  // muestra la cuenta). El número de cuenta va dentro de la CLABE (posiciones 7 a 17; el último dígito es de control).
+  const u = ultimos.slice(-4);
+  const coincide = (c: string) => c.endsWith(u) || (c.length === 18 && c.slice(6, 17).endsWith(u));
+  const cuentas = ultimos.length >= 3 ? CUENTAS.filter(coincide) : CUENTAS;
   return cuentas.flatMap((c) => {
     if (c.length === 18) { const r = BANCO_POR_PREFIJO[c.slice(0, 3)]; return r ? [{ cuenta: c, receptor: r }] : []; }
     return (bancoDestino ? [bancoDestino] : BANCOS_DE_CLABES).map((r) => ({ cuenta: c, receptor: r }));

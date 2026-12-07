@@ -54,12 +54,25 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       ${difMonto && c.montoAProposito ? `<div class="tr-dif">Se va a registrar ${fmtDinero(esperado)} aunque el comprobante es por ${fmtDinero(r.monto)}.</div>` : ''}
       ${avisoFecha(r) ? `<div class="tr-dif">${escHtml(avisoFecha(r))}</div>` : ''}
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
+      ${porConfirmar(r) ? (rolActual === 'director'
+        ? '<button type="button" class="primary tr-mano">Ya llegó (lo vi en la app del banco)</button><div class="hint tr-mano-msg" style="margin:4px 0 0;"></div>'
+        : '<div class="hint" style="margin:6px 0 0;">Al guardar queda en "Pendientes por verificar" y la directora confirma que llegó.</div>') : ''}
       ${(faltan || r.estado === 'no_encontrada') && c.archivos.length && c.archivos.length < TR_MAX_FOTOS ? '<label class="tr-subir tr-otra" style="margin-top:8px;"><input type="file" accept="image/*,application/pdf" multiple><span>Agregar otra foto del mismo comprobante</span></label>' : ''}
     </div>`;
     const poner = res.querySelector('.tr-poner');
     if(poner) poner.onclick = ()=>{ campo.value = String(Number(r.monto)); campo.dispatchEvent(new Event('input', { bubbles:true })); campo.dispatchEvent(new Event('change', { bubbles:true })); pintar(); };
     const apro = res.querySelector('.tr-aproposito');
     if(apro) apro.onclick = ()=>{ if(confirm(`¿Seguro? Se registrará ${fmtDinero(esperado)} y el comprobante es por ${fmtDinero(r.monto)}.`)){ c.montoAProposito = true; pintar(); } };
+    const mano = res.querySelector('.tr-mano');
+    if(mano) mano.onclick = async ()=>{
+      if(!confirm('¿Ya revisaste en la app del banco que este dinero llegó y está disponible?\nQuedará como confirmada.')) return;
+      mano.disabled = true;
+      const { error } = await sb.rpc('transferencia_confirmar_mano', { p_id: r.id });
+      if(error){ mano.disabled = false; res.querySelector('.tr-mano-msg').textContent = 'No se pudo: ' + error.message; return; }
+      c.registro = { ...r, estado: 'liquidada', faltan: null, detalle: 'Confirmada a mano (revisada en la app del banco).' };
+      pintar();
+      if(opc.alTerminar) try{ opc.alTerminar(c.registro); }catch(_){}
+    };
     const re = res.querySelector('.tr-re');
     if(re) re.onclick = ()=> llamar({ accion:'reintentar', id: r.id });
     const otra = res.querySelector('.tr-otra input');
@@ -68,6 +81,9 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       try{ enviar(c.archivos.concat(await Promise.all(fs.map(archivoABase64)))); }catch(e){ c.registro = { error: String(e.message || e) }; pintar(); }
     });
   }
+
+  // Se guardó pero el sistema no la pudo confirmar (mismo banco, fin de semana, faltan datos, Banxico no la encuentra): se puede confirmar a mano
+  function porConfirmar(r){ return !!(r && r.id && !r.duplicada && (r.estado === 'manual' || r.estado === 'no_encontrada')); }
 
   // La fecha de la transferencia: en caja tiene que ser de hoy; en pedidos, no de antes de capturarlo
   function avisoFecha(r){

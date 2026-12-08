@@ -369,8 +369,12 @@ function imprimirPedidosDia(titulo, pedidos){
   td small{display:block; font-size:13px; margin-top:3px;}
   td small.tel{font-size:14px; white-space:nowrap;}
   .c{text-align:center}
+  /* Las hojas se arman aquí mismo (abajo): cada hoja con su encabezado. El iPhone no repite el encabezado solo. */
+  #hojas{width:265mm;}
+  .hoja.corte{break-after:page; page-break-after:always;}
 </style></head><body>
-<table>
+<div id="hojas">
+<table id="t">
   <thead>
     <tr class="cab"><td colspan="8"><div class="cab-in">
       <div class="fecha">${e(titulo)}</div>
@@ -380,7 +384,38 @@ function imprimirPedidosDia(titulo, pedidos){
   </thead>
   <tbody>${filas}</tbody>
 </table>
-<script>window.onload = () => { setTimeout(() => window.print(), 250); };<\/script>
+</div>
+<script>
+// Reparte los renglones en hojas carta horizontal: si no caben, pasan completos a la hoja siguiente
+// y cada hoja lleva otra vez la fecha y los títulos (No, Nombre, Producto, ... Comentarios).
+window.onload = () => {
+  try{
+    const t = document.getElementById('t'), cab = t.tHead, renglones = [...t.tBodies[0].rows];
+    const mm = 96 / 25.4;
+    const cabe = (215.9 - 12 - 22) * mm;   // alto de la hoja menos márgenes, menos lo que el iPhone pone arriba y abajo (fecha y "Página 1 de 2")
+    const altoCab = cab.getBoundingClientRect().height;
+    const hojas = []; let hoja = [], usado = altoCab;
+    renglones.forEach(r=>{
+      const h = r.getBoundingClientRect().height;
+      if(hoja.length && usado + h > cabe){ hojas.push(hoja); hoja = []; usado = altoCab; }
+      hoja.push(r); usado += h;
+    });
+    if(hoja.length) hojas.push(hoja);
+    if(hojas.length > 1){
+      const cont = document.getElementById('hojas');
+      hojas.forEach((rs, k)=>{
+        const tb = t.cloneNode(false); tb.removeAttribute('id');
+        tb.appendChild(cab.cloneNode(true));
+        const cuerpo = document.createElement('tbody'); rs.forEach(r=> cuerpo.appendChild(r)); tb.appendChild(cuerpo);
+        const d = document.createElement('div'); d.className = 'hoja' + (k < hojas.length - 1 ? ' corte' : ''); d.appendChild(tb);
+        cont.appendChild(d);
+      });
+      t.remove();
+    }
+  }catch(_){}
+  setTimeout(() => window.print(), 250);
+};
+<\/script>
 </body></html>`;
   const w = window.open('', '_blank');
   if(!w){ alert('Permite las ventanas emergentes para poder imprimir.'); return; }

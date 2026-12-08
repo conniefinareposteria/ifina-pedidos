@@ -8,8 +8,8 @@ const TODAS_LAS_PESTANAS = ['nuevo','lista','productos','historial','resumen','c
 const PERMISOS = {
   director:    { nombre:'Directora',   pestanas:['nuevo','lista','historial','resumen','clientes','porhacer','catalogo','finanzas','compras','domicilios','facturas','web'], entrar: ()=> switchView('lista'),
                  acciones:['pedidos_editar','pedidos_eliminados','pedidos_decorados','pedidos_imprimir','ver_dinero','metas_editar'] },
-  colaborador: { nombre:'Colaborador', pestanas:['nuevo','productos','pos'],                                  entrar: ()=> irInicio(),
-                 acciones:[] },
+  colaborador: { nombre:'Colaborador', pestanas:['nuevo','lista','productos','pos'],                           entrar: ()=> irInicio(),
+                 acciones:['pedidos_imprimir'] },   // Pedidos: solo ver e imprimir (no edita ni ve totales de dinero del día)
   produccion:  { nombre:'Producción',  pestanas:['lista','porhacer'],                                         entrar: ()=> abrirPorHacer(),
                  acciones:[] },
   // Envíos (repartidor): sus envíos del día y las compras que le manda la directora. No ve ventas ni nada del negocio.

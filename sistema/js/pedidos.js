@@ -64,6 +64,7 @@ async function copiarRepartidor(texto, btn){
 }
 async function cargarPedidos(){
   const cont = document.getElementById('lista-contenido');
+  document.getElementById('btn-imprimir-semana').style.display = puede('pedidos_imprimir') ? 'inline-block' : 'none';
   cont.className = 'loading';
   cont.textContent = 'Cargando pedidos...';
 
@@ -321,7 +322,32 @@ async function guardarPagoPedido(){
   refrescarVistaActual();
 }
 // ---------- Imprimir hoja de pedidos del día (carta horizontal) ----------
-function imprimirPedidosDia(titulo, pedidos){
+function imprimirPedidosDia(titulo, pedidos){ imprimirPedidosDias([{ titulo, pedidos }]); }
+// Imprimir semana: de hoy al domingo (si hoy es martes, de martes a domingo). Cada día empieza en hoja nueva.
+async function imprimirSemana(){
+  const btn = document.getElementById('btn-imprimir-semana');
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dom = new Date(hoy); dom.setDate(dom.getDate() + ((7 - hoy.getDay()) % 7)); dom.setHours(23, 59, 59, 999);
+  btn.disabled = true; btn.textContent = 'Preparando…';
+  const { data, error } = await sb.from('pedidos').select('*').gte('fecha_entrega', hoy.toISOString()).lte('fecha_entrega', dom.toISOString()).order('fecha_entrega', { ascending: true });
+  btn.disabled = false; btn.textContent = 'Imprimir semana';
+  if(error){ alert('No se pudieron cargar los pedidos: ' + error.message); return; }
+  if(!data || !data.length){ alert('No hay pedidos de hoy al domingo.'); return; }
+  const dias = [];
+  data.forEach(p=>{
+    const t = new Date(p.fecha_entrega).toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
+    const titulo = t.charAt(0).toUpperCase() + t.slice(1);
+    let d = dias.find(x=> x.titulo === titulo); if(!d){ d = { titulo, pedidos: [] }; dias.push(d); }
+    d.pedidos.push(p);
+  });
+  imprimirPedidosDias(dias);
+}
+function imprimirPedidosDias(dias){
+  const e = escHtml;
+  const tablas = dias.map(({ titulo, pedidos })=> tablaImpresion(titulo, pedidos)).join('');
+  return abrirImpresion(dias.length === 1 ? dias[0].titulo : dias[0].titulo + ' a ' + dias[dias.length - 1].titulo, tablas);
+}
+function tablaImpresion(titulo, pedidos){
   const e = escHtml;
   const lista = pedidos.slice().sort(compararPedidosNombre);
   const filas = lista.map((p, i)=>{
@@ -348,6 +374,19 @@ function imprimirPedidosDia(titulo, pedidos){
       <td>${e(p.notas || '')}</td>
     </tr>`;
   }).join('');
+  return `<div class="dia"><table class="tpag">
+  <thead>
+    <tr class="cab"><td colspan="8"><div class="cab-in">
+      <div class="fecha">${e(titulo)}</div>
+      <div class="marca"><div class="n">CONNIE</div><div class="s">FINA REPOSTERÍA</div></div>
+    </div></td></tr>
+    <tr><th style="width:4%" class="c">No</th><th style="width:15%">Nombre</th><th style="width:8%">Producto</th><th style="width:16%">Sabor / detalle</th><th style="width:9%">Corona</th><th style="width:15%">Entrega</th><th style="width:12%">Pago</th><th>Comentarios</th></tr>
+  </thead>
+  <tbody>${filas}</tbody>
+</table></div>`;
+}
+function abrirImpresion(titulo, tablas){
+  const e = escHtml;
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Pedidos ${e(titulo)}</title>
 <style>
   @page{size:letter landscape; margin:6mm 7mm;}
@@ -373,45 +412,34 @@ function imprimirPedidosDia(titulo, pedidos){
   #hojas{width:265mm;}
   .hoja.corte{break-after:page; page-break-after:always;}
 </style></head><body>
-<div id="hojas">
-<table id="t">
-  <thead>
-    <tr class="cab"><td colspan="8"><div class="cab-in">
-      <div class="fecha">${e(titulo)}</div>
-      <div class="marca"><div class="n">CONNIE</div><div class="s">FINA REPOSTERÍA</div></div>
-    </div></td></tr>
-    <tr><th style="width:4%" class="c">No</th><th style="width:15%">Nombre</th><th style="width:8%">Producto</th><th style="width:16%">Sabor / detalle</th><th style="width:9%">Corona</th><th style="width:15%">Entrega</th><th style="width:12%">Pago</th><th>Comentarios</th></tr>
-  </thead>
-  <tbody>${filas}</tbody>
-</table>
-</div>
+<div id="hojas">${tablas}</div>
 <script>
 // Reparte los renglones en hojas carta horizontal: si no caben, pasan completos a la hoja siguiente
 // y cada hoja lleva otra vez la fecha y los títulos (No, Nombre, Producto, ... Comentarios).
 window.onload = () => {
   try{
-    const t = document.getElementById('t'), cab = t.tHead, renglones = [...t.tBodies[0].rows];
     const mm = 96 / 25.4;
     const cabe = (215.9 - 12 - 22) * mm;   // alto de la hoja menos márgenes, menos lo que el iPhone pone arriba y abajo (fecha y "Página 1 de 2")
-    const altoCab = cab.getBoundingClientRect().height;
-    const hojas = []; let hoja = [], usado = altoCab;
-    renglones.forEach(r=>{
-      const h = r.getBoundingClientRect().height;
-      if(hoja.length && usado + h > cabe){ hojas.push(hoja); hoja = []; usado = altoCab; }
-      hoja.push(r); usado += h;
-    });
-    if(hoja.length) hojas.push(hoja);
-    if(hojas.length > 1){
-      const cont = document.getElementById('hojas');
-      hojas.forEach((rs, k)=>{
-        const tb = t.cloneNode(false); tb.removeAttribute('id');
+    const cont = document.getElementById('hojas'), salida = [];
+    [...document.querySelectorAll('table.tpag')].forEach(t=>{
+      const cab = t.tHead, renglones = [...t.tBodies[0].rows], altoCab = cab.getBoundingClientRect().height;
+      const hojas = []; let hoja = [], usado = altoCab;
+      renglones.forEach(r=>{
+        const h = r.getBoundingClientRect().height;
+        if(hoja.length && usado + h > cabe){ hojas.push(hoja); hoja = []; usado = altoCab; }
+        hoja.push(r); usado += h;
+      });
+      if(hoja.length) hojas.push(hoja);
+      hojas.forEach(rs=>{
+        const tb = t.cloneNode(false);
         tb.appendChild(cab.cloneNode(true));
         const cuerpo = document.createElement('tbody'); rs.forEach(r=> cuerpo.appendChild(r)); tb.appendChild(cuerpo);
-        const d = document.createElement('div'); d.className = 'hoja' + (k < hojas.length - 1 ? ' corte' : ''); d.appendChild(tb);
-        cont.appendChild(d);
+        salida.push(tb);
       });
-      t.remove();
-    }
+    });
+    // Cada hoja con su encabezado; cada día empieza en hoja nueva
+    cont.innerHTML = '';
+    salida.forEach((tb, k)=>{ const d = document.createElement('div'); d.className = 'hoja' + (k < salida.length - 1 ? ' corte' : ''); d.appendChild(tb); cont.appendChild(d); });
   }catch(_){}
   setTimeout(() => window.print(), 250);
 };

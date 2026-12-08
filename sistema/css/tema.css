@@ -685,3 +685,13 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .ver-grupo{ margin-bottom:14px; }
 .ver-grupo-tit{ text-align:left; font-weight:700; font-size:15px; margin:10px 0 2px; display:flex; align-items:center; gap:8px; }
 .ver-grupo-tit span{ background:var(--cocoa); color:var(--yeso); border-radius:999px; font-size:12px; padding:2px 9px; }
+/* Por hacer: qué pasteles se llevaron */
+.phr-fila{ border-top:1px solid var(--line); padding:8px 0; text-align:left; }
+.phr-nom{ font-size:15px; margin-bottom:6px; }
+.phr-bots{ display:flex; gap:6px; flex-wrap:wrap; }
+.phr-b{ width:auto; padding:7px 12px; border-radius:999px; background:#fff; border:1.5px solid var(--cocoa); color:var(--cocoa); font-weight:600; font-size:13px; font-family:inherit; cursor:pointer; }
+.phr-b.sel{ background:var(--cocoa); color:var(--yeso); font-weight:700; }
+.phr-sel{ margin-top:6px; width:100%; font-size:16px; }
+.phr-extra{ display:flex; gap:6px; align-items:center; }
+.phr-extra select{ flex:1; font-size:16px; }
+.phr-sub{ font-weight:700; margin:10px 0 0; text-align:left; }

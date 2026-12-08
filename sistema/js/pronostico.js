@@ -17,10 +17,18 @@
 //  2. LO QUE YA HAY cuenta: lo que hay en vitrina se resta del total y cuenta para la variedad (no se repite un sabor que ya está).
 //  3. HORA: si ya pasó parte del día, solo se pide lo que falta por vender de aquí al cierre (según a qué hora se vende ese día).
 //  4. CUÁLES: por lo que más se vende de cada sabor (en días que sí había) y lo rápido que se va.
+//  5. SIEMPRE: en mini y en chico siempre hay al menos uno de merengue y uno de betún especial (son los que más gustan).
+//  6. APRENDE: producción marca qué se llevó de verdad (pronostico_registro). Si llevan más o menos de lo sugerido,
+//     o cambian unos sabores por otros, el pronóstico se va ajustando (con tope, para no irse a los extremos).
 
 const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
 const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4, PRON_MIN_DOMINGO = 2;
+// Siempre tiene que haber (en mini y en chico): se reconocen por el betún del catálogo
+const PRON_SIEMPRE = [
+  ['de merengue', f=> /^merengue/i.test(String(f.betun || ''))],
+  ['de betún especial', f=> /especial/i.test(String(f.betun || ''))],
+];
 
 const pronClave = t => claveNombre(t);
 function pronFecha(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -37,11 +45,25 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   const desde = new Date(hoy); desde.setDate(desde.getDate() - PRON_DIAS);
   const desdeISO = pronFecha(desde);
   const hace90 = new Date(hoy); hace90.setDate(hace90.getDate() - 90);
-  const [ven, cie, ped] = await Promise.all([
+  const [ven, cie, ped, reg] = await Promise.all([
     traerTodas(()=> sb.from('ventas').select('fecha,created_at,items').gte('fecha', desdeISO).lt('fecha', fechaObjetivo)),
     sb.from('cierres_dia').select('fecha,pasteles,cupcakes').gte('fecha', desdeISO).lt('fecha', fechaObjetivo),
-    traerTodas(()=> sb.from('pedidos').select('categoria,sabor,tamano_o_sabor,decorado').eq('categoria', 'pastel').gte('created_at', hace90.toISOString()))
+    traerTodas(()=> sb.from('pedidos').select('categoria,sabor,tamano_o_sabor,decorado').eq('categoria', 'pastel').gte('created_at', hace90.toISOString())),
+    sb.from('pronostico_registro').select('fecha,sugerido,llevado').gte('fecha', desdeISO).lt('fecha', fechaObjetivo)
   ]);
+  // Lo que de verdad se llevó contra lo sugerido (si la tabla no existe o no hay datos, no cambia nada)
+  const registros = (reg && !reg.error ? reg.data || [] : []).filter(r=> ['mini', 'chico'].some(t=> Object.keys((r.sugerido || {})[t] || {}).length));
+  const sumaObj = o => Object.values(o || {}).reduce((a, x)=> a + (Number(x) || 0), 0);
+  const aprende = { mini: { ajuste: 1, sabor: {} }, chico: { ajuste: 1, sabor: {} }, dias: registros.length };
+  if(registros.length >= 3) ['mini', 'chico'].forEach(t=>{
+    let sug = 0, lle = 0; const ps = {}, pl = {};
+    registros.forEach(r=>{ const s0 = (r.sugerido || {})[t] || {}, l0 = (r.llevado || {})[t] || {};
+      sug += sumaObj(s0); lle += sumaObj(l0);
+      Object.entries(s0).forEach(([n, q])=> ps[pronClave(n)] = (ps[pronClave(n)] || 0) + (Number(q) || 0));
+      Object.entries(l0).forEach(([n, q])=> pl[pronClave(n)] = (pl[pronClave(n)] || 0) + (Number(q) || 0)); });
+    if(sug > 0) aprende[t].ajuste = Math.min(1.4, Math.max(0.8, lle / sug));
+    new Set([...Object.keys(ps), ...Object.keys(pl)]).forEach(k=> aprende[t].sabor[k] = Math.min(1.6, Math.max(0.5, ((pl[k] || 0) + 1) / ((ps[k] || 0) + 1))));
+  });
   if(ven.error) throw ven.error; if(cie.error) throw cie.error;
   const ventas = ven.data || [], cierres = cie.data || [], pedidos = ped.data || [];
   const cierrePorFecha = {}; cierres.forEach(c=> cierrePorFecha[c.fecha] = c);
@@ -154,7 +176,8 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   ['mini', 'chico'].forEach(tam=>{
     const filas = sabores.map(n=>{
       const k = 'pasteles|' + n + '|' + tam, d = demanda('pasteles', n, tam);
-      return { n, d, rap: rapidez(k), hora: horaProm(k), score: d * (0.6 + 0.8 * rapidez(k)) };
+      const ap = aprende[tam].sabor[pronClave(n)] || 1;
+      return { n, d, rap: rapidez(k), hora: horaProm(k), score: d * (0.6 + 0.8 * rapidez(k)) * ap };
     });
     // Cuántos en total: lo que de verdad se vende ese día de la semana (todos los sabores juntos), no la suma de cada sabor
     // (sumar sabor por sabor infla el número). Domingo: el sábado ya llevó para el fin de semana, aquí solo 2 o 3.
@@ -166,10 +189,19 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
     const asignado = {};
     sabores.forEach(n=>{ const h = hayP(tam, n); if(h > 0) asignado[n] = h; });
     const yaHay = Object.values(asignado).reduce((a, x)=> a + x, 0);
-    let lugares = Math.max(0, meta - yaHay);
+    let lugares = frac > 0 ? Math.round(Math.max(0, meta - yaHay) * aprende[tam].ajuste) : 0;
     const conProbar = tam === 'chico' && probar && lugares >= 2 && !asignado[probar] && frac >= 0.8;
     if(conProbar){ asignado[probar] = 1; lugares--; }
     const orden = filas.filter(f=> f.score > 0 && f.n !== (conProbar ? probar : '')).sort((a, b)=> b.score - a.score);
+    // 0) Siempre uno de merengue y uno de betún especial (los que más le gustan a la gente)
+    if(frac > 0) PRON_SIEMPRE.forEach(([, es])=>{
+      if(Object.keys(asignado).some(n=> es(fichaDe(n)))) return;
+      const del = sabores.filter(n=> es(fichaDe(n)));
+      if(!del.length) return;
+      const mejor = del.slice().sort((a, b)=> ((filas.find(f=> f.n === b) || {}).score || 0) - ((filas.find(f=> f.n === a) || {}).score || 0))[0];
+      asignado[mejor] = 1;
+      if(lugares > 0) lugares--;
+    });
     // 1) Variedad: primero un pan distinto, luego pan+relleno distinto (lo que ya está en vitrina cuenta)
     const presentes = Object.keys(asignado);
     const panes = new Set(presentes.map(pan)), familias = new Set(presentes.map(familia));
@@ -187,5 +219,5 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
     pastelInfo[tam] = filas.filter(f=> f.d > 0).sort((a, b)=> b.score - a.score);
   });
   return { cupcakes, cupDetalle, pasteles, pastelInfo, pastelMeta, probar, cubreDomingo: dow === 6, semanas: Math.round(diasAbiertos.length / 6),
-    tendencia, fraccion: fraccionQueFalta('pasteles'), totalCup: Math.round(totalCup) };
+    tendencia, fraccion: fraccionQueFalta('pasteles'), totalCup: Math.round(totalCup), aprende };
 }

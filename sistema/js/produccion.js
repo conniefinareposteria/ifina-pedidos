@@ -64,7 +64,14 @@ async function abrirPorHacer(){
   const debeCup = n => usaPron ? (pron.cupcakes[n] || 0) : (Number(meta.cupcakes[n]) || 0);
   const fMini = PASTEL_SABORES.map(n=>{ const m = debePastel(n, 'mini'), e = hayAhora('pasteles', n, 'mini'); return [n, m, e, hx(m, e)]; });
   const fChico = PASTEL_SABORES.map(n=>{ const m = debePastel(n, 'chico'), e = hayAhora('pasteles', n, 'chico'); return [n, m, e, hx(m, e)]; });
-  const fCup = CUPCAKE_SABORES.map(n=>{ const m = debeCup(n), e = hayAhora('cupcakes', n, ''); return [n, m, e, hx(m, e)]; });
+  // Cupcakes de coco = el de especial con coco arriba (el coco se pone en el local): producción hace todos como Especial
+  const CUP_COCO = 'Coco', CUP_ESP = 'Especial';
+  const fCup = CUPCAKE_SABORES.filter(n=> n !== CUP_COCO).map(n=>{
+    let m = debeCup(n), e = hayAhora('cupcakes', n, '');
+    if(n === CUP_ESP){ m += debeCup(CUP_COCO); e += hayAhora('cupcakes', CUP_COCO, ''); }
+    return [n, m, e, hx(m, e)];
+  });
+  phCocoSug = Math.max(0, debeCup(CUP_COCO) - hayAhora('cupcakes', CUP_COCO, ''));   // cuántos de esos especiales se vuelven de coco en el local
   const fCor = CORONA_TIPOS.map(t=>{
     const d = ((cierreHoy.coronas)||{})[t] || {};
     const k = t + '|', mv = x => ((vendHoy[x].coronas)||{})[k]||0;
@@ -88,6 +95,7 @@ async function abrirPorHacer(){
     <label class="ph-solo"><input type="checkbox" id="ph-solo"${phSoloHacer ? ' checked' : ''}> Solo lo que hay que hacer</label>
     <div class="hz-dos ph-pasteles">${tabla('Pasteles mini', fMini, 'Sabor')}${tabla('Pasteles chicos', fChico, 'Sabor')}</div>
     ${tabla('Cupcakes', fCup, 'Sabor')}
+    <div class="hint" style="margin:-4px 0 10px;">Especial incluye los de coco (es el mismo cupcake; el coco se pone en el local).${phCocoSug ? ` En el local se van a poner ${phCocoSug} de coco.` : ''}</div>
     <div id="ph-registro"></div>
     <div id="ph-envios"></div>
     <div id="ph-empaques"></div>
@@ -212,9 +220,10 @@ function htmlPorQue(pron){
 // ---------- Mandar al local: lo que de verdad se llevó (el pronóstico aprende y al local le aparece para confirmar) ----------
 // Pasteles: un renglón por pastel sugerido ("Sí se llevó" / "No, otro"). Cupcakes: cuántos se llevaron de cada sabor.
 // "+ Agregar" para lo demás (cuchareables por tanda, panqués, pasteles de más). Al guardar se manda al local.
-let phReg = null;   // { fecha, items:[{tam,sabor,estado,cambio}], cups:[{sabor,sug,llevo}], extras:[{cat,tam,sabor,cant}] }
+let phReg = null;
+let phCocoSug = 0;   // { fecha, items:[{tam,sabor,estado,cambio}], cups:[{sabor,sug,llevo}], extras:[{cat,tam,sabor,cant}] }
 const PH_CATS = [['pasteles|mini','Pastel mini'],['pasteles|chico','Pastel chico'],['cupcakes|','Cupcakes'],['individuales|','Cuchareables'],['panques|','Panqués']];
-const phrLista = cat => cat === 'cupcakes' ? CUPCAKE_SABORES : cat === 'individuales' ? INDIVIDUAL_PRODUCTOS : cat === 'panques' ? PANQUE_PRODUCTOS : PASTEL_SABORES.filter(n=> !/cheesecake/i.test(n));
+const phrLista = cat => cat === 'cupcakes' ? CUPCAKE_SABORES.filter(n=> n !== 'Coco') : cat === 'individuales' ? INDIVIDUAL_PRODUCTOS : cat === 'panques' ? PANQUE_PRODUCTOS : PASTEL_SABORES.filter(n=> !/cheesecake/i.test(n));
 const phrContar = lista => { const o = { mini: {}, chico: {} }; lista.forEach(x=>{ if(x.sabor && o[x.tam]) o[x.tam][x.sabor] = (o[x.tam][x.sabor] || 0) + 1; }); return o; };
 async function cargarRegistroPH(fecha, hacer){
   const { data, error } = await sb.from('pronostico_registro').select('*').eq('fecha', fecha).maybeSingle();
@@ -308,7 +317,9 @@ async function guardarRegistroPH(){
     const quiero = mandar[k] || 0, lista = ya[k] || [];
     const tengo = lista.reduce((a, e)=> a + Number(e.cantidad), 0);   // lo mandado (aunque en el local hayan recibido menos)
     let dif = quiero - tengo;
-    if(dif > 0){ const [cat, producto, tam] = k.split('|'); ops.push(sb.from('envios_local').insert({ fecha: phReg.fecha, cat, producto, tam, cantidad: dif, enviado_por: yo })); }
+    if(dif > 0){ const [cat, producto, tam] = k.split('|');
+      const detalle = cat === 'cupcakes' && producto === 'Especial' && phCocoSug ? { coco: Math.min(phCocoSug, dif) } : {};
+      ops.push(sb.from('envios_local').insert({ fecha: phReg.fecha, cat, producto, tam, cantidad: dif, enviado_por: yo, detalle })); }
     else if(dif < 0) lista.filter(e=> e.estado === 'enviado').forEach(e=>{
       if(dif >= 0) return;
       const quita = Math.min(Number(e.cantidad), -dif); dif += quita;

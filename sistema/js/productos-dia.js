@@ -665,6 +665,7 @@ async function cargarRecibirLocal(){
       <div class="phr-nom"><b>${escHtml(nom(e))}</b> · mandaron ${e.cantidad}</div>
       <div class="phr-bots">
         <label class="phr-cant">Llegaron <input type="number" inputmode="numeric" min="0" id="rl_${e.id}" value="${e.cantidad}"></label>
+        ${e.cat === 'cupcakes' && e.producto === 'Especial' ? `<label class="phr-cant">De esos, con coco <input type="number" inputmode="numeric" min="0" id="rlc_${e.id}" value="${Math.min(Number((e.detalle || {}).coco) || 0, Number(e.cantidad))}"></label>` : ''}
         <button type="button" class="phr-b sel" onclick="recibirEnvio(${e.id})">Sí llegó</button>
         <button type="button" class="phr-b" onclick="recibirEnvio(${e.id}, 0)">No llegó</button>
       </div></div>`).join('');
@@ -672,7 +673,7 @@ async function cargarRecibirLocal(){
   box.innerHTML = `<div class="hz-card" style="margin-bottom:16px;">
     <h3 class="hz-h3">Llegó de producción${data && data.length ? ` (${data.length})` : ''}</h3>
     ${filas || '<div class="hint" style="margin:0;">No hay nada pendiente por confirmar.</div>'}
-    ${filas ? '<div class="hint" style="margin:6px 0 0;">Al confirmar, se suma solo a la entrada (IN) de hoy. Si llegó menos, cambia el número antes de tocar "Sí llegó".</div>' : ''}
+    ${filas ? '<div class="hint" style="margin:6px 0 0;">Al confirmar, se suma solo a la entrada (IN) de hoy. Si llegó menos, cambia el número antes de tocar "Sí llegó". En los cupcakes de especial, los que lleven coco entran como Coco.</div>' : ''}
     <a href="#" class="link-accion" style="display:inline-block; margin-top:10px;" onclick="recibirRegresar = !recibirRegresar; cargarRecibirLocal(); return false;">${recibirRegresar ? 'Cerrar' : 'Se regresó un pastel a arreglar'}</a>
     ${recibirRegresar ? `<div class="phr-fila"><div class="hint" style="margin:0 0 6px;">Para un pastel que se rompió y se lo llevan a arreglar: no es venta ni merma, solo sale del local. Cuando lo regresen arreglado, te aparece aquí para confirmar.</div>
       <div class="phr-extra">
@@ -687,7 +688,9 @@ async function cargarRecibirLocal(){
 async function recibirEnvio(id, cant){
   const c = cant === 0 ? 0 : Math.max(0, parseInt((document.getElementById('rl_' + id) || {}).value, 10) || 0);
   if(cant === 0 && !confirm('¿Seguro que no llegó?')) return;
-  const { error } = await sb.rpc('envio_recibir', { p_id: id, p_cantidad: c });
+  const cocoEl = document.getElementById('rlc_' + id);
+  const coco = cant === 0 || !cocoEl ? 0 : Math.min(c, Math.max(0, parseInt(cocoEl.value, 10) || 0));
+  const { error } = await sb.rpc('envio_recibir', { p_id: id, p_cantidad: c, p_coco: coco });
   if(error){ document.getElementById('rl-msg').textContent = 'No se pudo: ' + error.message; return; }
   await abrirProductosDia();
 }

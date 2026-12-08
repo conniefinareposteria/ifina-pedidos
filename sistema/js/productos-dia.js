@@ -30,6 +30,7 @@ async function abrirProductosDia(){
   cierreDiaActual = data || { fecha, cupcakes:{}, individuales:{}, pasteles:{}, panques:{}, velas:{}, coronas:{}, corte_caja:{}, cupcakes_listo:false, individuales_listo:false, pasteles_listo:false, panques_listo:false, caja_listo:false, cerrado:false };
   actualizarChecksHub();
   cargarMermaCortesiaHoy();
+  cargarRecibirLocal();
 }
 function actualizarChecksHub(){
   document.getElementById('check-cupcakes').innerHTML = cierreDiaActual.cupcakes_listo ? '<span class="check-ok">✓</span>' : '';
@@ -649,4 +650,54 @@ async function imprimirResumenMC(){
   msg.className = 'msg ok'; msg.textContent = 'Imprimiendo...';
   try { await enviarEpson(armarResumenMCXML(mcHoy)); msg.className = 'msg ok'; msg.textContent = 'Impreso.'; }
   catch(e){ msg.className = 'msg err'; msg.textContent = 'No se pudo imprimir (' + (e.name === 'AbortError' ? 'la impresora no contestó' : e.message) + ').'; }
+}
+
+
+// ---------- Llegó de producción: confirmar lo que mandaron (se suma solo a la entrada IN de hoy) ----------
+let recibirRegresar = false;
+async function cargarRecibirLocal(){
+  const box = document.getElementById('recibir-local'); if(!box) return;
+  const hace3 = new Date(); hace3.setDate(hace3.getDate() - 3);
+  const { data, error } = await sb.from('envios_local').select('*').eq('estado', 'enviado').gte('fecha', fechaStrDesdeDate(hace3)).order('id');
+  if(error){ box.innerHTML = ''; return; }
+  const nom = e => (e.cat === 'pasteles' ? 'Pastel ' + (e.tam === 'mini' ? 'mini' : 'chico') + ' · ' : e.cat === 'cupcakes' ? 'Cupcakes · ' : '') + formatNombre(e.producto) + (e.nota ? ` (${e.nota})` : '');
+  const filas = (data || []).map(e=> `<div class="phr-fila">
+      <div class="phr-nom"><b>${escHtml(nom(e))}</b> · mandaron ${e.cantidad}</div>
+      <div class="phr-bots">
+        <label class="phr-cant">Llegaron <input type="number" inputmode="numeric" min="0" id="rl_${e.id}" value="${e.cantidad}"></label>
+        <button type="button" class="phr-b sel" onclick="recibirEnvio(${e.id})">Sí llegó</button>
+        <button type="button" class="phr-b" onclick="recibirEnvio(${e.id}, 0)">No llegó</button>
+      </div></div>`).join('');
+  const sabores = PASTEL_SABORES.filter(n=> !/cheesecake/i.test(n));
+  box.innerHTML = `<div class="hz-card" style="margin-bottom:16px;">
+    <h3 class="hz-h3">Llegó de producción${data && data.length ? ` (${data.length})` : ''}</h3>
+    ${filas || '<div class="hint" style="margin:0;">No hay nada pendiente por confirmar.</div>'}
+    ${filas ? '<div class="hint" style="margin:6px 0 0;">Al confirmar, se suma solo a la entrada (IN) de hoy. Si llegó menos, cambia el número antes de tocar "Sí llegó".</div>' : ''}
+    <a href="#" class="link-accion" style="display:inline-block; margin-top:10px;" onclick="recibirRegresar = !recibirRegresar; cargarRecibirLocal(); return false;">${recibirRegresar ? 'Cerrar' : 'Se regresó un pastel a arreglar'}</a>
+    ${recibirRegresar ? `<div class="phr-fila"><div class="hint" style="margin:0 0 6px;">Para un pastel que se rompió y se lo llevan a arreglar: no es venta ni merma, solo sale del local. Cuando lo regresen arreglado, te aparece aquí para confirmar.</div>
+      <div class="phr-extra">
+        <select id="rg-tam"><option value="chico">Chico</option><option value="mini">Mini</option></select>
+        <select id="rg-sabor"><option value="">Sabor…</option>${sabores.map(n=> `<option value="${escHtml(n)}">${escHtml(formatNombre(n))}</option>`).join('')}</select>
+        <input type="number" inputmode="numeric" min="1" class="phr-num" id="rg-cant" value="1">
+      </div>
+      <input type="text" id="rg-nota" placeholder="Qué le pasó (opcional)" style="margin-top:6px;">
+      <button type="button" class="primary" style="margin-top:8px;" onclick="registrarRegreso()">Registrar que se regresó</button></div>` : ''}
+    <div class="hint" id="rl-msg" style="margin:6px 0 0;"></div></div>`;
+}
+async function recibirEnvio(id, cant){
+  const c = cant === 0 ? 0 : Math.max(0, parseInt((document.getElementById('rl_' + id) || {}).value, 10) || 0);
+  if(cant === 0 && !confirm('¿Seguro que no llegó?')) return;
+  const { error } = await sb.rpc('envio_recibir', { p_id: id, p_cantidad: c });
+  if(error){ document.getElementById('rl-msg').textContent = 'No se pudo: ' + error.message; return; }
+  await abrirProductosDia();
+}
+async function registrarRegreso(){
+  const sabor = document.getElementById('rg-sabor').value, tam = document.getElementById('rg-tam').value;
+  const cant = Math.max(1, parseInt(document.getElementById('rg-cant').value, 10) || 1), nota = document.getElementById('rg-nota').value.trim();
+  if(!sabor){ document.getElementById('rl-msg').textContent = 'Escoge el sabor.'; return; }
+  const { error } = await sb.rpc('pastel_regresar', { p_prod: sabor, p_tam: tam, p_cant: cant, p_nota: nota || null });
+  if(error){ document.getElementById('rl-msg').textContent = 'No se pudo: ' + error.message; return; }
+  recibirRegresar = false;
+  await abrirProductosDia();
+  document.getElementById('rl-msg').textContent = 'Listo: se registró que se regresó a arreglar.';
 }

@@ -89,6 +89,8 @@ async function abrirPorHacer(){
     <div class="hz-dos ph-pasteles">${tabla('Pasteles mini', fMini, 'Sabor')}${tabla('Pasteles chicos', fChico, 'Sabor')}</div>
     ${tabla('Cupcakes', fCup, 'Sabor')}
     <div id="ph-registro"></div>
+    <div id="ph-envios"></div>
+    <div id="ph-empaques"></div>
     ${tabla('Coronas ámbar', fCor, 'Tipo')}
     ${completo ? htmlPorQue(pron) : ''}`;
   document.getElementById('ph-solo').onchange = e=>{ phSoloHacer = e.target.checked; abrirPorHacer(); };
@@ -97,9 +99,13 @@ async function abrirPorHacer(){
     const hacer = { mini: {}, chico: {} };
     fMini.forEach(([n, , , h])=>{ if(h > 0) hacer.mini[n] = h; });
     fChico.forEach(([n, , , h])=>{ if(h > 0) hacer.chico[n] = h; });
-    try { phReg = await cargarRegistroPH(fechaHoyStr(), hacer); } catch(e){ console.error('registro', e); phReg = null; }
-    pintarRegistroPH();
+    hacer.cupcakes = {}; fCup.forEach(([n, , , h])=>{ if(h > 0) hacer.cupcakes[n] = h; });
+    if(!(phReg && phReg.fecha === fechaHoyStr())) try { phReg = await cargarRegistroPH(fechaHoyStr(), hacer); } catch(e){ console.error('registro', e); phReg = null; }
   }
+  if(!phReg || phReg.fecha !== fechaHoyStr()) phReg = { fecha: fechaHoyStr(), items: [], cups: [], extras: [] };
+  pintarRegistroPH();
+  cargarEnviosPH();
+  cargarEmpaques();
 }
 async function abrirMetas(cat){
   metasCat = cat;
@@ -203,72 +209,166 @@ function htmlPorQue(pron){
 }
 
 
-// ---------- Lo que de verdad se llevó (para que el pronóstico aprenda) ----------
-// Cada pastel sugerido sale en un renglón: "Sí se llevó" o "No" y cuál se llevó en su lugar. "Se llevó uno más" para los extra.
-let phReg = null;   // { fecha, items:[{tam, sabor, estado:'si'|'no'|null, cambio}], extras:[{tam, sabor}] }
+// ---------- Mandar al local: lo que de verdad se llevó (el pronóstico aprende y al local le aparece para confirmar) ----------
+// Pasteles: un renglón por pastel sugerido ("Sí se llevó" / "No, otro"). Cupcakes: cuántos se llevaron de cada sabor.
+// "+ Agregar" para lo demás (cuchareables por tanda, panqués, pasteles de más). Al guardar se manda al local.
+let phReg = null;   // { fecha, items:[{tam,sabor,estado,cambio}], cups:[{sabor,sug,llevo}], extras:[{cat,tam,sabor,cant}] }
+const PH_CATS = [['pasteles|mini','Pastel mini'],['pasteles|chico','Pastel chico'],['cupcakes|','Cupcakes'],['individuales|','Cuchareables'],['panques|','Panqués']];
+const phrLista = cat => cat === 'cupcakes' ? CUPCAKE_SABORES : cat === 'individuales' ? INDIVIDUAL_PRODUCTOS : cat === 'panques' ? PANQUE_PRODUCTOS : PASTEL_SABORES.filter(n=> !/cheesecake/i.test(n));
 const phrContar = lista => { const o = { mini: {}, chico: {} }; lista.forEach(x=>{ if(x.sabor && o[x.tam]) o[x.tam][x.sabor] = (o[x.tam][x.sabor] || 0) + 1; }); return o; };
 async function cargarRegistroPH(fecha, hacer){
   const { data, error } = await sb.from('pronostico_registro').select('*').eq('fecha', fecha).maybeSingle();
-  if(error) return null;   // todavía no existe la tabla
+  if(error) return null;
   const d = (data && data.detalle) || {};
-  if(Array.isArray(d.items) && d.items.length) return { fecha, items: d.items, extras: d.extras || [] };
-  const items = [];
-  ['mini', 'chico'].forEach(t=> Object.entries(hacer[t]).forEach(([n, q])=>{ for(let i = 0; i < q; i++) items.push({ tam: t, sabor: n, estado: null, cambio: '' }); }));
-  const reg = { fecha, items, extras: (d.extras || []) };
-  if(items.length){
+  const extras = (d.extras || []).map(x=> ({ cat: x.cat || 'pasteles', tam: x.tam || '', sabor: x.sabor || '', cant: Number(x.cant) || 1 }));
+  if((Array.isArray(d.items) && d.items.length) || (Array.isArray(d.cups) && d.cups.length)) return { fecha, items: d.items || [], cups: d.cups || [], extras };
+  const items = [], cups = [];
+  ['mini', 'chico'].forEach(t=> Object.entries(hacer[t] || {}).forEach(([n, q])=>{ for(let i = 0; i < q; i++) items.push({ tam: t, sabor: n, estado: null, cambio: '' }); }));
+  Object.entries(hacer.cupcakes || {}).forEach(([n, q])=> cups.push({ sabor: n, sug: q, llevo: null }));
+  const reg = { fecha, items, cups, extras };
+  if(items.length || cups.length){
     const { data: u } = await sb.auth.getUser();
-    await sb.from('pronostico_registro').upsert({ fecha, sugerido: {}, llevado: {}, detalle: { items, extras: reg.extras }, registrado_por: u && u.user ? u.user.id : null }, { onConflict: 'fecha' });
+    await sb.from('pronostico_registro').upsert({ fecha, sugerido: {}, llevado: {}, detalle: { items, cups, extras }, registrado_por: u && u.user ? u.user.id : null }, { onConflict: 'fecha' });
   }
   return reg;
 }
 function pintarRegistroPH(){
-  const box = document.getElementById('ph-registro'); if(!box) return;
-  if(!phReg || (!phReg.items.length && !phReg.extras.length)){ box.innerHTML = ''; return; }
-  const sabores = PASTEL_SABORES.filter(n=> !/cheesecake/i.test(n));
-  const opSab = sel => sabores.map(n=> `<option value="${escHtml(n)}" ${n === sel ? 'selected' : ''}>${escHtml(formatNombre(n))}</option>`).join('');
+  const box = document.getElementById('ph-registro'); if(!box || !phReg) return;
+  const opc = (lista, sel) => lista.map(n=> `<option value="${escHtml(n)}" ${n === sel ? 'selected' : ''}>${escHtml(formatNombre(n))}</option>`).join('');
   const tamTxt = t => t === 'mini' ? 'Mini' : 'Chico';
   const filas = phReg.items.map((x, i)=> `<div class="phr-fila">
-      <div class="phr-nom"><b>${tamTxt(x.tam)}</b> · ${escHtml(formatNombre(x.sabor))}</div>
+      <div class="phr-nom"><b>Pastel ${tamTxt(x.tam)}</b> · ${escHtml(formatNombre(x.sabor))}</div>
       <div class="phr-bots">
         <button type="button" class="phr-b ${x.estado === 'si' ? 'sel' : ''}" onclick="phrMarcar(${i},'si')">${x.estado === 'si' ? 'Sí se llevó (marcado)' : 'Sí se llevó'}</button>
         <button type="button" class="phr-b ${x.estado === 'no' ? 'sel' : ''}" onclick="phrMarcar(${i},'no')">${x.estado === 'no' ? 'No (marcado)' : 'No, otro'}</button>
       </div>
       ${x.estado === 'no' ? `<select class="phr-sel" onchange="phrCambio(${i}, this.value)">
         <option value="">¿Cuál se llevó en su lugar?</option>
-        <option value="ninguno" ${x.cambio === 'ninguno' ? 'selected' : ''}>Ninguno (no se llevó)</option>${opSab(x.cambio)}</select>` : ''}
+        <option value="ninguno" ${x.cambio === 'ninguno' ? 'selected' : ''}>Ninguno (no se llevó)</option>${opc(phrLista('pasteles'), x.cambio)}</select>` : ''}
     </div>`).join('');
-  const extras = phReg.extras.map((x, i)=> `<div class="phr-fila">
-      <div class="phr-extra">
-        <select onchange="phrExtra(${i},'tam',this.value)"><option value="mini" ${x.tam === 'mini' ? 'selected' : ''}>Mini</option><option value="chico" ${x.tam === 'chico' ? 'selected' : ''}>Chico</option></select>
-        <select onchange="phrExtra(${i},'sabor',this.value)"><option value="">Sabor…</option>${opSab(x.sabor)}</select>
-        <button type="button" class="phr-b" onclick="phrQuitarExtra(${i})">Quitar</button>
+  const cups = phReg.cups.map((x, i)=> `<div class="phr-fila">
+      <div class="phr-nom"><b>Cupcakes</b> · ${escHtml(formatNombre(x.sabor))} <span class="hint">(sugerido ${x.sug})</span></div>
+      <div class="phr-bots">
+        <button type="button" class="phr-b ${x.llevo === x.sug ? 'sel' : ''}" onclick="phrCup(${i}, ${x.sug})">${x.llevo === x.sug ? `Se llevaron ${x.sug} (marcado)` : `Sí, ${x.sug}`}</button>
+        <button type="button" class="phr-b ${x.llevo === 0 ? 'sel' : ''}" onclick="phrCup(${i}, 0)">${x.llevo === 0 ? 'No se llevó (marcado)' : 'No hay'}</button>
+        <label class="phr-cant">Otra cantidad <input type="number" inputmode="numeric" min="0" value="${x.llevo != null && x.llevo !== x.sug && x.llevo !== 0 ? x.llevo : ''}" onchange="phrCup(${i}, this.value === '' ? null : Number(this.value))"></label>
       </div></div>`).join('');
-  const faltan = phReg.items.filter(x=> !x.estado || (x.estado === 'no' && !x.cambio)).length;
-  box.innerHTML = `<div class="hz-card"><h3 class="hz-h3">¿Qué pasteles se llevaron hoy?</h3>
-    <div class="hint" style="margin:0 0 8px;">Marca cada pastel sugerido. Si se llevó otro, toca "No, otro" y escoge cuál. Si se llevaron de más, agrégalos abajo. Con esto el pronóstico va aprendiendo.</div>
-    ${filas}
-    ${phReg.extras.length ? '<div class="phr-sub">Se llevaron de más</div>' + extras : ''}
-    <button type="button" class="btn-secundario" style="margin-top:8px;" onclick="phrAgregarExtra()">+ Se llevó uno más</button>
-    <button type="button" class="primary" style="margin-top:10px;" onclick="guardarRegistroPH()">Guardar lo que se llevó</button>
+  const extras = phReg.extras.map((x, i)=> `<div class="phr-fila"><div class="phr-extra">
+      <select onchange="phrExtra(${i},'tipo',this.value)">${PH_CATS.map(([k, t])=> `<option value="${k}" ${k === x.cat + '|' + (x.tam || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select onchange="phrExtra(${i},'sabor',this.value)"><option value="">Producto…</option>${opc(phrLista(x.cat), x.sabor)}</select>
+      <input type="number" inputmode="numeric" min="1" class="phr-num" value="${x.cant || 1}" onchange="phrExtra(${i},'cant',this.value)">
+      <button type="button" class="phr-b" onclick="phrQuitarExtra(${i})">Quitar</button>
+    </div></div>`).join('');
+  const faltan = phReg.items.filter(x=> !x.estado || (x.estado === 'no' && !x.cambio)).length + phReg.cups.filter(x=> x.llevo == null).length;
+  box.innerHTML = `<div class="hz-card"><h3 class="hz-h3">Mandar al local</h3>
+    <div class="hint" style="margin:0 0 8px;">Marca lo que de verdad se lleva. Si se llevó otro sabor, toca "No, otro" y escoge cuál. Cuchareables, panqués o pasteles de más: "+ Agregar". Al guardar, en el local les aparece para confirmar que llegó y se suma solo a su entrada (IN). Con esto el pronóstico también va aprendiendo.</div>
+    ${filas}${cups}
+    ${phReg.extras.length ? '<div class="phr-sub">Además se lleva</div>' + extras : ''}
+    <button type="button" class="btn-secundario" style="margin-top:8px;" onclick="phrAgregarExtra()">+ Agregar (cuchareables, panqués, otro pastel…)</button>
+    <button type="button" class="primary" style="margin-top:10px;" onclick="guardarRegistroPH()">Guardar y mandar al local</button>
     <div class="hint" id="phr-msg" style="margin:6px 0 0;">${faltan ? `Faltan ${faltan} por marcar.` : ''}</div></div>`;
 }
 function phrMarcar(i, e){ const x = phReg.items[i]; x.estado = x.estado === e ? null : e; if(x.estado !== 'no') x.cambio = ''; pintarRegistroPH(); }
 function phrCambio(i, v){ phReg.items[i].cambio = v; pintarRegistroPH(); }
-function phrAgregarExtra(){ phReg.extras.push({ tam: 'chico', sabor: '' }); pintarRegistroPH(); }
-function phrExtra(i, k, v){ phReg.extras[i][k] = v; if(k === 'sabor') pintarRegistroPH(); }
+function phrCup(i, v){ const x = phReg.cups[i]; x.llevo = (x.llevo === v && v != null) ? null : (v == null || isNaN(v) ? null : Math.max(0, Math.round(v))); pintarRegistroPH(); }
+function phrAgregarExtra(){ phReg.extras.push({ cat: 'individuales', tam: '', sabor: '', cant: 1 }); pintarRegistroPH(); }
+function phrExtra(i, k, v){
+  const x = phReg.extras[i];
+  if(k === 'tipo'){ const [c, t] = v.split('|'); x.cat = c; x.tam = t || ''; x.sabor = ''; pintarRegistroPH(); return; }
+  if(k === 'cant'){ x.cant = Math.max(1, parseInt(v, 10) || 1); return; }
+  x[k] = v;
+}
 function phrQuitarExtra(i){ phReg.extras.splice(i, 1); pintarRegistroPH(); }
 async function guardarRegistroPH(){
   const msg = document.getElementById('phr-msg');
   const contestados = phReg.items.filter(x=> x.estado === 'si' || (x.estado === 'no' && x.cambio));
-  const llevados = [
-    ...contestados.map(x=> ({ tam: x.tam, sabor: x.estado === 'si' ? x.sabor : (x.cambio === 'ninguno' ? '' : x.cambio) })),
-    ...phReg.extras.filter(x=> x.sabor)
-  ];
+  const pastelesLlevados = contestados.map(x=> ({ tam: x.tam, sabor: x.estado === 'si' ? x.sabor : (x.cambio === 'ninguno' ? '' : x.cambio) }))
+    .concat(phReg.extras.filter(x=> x.cat === 'pasteles' && x.sabor).flatMap(x=> Array.from({ length: x.cant }, ()=> ({ tam: x.tam, sabor: x.sabor }))));
+  const cupsC = phReg.cups.filter(x=> x.llevo != null);
+  const sugerido = phrContar(contestados); sugerido.cupcakes = {}; cupsC.forEach(x=> sugerido.cupcakes[x.sabor] = x.sug);
+  const llevado = phrContar(pastelesLlevados); llevado.cupcakes = {}; cupsC.forEach(x=>{ if(x.llevo > 0) llevado.cupcakes[x.sabor] = x.llevo; });
+  phReg.extras.filter(x=> x.cat === 'cupcakes' && x.sabor).forEach(x=> llevado.cupcakes[x.sabor] = (llevado.cupcakes[x.sabor] || 0) + x.cant);
+  // Lo que se manda al local: cat|producto|tam -> cantidad
+  const mandar = {};
+  const sumar = (cat, prod, tam, q)=>{ if(prod && q > 0){ const k = cat + '|' + prod + '|' + (tam || ''); mandar[k] = (mandar[k] || 0) + q; } };
+  ['mini', 'chico'].forEach(t=> Object.entries(llevado[t]).forEach(([n, q])=> sumar('pasteles', n, t, q)));
+  Object.entries(llevado.cupcakes).forEach(([n, q])=> sumar('cupcakes', n, '', q));
+  phReg.extras.filter(x=> x.cat !== 'pasteles' && x.cat !== 'cupcakes' && x.sabor).forEach(x=> sumar(x.cat, x.sabor, '', x.cant));
   const { data: u } = await sb.auth.getUser();
-  const { error } = await sb.from('pronostico_registro').upsert({ fecha: phReg.fecha,
-    sugerido: phrContar(contestados), llevado: phrContar(llevados),
-    detalle: { items: phReg.items, extras: phReg.extras }, registrado_por: u && u.user ? u.user.id : null, updated_at: new Date().toISOString() }, { onConflict: 'fecha' });
+  const yo = u && u.user ? u.user.id : null;
+  const { error } = await sb.from('pronostico_registro').upsert({ fecha: phReg.fecha, sugerido, llevado,
+    detalle: { items: phReg.items, cups: phReg.cups, extras: phReg.extras }, registrado_por: yo, updated_at: new Date().toISOString() }, { onConflict: 'fecha' });
   if(error){ msg.textContent = 'No se pudo guardar: ' + error.message; return; }
-  const faltan = phReg.items.length - contestados.length;
-  msg.textContent = 'Guardado.' + (faltan ? ` Faltan ${faltan} por marcar; puedes volver a guardar después.` : '');
+  // Envíos del día: se agrega lo nuevo y se quita lo que ya no va (solo lo que el local todavía no confirma)
+  const { data: envs, error: e2 } = await sb.from('envios_local').select('*').eq('fecha', phReg.fecha).in('estado', ['enviado', 'recibido', 'rechazado']).is('nota', null);
+  if(e2){ msg.textContent = 'Se guardó, pero no se pudo mandar al local: ' + e2.message; return; }
+  const ya = {}; (envs || []).forEach(e=>{ const k = e.cat + '|' + e.producto + '|' + (e.tam || ''); (ya[k] = ya[k] || []).push(e); });
+  const ops = [];
+  new Set([...Object.keys(mandar), ...Object.keys(ya)]).forEach(k=>{
+    const quiero = mandar[k] || 0, lista = ya[k] || [];
+    const tengo = lista.reduce((a, e)=> a + Number(e.cantidad), 0);   // lo mandado (aunque en el local hayan recibido menos)
+    let dif = quiero - tengo;
+    if(dif > 0){ const [cat, producto, tam] = k.split('|'); ops.push(sb.from('envios_local').insert({ fecha: phReg.fecha, cat, producto, tam, cantidad: dif, enviado_por: yo })); }
+    else if(dif < 0) lista.filter(e=> e.estado === 'enviado').forEach(e=>{
+      if(dif >= 0) return;
+      const quita = Math.min(Number(e.cantidad), -dif); dif += quita;
+      ops.push(quita >= Number(e.cantidad) ? sb.from('envios_local').delete().eq('id', e.id).eq('estado', 'enviado') : sb.from('envios_local').update({ cantidad: Number(e.cantidad) - quita }).eq('id', e.id).eq('estado', 'enviado'));
+    });
+  });
+  const res = await Promise.all(ops);
+  const fallo = res.find(r=> r.error);
+  const faltan = phReg.items.length - contestados.length + phReg.cups.filter(x=> x.llevo == null).length;
+  msg.textContent = fallo ? 'Se guardó, pero algo no se pudo mandar al local: ' + fallo.error.message
+    : 'Guardado y mandado al local.' + (faltan ? ` Faltan ${faltan} por marcar; puedes volver a guardar después.` : '');
+  cargarEnviosPH();
+}
+// Estado de lo mandado hoy y pasteles que regresaron a arreglar
+async function cargarEnviosPH(){
+  const box = document.getElementById('ph-envios'); if(!box) return;
+  const hace7 = new Date(); hace7.setDate(hace7.getDate() - 7);
+  const { data, error } = await sb.from('envios_local').select('*').or(`fecha.eq.${fechaHoyStr()},estado.eq.regresado`).gte('fecha', fechaStrDesdeDate(hace7)).order('id');
+  if(error || !data || !data.length){ box.innerHTML = ''; return; }
+  const nom = e => (e.cat === 'pasteles' ? 'Pastel ' + (e.tam === 'mini' ? 'mini' : 'chico') + ' · ' : e.cat === 'cupcakes' ? 'Cupcakes · ' : '') + formatNombre(e.producto);
+  const reg = data.filter(e=> e.estado === 'regresado');
+  const hoy = data.filter(e=> e.fecha === fechaHoyStr() && ['enviado', 'recibido', 'rechazado'].includes(e.estado));
+  const est = e => e.estado === 'enviado' ? 'Falta que el local confirme' : e.estado === 'rechazado' ? 'El local dice que no llegó' : (Number(e.recibido) !== Number(e.cantidad) ? `Llegaron ${e.recibido}` : 'Llegó');
+  box.innerHTML = `<div class="hz-card"><h3 class="hz-h3">Mandado hoy al local</h3>
+    ${hoy.length ? hoy.map(e=> `<div class="phr-fila"><div class="phr-nom"><b>${e.cantidad}</b> ${escHtml(nom(e))}</div><div class="hint" style="margin:0;">${est(e)}</div></div>`).join('') : '<div class="hint" style="margin:0;">Todavía no se manda nada hoy.</div>'}
+    ${reg.length ? `<div class="phr-sub">Regresaron a arreglar</div>${reg.map(e=> `<div class="phr-fila"><div class="phr-nom"><b>${e.cantidad}</b> ${escHtml(nom(e))}${e.nota ? ' · ' + escHtml(e.nota) : ''}</div>
+      <button type="button" class="phr-b" onclick="reenviarArreglado(${e.id})">Ya se arregló, mandar otra vez</button></div>`).join('')}` : ''}</div>`;
+}
+async function reenviarArreglado(id){
+  const { data: e } = await sb.from('envios_local').select('*').eq('id', id).maybeSingle();
+  if(!e || e.estado !== 'regresado') return cargarEnviosPH();
+  const { data: u } = await sb.auth.getUser();
+  const r1 = await sb.from('envios_local').insert({ fecha: fechaHoyStr(), cat: e.cat, producto: e.producto, tam: e.tam, cantidad: e.cantidad, enviado_por: u && u.user ? u.user.id : null, nota: 'Arreglado (regresó roto)' });
+  if(r1.error){ alert('No se pudo: ' + r1.error.message); return; }
+  await sb.from('envios_local').update({ estado: 'arreglado' }).eq('id', id);
+  cargarEnviosPH();
+}
+
+// ---------- Cajas y bases (10, 12, 14 y 16 pulgadas) ----------
+async function cargarEmpaques(){
+  const box = document.getElementById('ph-empaques'); if(!box) return;
+  const { data, error } = await sb.from('empaques').select('*').order('tipo', { ascending: false }).order('medida');
+  if(error || !data || !data.length){ box.innerHTML = ''; return; }
+  const fila = tipo => data.filter(r=> r.tipo === tipo).map(r=> `<div class="emp-c"><label>${r.medida}"</label>
+      <input type="number" inputmode="numeric" min="0" id="emp_${r.tipo}_${r.medida}" value="${r.cantidad}">
+      <small>${r.cantidad <= r.minimo ? `<b>Quedan pocas</b> (aviso en ${r.minimo})` : `aviso en ${r.minimo}`}</small></div>`).join('');
+  const ult = data.reduce((m, r)=> r.updated_at > m ? r.updated_at : m, '');
+  box.innerHTML = `<div class="hz-card"><h3 class="hz-h3">Cajas y bases</h3>
+    <div class="hint" style="margin:0 0 8px;">Cuenta cuántas hay y guarda. Cuando quedan pocas le llega un aviso a la directora para comprar.</div>
+    <div class="phr-sub" style="margin-top:0;">Cajas</div><div class="emp-g">${fila('caja')}</div>
+    <div class="phr-sub">Bases</div><div class="emp-g">${fila('base')}</div>
+    <button type="button" class="primary" style="margin-top:10px;" onclick="guardarEmpaques()">Guardar conteo</button>
+    <div class="hint" id="emp-msg" style="margin:6px 0 0;">${ult ? 'Último conteo: ' + new Date(ult).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</div></div>`;
+}
+async function guardarEmpaques(){
+  const conteo = {};
+  document.querySelectorAll('#ph-empaques input[id^="emp_"]').forEach(el=>{ if(el.value !== '') conteo[el.id.slice(4)] = Math.max(0, parseInt(el.value, 10) || 0); });
+  const { error } = await sb.rpc('empaques_guardar', { p_conteo: conteo });
+  const msg = document.getElementById('emp-msg');
+  if(error){ msg.textContent = 'No se pudo guardar: ' + error.message; return; }
+  await cargarEmpaques();
+  document.getElementById('emp-msg').textContent = 'Conteo guardado.';
 }

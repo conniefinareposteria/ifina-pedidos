@@ -695,3 +695,10 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .phr-extra{ display:flex; gap:6px; align-items:center; }
 .phr-extra select{ flex:1; font-size:16px; }
 .phr-sub{ font-weight:700; margin:10px 0 0; text-align:left; }
+.phr-cant{ display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; }
+.phr-cant input, .phr-num{ width:70px; font-size:16px; text-align:center; }
+.emp-g{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+.emp-c{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+.emp-c label{ font-weight:700; }
+.emp-c input{ width:100%; max-width:90px; font-size:16px; text-align:center; }
+.emp-c small{ font-size:11px; text-align:center; }

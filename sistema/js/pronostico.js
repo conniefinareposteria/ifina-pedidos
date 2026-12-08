@@ -52,9 +52,15 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
     sb.from('pronostico_registro').select('fecha,sugerido,llevado').gte('fecha', desdeISO).lt('fecha', fechaObjetivo)
   ]);
   // Lo que de verdad se llevó contra lo sugerido (si la tabla no existe o no hay datos, no cambia nada)
-  const registros = (reg && !reg.error ? reg.data || [] : []).filter(r=> ['mini', 'chico'].some(t=> Object.keys((r.sugerido || {})[t] || {}).length));
+  const todosReg = reg && !reg.error ? reg.data || [] : [];
+  const registros = todosReg.filter(r=> ['mini', 'chico'].some(t=> Object.keys((r.sugerido || {})[t] || {}).length));
+  const regCup = todosReg.filter(r=> Object.keys((r.sugerido || {}).cupcakes || {}).length);
   const sumaObj = o => Object.values(o || {}).reduce((a, x)=> a + (Number(x) || 0), 0);
-  const aprende = { mini: { ajuste: 1, sabor: {} }, chico: { ajuste: 1, sabor: {} }, dias: registros.length };
+  const aprende = { mini: { ajuste: 1, sabor: {} }, chico: { ajuste: 1, sabor: {} }, cupcakes: 1, dias: registros.length };
+  if(regCup.length >= 3){
+    const s0 = regCup.reduce((a, r)=> a + sumaObj(r.sugerido.cupcakes), 0), l0 = regCup.reduce((a, r)=> a + sumaObj((r.llevado || {}).cupcakes), 0);
+    if(s0 > 0) aprende.cupcakes = Math.min(1.3, Math.max(0.8, l0 / s0));
+  }
   if(registros.length >= 3) ['mini', 'chico'].forEach(t=>{
     let sug = 0, lle = 0; const ps = {}, pl = {};
     registros.forEach(r=>{ const s0 = (r.sugerido || {})[t] || {}, l0 = (r.llevado || {})[t] || {};
@@ -148,7 +154,7 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   const cupcakes = {}, cupDetalle = {};
   // Total real del día (todos los sabores) y reparto por sabor según lo que vende cada uno
   const fracCup = fraccionQueFalta('cupcakes');
-  const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendencia * fracCup;
+  const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendencia * fracCup * aprende.cupcakes;
   const dCup = {}; activosCup.forEach(n=> dCup[n] = demanda('cupcakes', n, ''));
   const sumaCup = Object.values(dCup).reduce((a, x)=> a + x, 0) || 1;
   const escala = Math.min(1, totalCup / sumaCup);     // la suma por sabor infla: se ajusta al total real

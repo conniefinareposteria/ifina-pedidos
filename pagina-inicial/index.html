@@ -427,6 +427,9 @@ body.tecleando .barra{display:none}
 .loc-apartar b{display:block;font-size:24px;font-weight:500}
 .loc-apartar p{font-size:15px;line-height:1.5;color:var(--soft);margin:6px 0 14px}
 
+.loc-agendar{ background:#FBF6EE; border:1.5px solid #E7D9C3; border-radius:16px; padding:16px; margin:16px 0; text-align:left; }
+.loc-agendar p{ margin:6px 0 12px; line-height:1.45; }
+.loc-agendar .btn{ display:block; width:100%; text-align:center; }
 /* Aviso antes del WhatsApp del local */
 .aviso-local{ display:none; position:fixed; inset:0; z-index:9999; background:rgba(30,24,18,.55); align-items:center; justify-content:center; padding:20px; }
 .aviso-local.on{ display:flex; }
@@ -570,10 +573,16 @@ body.tecleando .barra{display:none}
     <div class="loc-act" id="loc-act"></div>
     <div id="loc-cont"><div class="cargando">Cargando…</div></div>
     <div class="loc-nota">Es lo que tenemos en vitrina en este momento y puede cambiar rápido.</div>
+    <!-- Este número es solo del local: para agendar, la página -->
+    <div class="loc-agendar">
+      <b class="serif">¿Quieres agendar un pastel para otra fecha?</b>
+      <p>Hazlo directo aquí en la página: eliges tu pastel, el tamaño y la fecha, lo agregas a tu pedido y lo envías. Así queda registrado y te confirmamos por WhatsApp.</p>
+      <button class="btn" type="button" onclick="avisoLocalAgendar()">Agendar mi pastel</button>
+    </div>
     <div class="loc-apartar">
-      <b class="serif">¿Se te antojó algo?</b>
-      <p>Escríbenos para apartártelo para hoy o para resolver cualquier duda. Por ahora los apartados se confirman por mensaje.</p>
-      <a class="btn wa" id="loc-wa" target="_blank" rel="noopener">Apartar o preguntar por WhatsApp</a>
+      <b class="serif">¿Se te antojó algo de la vitrina?</b>
+      <p>Este WhatsApp es <b>exclusivo del local</b>: para apartar lo que hay hoy en vitrina o preguntar por productos del local. Los pedidos para otra fecha se agendan en la página.</p>
+      <a class="btn wa" id="loc-wa" target="_blank" rel="noopener">WhatsApp del local (apartar de vitrina)</a>
       <!-- Mucha gente usaba este WhatsApp para agendar: antes de abrirlo se les recuerda dónde se agenda -->
       <div class="aviso-local" id="aviso-local" role="dialog" aria-modal="true" onclick="if(event.target === this) this.classList.remove('on')">
         <div class="aviso-local-caja">

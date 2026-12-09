@@ -201,29 +201,33 @@ function filaPedidoPOS(p, conFecha){
 const POS_EDITAR_ACTIVO = true;
 // ---- Resumen del día en el punto de venta: cada ticket con hora, lo que se llevó y lo que se pagó
 // "Esta semana": de lunes a hoy (el lunes solo el lunes; cada lunes empieza de cero). Solo para consultar: editar, solo los de hoy.
+// También se puede escoger un día de esta semana (como el calendario de pedidos).
 let rdModo = 'hoy';
 async function abrirResumenDiaPOS(modo){
-  rdModo = modo === 'semana' ? 'semana' : 'hoy';
   const hoyD = new Date(), lunes = new Date(hoyD); lunes.setDate(hoyD.getDate() - ((hoyD.getDay() + 6) % 7));
-  const desde = rdModo === 'semana' ? fechaStrDesdeDate(lunes) : fechaHoyStr();
+  const diasSemana = []; for(let d = new Date(lunes); fechaStrDesdeDate(d) <= fechaHoyStr(); d.setDate(d.getDate() + 1)) diasSemana.push(fechaStrDesdeDate(d));
+  rdModo = modo === 'semana' ? 'semana' : diasSemana.includes(modo) ? modo : 'hoy';
+  const unDia = rdModo === 'semana' ? null : rdModo === 'hoy' ? fechaHoyStr() : rdModo;
+  const desde = unDia || fechaStrDesdeDate(lunes), hasta = unDia || fechaHoyStr();
   const largo = d => { const t = d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1); };
-  document.getElementById('rd-sub').textContent = rdModo === 'semana' ? (desde === fechaHoyStr() ? largo(hoyD) : 'Del ' + largo(lunes).toLowerCase() + ' a hoy') : largo(hoyD);
+  document.getElementById('rd-sub').textContent = unDia ? largo(new Date(unDia + 'T12:00:00')) : (desde === fechaHoyStr() ? largo(hoyD) : 'Del ' + largo(lunes).toLowerCase() + ' a hoy');
   const lista = document.getElementById('rd-lista'), tot = document.getElementById('rd-totales');
   lista.className = 'loading'; lista.textContent = 'Cargando...'; tot.innerHTML = '';
   abrirModal('rd');
-  const { data, error } = await sb.from('ventas').select('*').gte('fecha', desde).lte('fecha', fechaHoyStr()).order('created_at', {ascending:false});
+  const { data, error } = await sb.from('ventas').select('*').gte('fecha', desde).lte('fecha', hasta).order('created_at', {ascending:false});
   if(error){ lista.className = 'empty'; lista.textContent = 'No se pudo cargar: ' + error.message; return; }
   const ventas = data || [];
   rdVentas = ventas;
+  const corto = f => { const t = new Date(f + 'T12:00:00').toLocaleDateString('es-MX', {weekday:'short', day:'numeric'}); return t.charAt(0).toUpperCase() + t.slice(1); };
   const chips = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-    <button type="button" class="chip ${rdModo === 'hoy' ? 'selected' : ''}" onclick="abrirResumenDiaPOS('hoy')">Hoy</button>
-    <button type="button" class="chip ${rdModo === 'semana' ? 'selected' : ''}" onclick="abrirResumenDiaPOS('semana')">Esta semana</button></div>`;
-  if(!ventas.length){ tot.innerHTML = chips; lista.className = 'empty'; lista.textContent = rdModo === 'semana' ? 'Todavía no hay ventas esta semana.' : 'Todavía no hay ventas hoy.'; return; }
+    ${diasSemana.map(f=> `<button type="button" class="chip ${unDia === f ? 'selected' : ''}" onclick="abrirResumenDiaPOS('${f}')">${f === fechaHoyStr() ? 'Hoy' : corto(f)}</button>`).join('')}
+    ${diasSemana.length > 1 ? `<button type="button" class="chip ${rdModo === 'semana' ? 'selected' : ''}" onclick="abrirResumenDiaPOS('semana')">Toda la semana</button>` : ''}</div>`;
+  if(!ventas.length){ tot.innerHTML = chips; lista.className = 'empty'; lista.textContent = rdModo === 'semana' ? 'Todavía no hay ventas esta semana.' : unDia === fechaHoyStr() ? 'Todavía no hay ventas hoy.' : 'No hubo ventas ese día.'; return; }
   const met = { efectivo:0, tarjeta:0, transferencia:0 };
   let cobrado = 0, nVentas = 0;
   ventas.forEach(v=>{ const t = Number(v.total)||0; cobrado += t; if(t > 0) nVentas++; repartoVenta(v, t).forEach(r=>{ if(r.m in met) met[r.m] += r.monto; }); });
   tot.innerHTML = chips + `<div class="totales-top" style="margin-bottom:14px;">
-    <div class="total-box"><div class="tb-label">${rdModo === 'semana' ? 'Cobrado en la semana' : 'Cobrado hoy'}</div><div class="tb-monto">${fmtDinero(cobrado)}</div><div class="tb-sub">${nVentas} ${nVentas === 1 ? 'venta' : 'ventas'}</div></div>
+    <div class="total-box"><div class="tb-label">${rdModo === 'semana' ? 'Cobrado en la semana' : unDia === fechaHoyStr() ? 'Cobrado hoy' : 'Cobrado ese día'}</div><div class="tb-monto">${fmtDinero(cobrado)}</div><div class="tb-sub">${nVentas} ${nVentas === 1 ? 'venta' : 'ventas'}</div></div>
     <div class="total-box caramelo"><div class="tb-label">Por método</div><div class="tb-sub" style="font-size:13.5px; line-height:1.6;">Efectivo ${fmtDinero(met.efectivo)}<br>Tarjeta ${fmtDinero(met.tarjeta)}<br>Transferencia ${fmtDinero(met.transferencia)}</div></div>
   </div>`;
   lista.className = '';

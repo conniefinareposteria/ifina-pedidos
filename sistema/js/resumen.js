@@ -117,7 +117,8 @@ function pintarResumen(){
   // Estado de resultados
   const ventas = t.total;
   const compras = R.compras.reduce((a, x)=> a + (Number(x.total) || 0), 0);
-  const factor = R.n / 30.4;
+  // Costos fijos completos del mes (son fijos): en periodos de más de un mes, se cuentan los meses que abarca
+  const meses = Math.max(1, Math.round(R.n / 30.4)), factor = meses;
   const fijos = R.fijos.map(f=> ({ c: f.concepto + (f.detalle ? ' · ' + f.detalle : ''), mes: (Number(f.costo_mensual) || 0) * (1 + (Number(f.prestacion) || 0)), m: (Number(f.costo_mensual) || 0) * (1 + (Number(f.prestacion) || 0)) * factor })).filter(f=> f.m > 0);
   const totFijos = fijos.reduce((a, f)=> a + f.m, 0);
   const gastosCaja = R.cierres.reduce((a, c)=> a + (Number((c.corte_caja || {}).gastos) || 0), 0);
@@ -132,8 +133,8 @@ function pintarResumen(){
     filaER('Vitrina / mostrador', t.mostrador.total, 'res-er-sub'),
     filaER('− Compras de insumos (tickets)', -compras),
     filaER('Después de compras', ventas - compras, 'res-er-res'),
-    ...fijos.map(f=> filaER('− ' + escHtml(f.c) + (R.n !== 30 ? ` <span class="hz-signo">(${fmtDinero(Math.round(f.mes))} al mes)</span>` : ''), -f.m, 'res-er-sub')),
-    filaER('− Costos fijos' + (R.n !== 30 ? ` <span class="hz-signo">(${R.n} días)</span>` : ''), -totFijos),
+    ...fijos.map(f=> filaER('− ' + escHtml(f.c), -f.m, 'res-er-sub')),
+    filaER('− Costos fijos' + ` <span class="hz-signo">(${meses === 1 ? 'del mes' : meses + ' meses'})</span>`, -totFijos),
     gastosCaja ? filaER('− Gastos pagados en la caja del local', -gastosCaja) : '',
     filaER('Utilidad del periodo', utilidad, 'res-er-final')
   ].join('');
@@ -181,7 +182,7 @@ function pintarResumen(){
     <div class="hz-dos res-arriba">
       <div class="hz-card"><h3 class="hz-h3">Estado de resultados</h3><div class="hint" style="margin:-6px 0 8px;">${rango}</div>
         <div class="res-er-fila res-er-cab"><span></span><span>Monto</span><span>%</span></div>${er}
-        <div class="hint" style="margin:10px 0 0;">Compras = tickets subidos en Compras. Costos fijos = los de Finanzas (mensuales), en proporción a los días del periodo: por ejemplo, en 9 días se cuenta 9/30 de cada uno.</div>
+        <div class="hint" style="margin:10px 0 0;">Compras = tickets subidos en Compras. Costos fijos = los de Finanzas, completos del mes (aunque el periodo sea de menos días). Si la utilidad sale negativa a medio mes, es lo que falta vender para cubrirlos.</div>
         ${t.pedidos.domicilio > 0 ? `<div class="hint" style="margin:6px 0 0;">Aparte se cobraron <b>${fmtDinero(Math.round(t.pedidos.domicilio))}</b> de servicio a domicilio. Es del repartidor: no cuenta como venta ni utilidad (ver Domicilios).</div>` : ''}</div>
       <div class="hz-card"><h3 class="hz-h3">Ventas del periodo</h3><div class="hint" style="margin:-6px 0 8px;">${porDia ? 'Por día' : 'Por mes'} · toca una barra para ${porDia ? 'abrir ese día en el Historial' : 'ver el detalle'}</div>
         <div class="res-fig"><svg id="res-graf"></svg></div>

@@ -426,6 +426,13 @@ body.tecleando .barra{display:none}
 .loc-apartar{margin-top:22px;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;text-align:center}
 .loc-apartar b{display:block;font-size:24px;font-weight:500}
 .loc-apartar p{font-size:15px;line-height:1.5;color:var(--soft);margin:6px 0 14px}
+
+/* Aviso antes del WhatsApp del local */
+.aviso-local{ display:none; position:fixed; inset:0; z-index:9999; background:rgba(30,24,18,.55); align-items:center; justify-content:center; padding:20px; }
+.aviso-local.on{ display:flex; }
+.aviso-local-caja{ background:#fff; border-radius:18px; padding:22px 20px; max-width:420px; width:100%; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+.aviso-local-caja p{ margin:0 0 12px; line-height:1.45; }
+.aviso-local-caja .btn{ display:block; width:100%; text-align:center; }
 </style>
 </head>
 <body>
@@ -567,6 +574,15 @@ body.tecleando .barra{display:none}
       <b class="serif">¿Se te antojó algo?</b>
       <p>Escríbenos para apartártelo para hoy o para resolver cualquier duda. Por ahora los apartados se confirman por mensaje.</p>
       <a class="btn wa" id="loc-wa" target="_blank" rel="noopener">Apartar o preguntar por WhatsApp</a>
+      <!-- Mucha gente usaba este WhatsApp para agendar: antes de abrirlo se les recuerda dónde se agenda -->
+      <div class="aviso-local" id="aviso-local" role="dialog" aria-modal="true" onclick="if(event.target === this) this.classList.remove('on')">
+        <div class="aviso-local-caja">
+          <p>¡Hola! 👋 Este WhatsApp es para ver qué tenemos hoy en el local o apartar algo de vitrina.</p>
+          <p>¿Quieres agendar un pastel? 🎂 Hazlo aquí en la página: eliges tu pastel, tamaño y fecha, y listo. O escríbenos a nuestro número de pedidos: <a href="https://wa.me/526671390756" target="_blank" rel="noopener">667 139 0756</a>.</p>
+          <button class="btn" type="button" onclick="avisoLocalAgendar()">Agendar mi pastel</button>
+          <a class="btn sec" id="aviso-local-wa" target="_blank" rel="noopener" style="margin-top:10px;" onclick="document.getElementById('aviso-local').classList.remove('on')">Solo quiero ver qué hay en el local</a>
+        </div>
+      </div>
       <a class="btn sec" id="loc-tel" href="tel:+526671437730" style="margin-top:10px;">Llamar al local · 667 143 7730</a>
     </div>
   </div>
@@ -1372,9 +1388,19 @@ function proximaApertura(){
   }
   return '';
 }
+// Antes de abrir el WhatsApp del local: aviso de que ese número no es para agendar pasteles
+function avisoLocal(e){ e.preventDefault(); document.getElementById('aviso-local').classList.add('on'); }
+function avisoLocalAgendar(){
+  document.getElementById('aviso-local').classList.remove('on');
+  cerrarTodo();
+  setTimeout(()=>{ const c = document.getElementById('catalogo'); if(c) c.scrollIntoView({ behavior: 'smooth' }); }, 350);
+}
 async function abrirLocal(){
   // Lo del local va al número del local (no al de pedidos)
-  document.getElementById('loc-wa').href = `https://wa.me/${WHATSAPP_LOCAL}?text=${encodeURIComponent('¡Hola! Vi lo que tienen hoy en el local y me gustaría apartar: ')}`;
+  const locWa = document.getElementById('loc-wa');
+  locWa.href = `https://wa.me/${WHATSAPP_LOCAL}?text=${encodeURIComponent('¡Hola! Vi lo que tienen hoy en el local y me gustaría apartar: ')}`;
+  locWa.onclick = avisoLocal;
+  document.getElementById('aviso-local-wa').href = `https://wa.me/${WHATSAPP_LOCAL}?text=${encodeURIComponent('Hola, quiero ver qué tienen disponible hoy en el local 😊')}`;
   document.querySelector('.loc-apartar').style.display = '';
   document.querySelector('.loc-nota').style.display = '';
   mostrar('hoja-local');

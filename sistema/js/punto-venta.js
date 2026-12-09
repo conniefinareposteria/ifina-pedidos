@@ -200,31 +200,41 @@ function filaPedidoPOS(p, conFecha){
 }
 const POS_EDITAR_ACTIVO = true;
 // ---- Resumen del día en el punto de venta: cada ticket con hora, lo que se llevó y lo que se pagó
-async function abrirResumenDiaPOS(){
-  const hoy = new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'});
-  document.getElementById('rd-sub').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
+// "Esta semana": de lunes a hoy (el lunes solo el lunes; cada lunes empieza de cero). Solo para consultar: editar, solo los de hoy.
+let rdModo = 'hoy';
+async function abrirResumenDiaPOS(modo){
+  rdModo = modo === 'semana' ? 'semana' : 'hoy';
+  const hoyD = new Date(), lunes = new Date(hoyD); lunes.setDate(hoyD.getDate() - ((hoyD.getDay() + 6) % 7));
+  const desde = rdModo === 'semana' ? fechaStrDesdeDate(lunes) : fechaHoyStr();
+  const largo = d => { const t = d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1); };
+  document.getElementById('rd-sub').textContent = rdModo === 'semana' ? (desde === fechaHoyStr() ? largo(hoyD) : 'Del ' + largo(lunes).toLowerCase() + ' a hoy') : largo(hoyD);
   const lista = document.getElementById('rd-lista'), tot = document.getElementById('rd-totales');
   lista.className = 'loading'; lista.textContent = 'Cargando...'; tot.innerHTML = '';
   abrirModal('rd');
-  const { data, error } = await sb.from('ventas').select('*').eq('fecha', fechaHoyStr()).order('created_at', {ascending:false});
+  const { data, error } = await sb.from('ventas').select('*').gte('fecha', desde).lte('fecha', fechaHoyStr()).order('created_at', {ascending:false});
   if(error){ lista.className = 'empty'; lista.textContent = 'No se pudo cargar: ' + error.message; return; }
   const ventas = data || [];
   rdVentas = ventas;
-  if(!ventas.length){ lista.className = 'empty'; lista.textContent = 'Todavía no hay ventas hoy.'; return; }
+  const chips = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+    <button type="button" class="chip ${rdModo === 'hoy' ? 'selected' : ''}" onclick="abrirResumenDiaPOS('hoy')">Hoy</button>
+    <button type="button" class="chip ${rdModo === 'semana' ? 'selected' : ''}" onclick="abrirResumenDiaPOS('semana')">Esta semana</button></div>`;
+  if(!ventas.length){ tot.innerHTML = chips; lista.className = 'empty'; lista.textContent = rdModo === 'semana' ? 'Todavía no hay ventas esta semana.' : 'Todavía no hay ventas hoy.'; return; }
   const met = { efectivo:0, tarjeta:0, transferencia:0 };
   let cobrado = 0, nVentas = 0;
   ventas.forEach(v=>{ const t = Number(v.total)||0; cobrado += t; if(t > 0) nVentas++; repartoVenta(v, t).forEach(r=>{ if(r.m in met) met[r.m] += r.monto; }); });
-  tot.innerHTML = `<div class="totales-top" style="margin-bottom:14px;">
-    <div class="total-box"><div class="tb-label">Cobrado hoy</div><div class="tb-monto">${fmtDinero(cobrado)}</div><div class="tb-sub">${nVentas} ${nVentas === 1 ? 'venta' : 'ventas'}</div></div>
+  tot.innerHTML = chips + `<div class="totales-top" style="margin-bottom:14px;">
+    <div class="total-box"><div class="tb-label">${rdModo === 'semana' ? 'Cobrado en la semana' : 'Cobrado hoy'}</div><div class="tb-monto">${fmtDinero(cobrado)}</div><div class="tb-sub">${nVentas} ${nVentas === 1 ? 'venta' : 'ventas'}</div></div>
     <div class="total-box caramelo"><div class="tb-label">Por método</div><div class="tb-sub" style="font-size:13.5px; line-height:1.6;">Efectivo ${fmtDinero(met.efectivo)}<br>Tarjeta ${fmtDinero(met.tarjeta)}<br>Transferencia ${fmtDinero(met.transferencia)}</div></div>
   </div>`;
   lista.className = '';
+  let diaAnt = '';
   lista.innerHTML = ventas.map(v=>{
     const items = v.items || [];
+    const cabDia = rdModo === 'semana' && v.fecha !== diaAnt ? (diaAnt = v.fecha, `<div class="rd-dia">${escHtml(largo(new Date(v.fecha + 'T12:00:00')))}</div>`) : '';
     const hora = v.created_at ? new Date(v.created_at).toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'}) : '';
     const esMerma = items.length && items.every(i=> i.merma);
     const soloCort = !esMerma && items.length && items.every(i=> i.tipo === 'local' && i.cortesia);
-    const editable = items.every(i=> i.tipo === 'local' && !i.merma);
+    const editable = v.fecha === fechaHoyStr() && items.every(i=> i.tipo === 'local' && !i.merma);
     const tag = !items.length ? 'Devuelto' : esMerma ? 'Merma' : soloCort ? 'Cortesía' : (Number(v.total)||0) <= 0 ? 'Entrega' : '';
     const lineas = items.map(i=>{
       if(i.tipo === 'local'){
@@ -235,7 +245,7 @@ async function abrirResumenDiaPOS(){
       return `<div class="rd-lin"><span>Pedido: ${escHtml(i.nombre || '')}${i.detalle ? ' · ' + escHtml(i.detalle) : ''} <i>(${que})</i></span><span>${fmtDinero(i.cobrado)}</span></div>`;
     }).join('');
     const desc = Number(v.descuento)||0;
-    return `<div class="rd-venta">
+    return cabDia + `<div class="rd-venta">
       <div class="rd-cab"><span><b>${hora}</b> · Folio ${folioLoc(v.id)}${tag ? `<span class="rd-tag">${tag}</span>` : ''}</span>
         <span><b>${fmtDinero(v.total)}</b>${v.metodo_pago ? ' · ' + escHtml(textoMetodoVenta(v)) : ''}</span></div>
       ${lineas}

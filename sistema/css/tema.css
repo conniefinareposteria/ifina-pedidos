@@ -702,3 +702,4 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .emp-c label{ font-weight:700; }
 .emp-c input{ width:100%; max-width:90px; font-size:16px; text-align:center; }
 .emp-c small{ font-size:11px; text-align:center; }
+.rd-dia{ font-weight:700; margin:14px 0 6px; text-align:left; }

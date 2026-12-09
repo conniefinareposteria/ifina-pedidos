@@ -241,6 +241,13 @@ async function cargarRegistroPH(fecha, hacer){
   }
   return reg;
 }
+// Tres secciones, cada una con su botón: las hacen personas distintas y cada quien manda lo suyo cuando acaba
+const PH_SECC = [
+  { k: 'pasteles', tit: 'Pasteles', cats: ['pasteles'], tipos: [['pasteles|mini', 'Pastel mini'], ['pasteles|chico', 'Pastel chico']] },
+  { k: 'cupcakes', tit: 'Cupcakes', cats: ['cupcakes'], tipos: [['cupcakes|', 'Cupcakes']] },
+  { k: 'otros', tit: 'Cuchareables y panqués', cats: ['individuales', 'panques'], tipos: [['individuales|', 'Cuchareables'], ['panques|', 'Panqués']] },
+];
+const phrSeccDe = cat => (PH_SECC.find(x=> x.cats.includes(cat)) || PH_SECC[2]).k;
 function pintarRegistroPH(){
   const box = document.getElementById('ph-registro'); if(!box || !phReg) return;
   const opc = (lista, sel) => lista.map(n=> `<option value="${escHtml(n)}" ${n === sel ? 'selected' : ''}>${escHtml(formatNombre(n))}</option>`).join('');
@@ -262,25 +269,33 @@ function pintarRegistroPH(){
         <button type="button" class="phr-b ${x.llevo === 0 ? 'sel' : ''}" onclick="phrCup(${i}, 0)">${x.llevo === 0 ? 'No se llevó (marcado)' : 'No hay'}</button>
         <label class="phr-cant">Otra cantidad <input type="number" inputmode="numeric" min="0" value="${x.llevo != null && x.llevo !== x.sug && x.llevo !== 0 ? x.llevo : ''}" onchange="phrCup(${i}, this.value === '' ? null : Number(this.value))"></label>
       </div></div>`).join('');
-  const extras = phReg.extras.map((x, i)=> `<div class="phr-fila"><div class="phr-extra">
-      <select onchange="phrExtra(${i},'tipo',this.value)">${PH_CATS.map(([k, t])=> `<option value="${k}" ${k === x.cat + '|' + (x.tam || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  const extrasDe = sec => phReg.extras.map((x, i)=> phrSeccDe(x.cat) !== sec.k ? '' : `<div class="phr-fila"><div class="phr-extra">
+      ${sec.tipos.length > 1 ? `<select onchange="phrExtra(${i},'tipo',this.value)">${sec.tipos.map(([k, t])=> `<option value="${k}" ${k === x.cat + '|' + (x.tam || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
       <select onchange="phrExtra(${i},'sabor',this.value)"><option value="">Producto…</option>${opc(phrLista(x.cat), x.sabor)}</select>
       <input type="number" inputmode="numeric" min="1" class="phr-num" value="${x.cant || 1}" onchange="phrExtra(${i},'cant',this.value)">
       <button type="button" class="phr-b" onclick="phrQuitarExtra(${i})">Quitar</button>
     </div></div>`).join('');
-  const faltan = phReg.items.filter(x=> !x.estado || (x.estado === 'no' && !x.cambio)).length + phReg.cups.filter(x=> x.llevo == null).length;
-  box.innerHTML = `<div class="hz-card"><h3 class="hz-h3">Mandar al local</h3>
-    <div class="hint" style="margin:0 0 8px;">Marca lo que de verdad se lleva. Si se llevó otro sabor, toca "No, otro" y escoge cuál. Cuchareables, panqués o pasteles de más: "+ Agregar". Al guardar, en el local les aparece para confirmar que llegó y se suma solo a su entrada (IN). Con esto el pronóstico también va aprendiendo.</div>
-    ${filas}${cups}
-    ${phReg.extras.length ? '<div class="phr-sub">Además se lleva</div>' + extras : ''}
-    <button type="button" class="btn-secundario" style="margin-top:8px;" onclick="phrAgregarExtra()">+ Agregar (cuchareables, panqués, otro pastel…)</button>
-    <button type="button" class="primary" style="margin-top:10px;" onclick="guardarRegistroPH()">Guardar y mandar al local</button>
-    <div class="hint" id="phr-msg" style="margin:6px 0 0;">${faltan ? `Faltan ${faltan} por marcar.` : ''}</div></div>`;
+  const faltanDe = sec => sec.k === 'pasteles' ? phReg.items.filter(x=> !x.estado || (x.estado === 'no' && !x.cambio)).length
+    : sec.k === 'cupcakes' ? phReg.cups.filter(x=> x.llevo == null).length : 0;
+  box.innerHTML = PH_SECC.map((sec, n)=>{
+    const lista = sec.k === 'pasteles' ? filas : sec.k === 'cupcakes' ? cups : '';
+    const ex = extrasDe(sec), faltan = faltanDe(sec);
+    return `<div class="hz-card"><h3 class="hz-h3">Mandar al local · ${sec.tit}</h3>
+    ${n === 0 ? '<div class="hint" style="margin:0 0 8px;">Cada sección se manda aparte, cuando quien la hace termina. Marca lo que de verdad se lleva; en el local les aparece para confirmar que llegó y se suma solo a su entrada (IN). Con esto el pronóstico también aprende.</div>' : ''}
+    ${lista || (sec.k !== 'otros' ? '<div class="hint" style="margin:0;">Hoy no hay sugerencia; agrega lo que se lleve.</div>' : '')}
+    ${ex ? (lista ? '<div class="phr-sub">Además se lleva</div>' : '') + ex : ''}
+    <button type="button" class="btn-secundario" style="margin-top:8px;" onclick="phrAgregarExtra('${sec.k}')">+ Agregar ${sec.k === 'pasteles' ? 'otro pastel' : sec.k === 'cupcakes' ? 'otros cupcakes' : 'cuchareables o panqués'}</button>
+    <button type="button" class="primary" style="margin-top:10px;" onclick="guardarRegistroPH('${sec.k}')">Mandar ${sec.tit.toLowerCase()} al local</button>
+    <div class="hint" id="phr-msg-${sec.k}" style="margin:6px 0 0;">${faltan ? `Faltan ${faltan} por marcar.` : ''}</div></div>`;
+  }).join('');
 }
 function phrMarcar(i, e){ const x = phReg.items[i]; x.estado = x.estado === e ? null : e; if(x.estado !== 'no') x.cambio = ''; pintarRegistroPH(); }
 function phrCambio(i, v){ phReg.items[i].cambio = v; pintarRegistroPH(); }
 function phrCup(i, v){ const x = phReg.cups[i]; x.llevo = (x.llevo === v && v != null) ? null : (v == null || isNaN(v) ? null : Math.max(0, Math.round(v))); pintarRegistroPH(); }
-function phrAgregarExtra(){ phReg.extras.push({ cat: 'individuales', tam: '', sabor: '', cant: 1 }); pintarRegistroPH(); }
+function phrAgregarExtra(sec){
+  const [cat, tam] = (PH_SECC.find(x=> x.k === sec) || PH_SECC[2]).tipos[sec === 'pasteles' ? 1 : 0][0].split('|');
+  phReg.extras.push({ cat, tam: tam || '', sabor: '', cant: 1 }); pintarRegistroPH();
+}
 function phrExtra(i, k, v){
   const x = phReg.extras[i];
   if(k === 'tipo'){ const [c, t] = v.split('|'); x.cat = c; x.tam = t || ''; x.sabor = ''; pintarRegistroPH(); return; }
@@ -288,8 +303,9 @@ function phrExtra(i, k, v){
   x[k] = v;
 }
 function phrQuitarExtra(i){ phReg.extras.splice(i, 1); pintarRegistroPH(); }
-async function guardarRegistroPH(){
-  const msg = document.getElementById('phr-msg');
+async function guardarRegistroPH(secK){
+  const sec = PH_SECC.find(x=> x.k === secK) || PH_SECC[0];
+  const msg = document.getElementById('phr-msg-' + sec.k);
   const contestados = phReg.items.filter(x=> x.estado === 'si' || (x.estado === 'no' && x.cambio));
   const pastelesLlevados = contestados.map(x=> ({ tam: x.tam, sabor: x.estado === 'si' ? x.sabor : (x.cambio === 'ninguno' ? '' : x.cambio) }))
     .concat(phReg.extras.filter(x=> x.cat === 'pasteles' && x.sabor).flatMap(x=> Array.from({ length: x.cant }, ()=> ({ tam: x.tam, sabor: x.sabor }))));
@@ -297,9 +313,9 @@ async function guardarRegistroPH(){
   const sugerido = phrContar(contestados); sugerido.cupcakes = {}; cupsC.forEach(x=> sugerido.cupcakes[x.sabor] = x.sug);
   const llevado = phrContar(pastelesLlevados); llevado.cupcakes = {}; cupsC.forEach(x=>{ if(x.llevo > 0) llevado.cupcakes[x.sabor] = x.llevo; });
   phReg.extras.filter(x=> x.cat === 'cupcakes' && x.sabor).forEach(x=> llevado.cupcakes[x.sabor] = (llevado.cupcakes[x.sabor] || 0) + x.cant);
-  // Lo que se manda al local: cat|producto|tam -> cantidad
+  // Lo que se manda al local de ESTA sección: cat|producto|tam -> cantidad
   const mandar = {};
-  const sumar = (cat, prod, tam, q)=>{ if(prod && q > 0){ const k = cat + '|' + prod + '|' + (tam || ''); mandar[k] = (mandar[k] || 0) + q; } };
+  const sumar = (cat, prod, tam, q)=>{ if(prod && q > 0 && sec.cats.includes(cat)){ const k = cat + '|' + prod + '|' + (tam || ''); mandar[k] = (mandar[k] || 0) + q; } };
   ['mini', 'chico'].forEach(t=> Object.entries(llevado[t]).forEach(([n, q])=> sumar('pasteles', n, t, q)));
   Object.entries(llevado.cupcakes).forEach(([n, q])=> sumar('cupcakes', n, '', q));
   phReg.extras.filter(x=> x.cat !== 'pasteles' && x.cat !== 'cupcakes' && x.sabor).forEach(x=> sumar(x.cat, x.sabor, '', x.cant));
@@ -308,8 +324,8 @@ async function guardarRegistroPH(){
   const { error } = await sb.from('pronostico_registro').upsert({ fecha: phReg.fecha, sugerido, llevado,
     detalle: { items: phReg.items, cups: phReg.cups, extras: phReg.extras }, registrado_por: yo, updated_at: new Date().toISOString() }, { onConflict: 'fecha' });
   if(error){ msg.textContent = 'No se pudo guardar: ' + error.message; return; }
-  // Envíos del día: se agrega lo nuevo y se quita lo que ya no va (solo lo que el local todavía no confirma)
-  const { data: envs, error: e2 } = await sb.from('envios_local').select('*').eq('fecha', phReg.fecha).in('estado', ['enviado', 'recibido', 'rechazado']).is('nota', null);
+  // Envíos del día de esta sección: se agrega lo nuevo y se quita lo que ya no va (solo lo que el local todavía no confirma)
+  const { data: envs, error: e2 } = await sb.from('envios_local').select('*').eq('fecha', phReg.fecha).in('cat', sec.cats).in('estado', ['enviado', 'recibido', 'rechazado']).is('nota', null);
   if(e2){ msg.textContent = 'Se guardó, pero no se pudo mandar al local: ' + e2.message; return; }
   const ya = {}; (envs || []).forEach(e=>{ const k = e.cat + '|' + e.producto + '|' + (e.tam || ''); (ya[k] = ya[k] || []).push(e); });
   const ops = [];
@@ -328,9 +344,9 @@ async function guardarRegistroPH(){
   });
   const res = await Promise.all(ops);
   const fallo = res.find(r=> r.error);
-  const faltan = phReg.items.length - contestados.length + phReg.cups.filter(x=> x.llevo == null).length;
+  const faltan = sec.k === 'pasteles' ? phReg.items.length - contestados.length : sec.k === 'cupcakes' ? phReg.cups.filter(x=> x.llevo == null).length : 0;
   msg.textContent = fallo ? 'Se guardó, pero algo no se pudo mandar al local: ' + fallo.error.message
-    : 'Guardado y mandado al local.' + (faltan ? ` Faltan ${faltan} por marcar; puedes volver a guardar después.` : '');
+    : (Object.keys(mandar).length || ops.length ? 'Mandado al local.' : 'Guardado (no hay nada que mandar).') + (faltan ? ` Faltan ${faltan} por marcar; puedes volver a mandar después.` : '');
   cargarEnviosPH();
 }
 // Estado de lo mandado hoy y pasteles que regresaron a arreglar

@@ -1238,8 +1238,16 @@ function navidenaPorFecha(){
   aviso.hidden = false;
   return sinPrecio.length > 0;
 }
+// Días sin pedidos en línea (mes-día, cualquier año)
+const DIAS_CERRADOS = ['12-25', '12-26', '01-01'];
 function revisarFechaPedido(){
   const fecha = document.getElementById('pd-fecha').value, aviso = document.getElementById('pd-aviso-fecha');
+  if(fecha && DIAS_CERRADOS.includes(fecha.slice(5))){
+    const bonita = new Date(fecha + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
+    aviso.innerHTML = `<b>El ${bonita} no tenemos entregas</b>Los días 25 y 26 de diciembre y el 1 de enero no tomamos pedidos. Por favor escoge otra fecha.`;
+    aviso.hidden = false;
+    return true;
+  }
   if(!fechaMuyPronto(fecha)){ aviso.hidden = true; aviso.innerHTML = ''; return false; }
   const bonita = new Date(fecha + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
   const texto = `¡Hola! Quisiera un pedido para el ${bonita}. ¿Todavía me lo pueden hacer?`;
@@ -1265,7 +1273,7 @@ async function enviarPedido(){
   if(!nombre){ msg.textContent = 'Escribe tu nombre.'; return; }
   if(tel.replace(/\D/g,'').length < 10){ msg.textContent = 'Escribe un teléfono de 10 dígitos.'; return; }
   if(!fecha){ msg.textContent = 'Elige la fecha de entrega.'; return; }
-  if(revisarFechaPedido()){ msg.textContent = 'Para esa fecha escríbenos o márcanos (arriba están los botones).'; document.getElementById('pd-aviso-fecha').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+  if(revisarFechaPedido()){ msg.textContent = DIAS_CERRADOS.includes(fecha.slice(5)) ? 'Ese día no tenemos entregas: escoge otra fecha.' : 'Para esa fecha escríbenos o márcanos (arriba están los botones).'; document.getElementById('pd-aviso-fecha').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
   if(navidenaPorFecha()){ msg.textContent = 'Del 22 al 24 de diciembre solo pasteles con diseño navideño (mira el aviso de la fecha).'; document.getElementById('pd-aviso-nav').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
   if(!entrega){ msg.textContent = 'Indica si recoges o es a domicilio.'; return; }
   if(entrega==='domicilio' && faltaDir.length){ msg.textContent = 'A la dirección le falta ' + faltaDir.join(', ') + '.'; return; }

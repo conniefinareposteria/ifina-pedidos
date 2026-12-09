@@ -125,6 +125,10 @@ function armarTicketXML(t){
     + (pago ? `<text>${tkTexto(tkBloque(pago))}</text>` : '')
     + '<feed line="1"/><text align="center" dw="true" dh="true" em="true"/>' + `<text>${tkTexto('¡Muchas gracias!\n')}</text>`
     + '<text dw="false" dh="false"/><feed line="1"/>' + `<text>${tkTexto('¡Que lo disfrutes!\n')}</text>` + '<text em="false"/>'
+    // Página web al final, con QR para abrirla con la cámara
+    + '<feed line="1"/>' + `<text>${tkTexto('Agenda tu próximo pastel en\n')}</text>`
+    + '<text em="true"/>' + `<text>${tkTexto('conniereposteria.com\n')}</text>` + '<text em="false"/><feed line="1"/>'
+    + '<symbol type="qrcode_model_2" level="level_m" width="6" size="0">https://conniereposteria.com</symbol>'
 
     + '<feed line="3"/><cut type="feed"/>'
     + '</epos-print></s:Body></s:Envelope>';

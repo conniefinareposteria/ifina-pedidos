@@ -430,6 +430,7 @@ body.tecleando .barra{display:none}
 .loc-agendar{ background:#FBF6EE; border:1.5px solid #E7D9C3; border-radius:16px; padding:16px; margin:16px 0; text-align:left; }
 .loc-agendar p{ margin:6px 0 12px; line-height:1.45; }
 .loc-agendar .btn{ display:block; width:100%; text-align:center; }
+.aviso-nav{ background:#FBF6EE; border:1.5px solid #C9A46A; border-radius:12px; padding:12px 14px; margin:8px 0 12px; line-height:1.45; font-size:14px; }
 /* Aviso antes del WhatsApp del local */
 .aviso-local{ display:none; position:fixed; inset:0; z-index:9999; background:rgba(30,24,18,.55); align-items:center; justify-content:center; padding:20px; }
 .aviso-local.on{ display:flex; }
@@ -551,7 +552,7 @@ body.tecleando .barra{display:none}
     </div>
     <div id="hp-nav-wrap" style="display:none">
       <div class="caps lbl">¿Lo quieres con decoración navideña?</div>
-      <div class="desc" style="margin:-4px 0 10px">Es en lugar de la corona: el pastel lleva una u otra.</div>
+      <div class="desc" style="margin:-4px 0 10px">Es en lugar de la corona: el pastel lleva una u otra. Del 22 al 24 de diciembre solo hacemos pasteles con diseño navideño.</div>
       <div class="ch" id="hp-nav"></div>
     </div>
     <div id="hp-base-wrap" style="display:none">
@@ -608,8 +609,9 @@ body.tecleando .barra{display:none}
     <input id="pd-tel" type="tel" inputmode="tel" placeholder="Celular con WhatsApp" autocomplete="tel" maxlength="20" style="margin-bottom:4px">
     <div class="nota-tel">Escribe el celular con el WhatsApp desde el que nos vas a mandar el pedido. Por ahí te daremos seguimiento.</div>
     <div class="caps lbl" style="margin-top:6px">Fecha de entrega</div>
-    <input id="pd-fecha" type="date" onchange="revisarFechaPedido()">
+    <input id="pd-fecha" type="date" onchange="revisarFechaPedido(); navidenaPorFecha()">
     <div class="aviso-fecha" id="pd-aviso-fecha" hidden></div>
+    <div class="aviso-nav" id="pd-aviso-nav" hidden></div>
     <div class="ch" id="pd-entrega" style="margin-bottom:10px">
       <button data-v="recoger">Recojo en el local</button>
       <button data-v="domicilio">A domicilio</button>
@@ -1199,6 +1201,43 @@ function fechaMuyPronto(fecha){
   const f = new Date(fecha + 'T00:00:00');
   return Math.round((f - hoy) / 86400000) < DIAS_MINIMOS;
 }
+// Del 22 al 24 de diciembre solo se hacen pasteles con diseño navideño: se agrega sola la decoración (con su precio)
+function fechaSoloNavidena(f){ return /-12-2[234]$/.test(String(f || '')); }
+function precioNavidenaTam(tamano){
+  const t = String(tamano||'').toLowerCase();
+  const r = (D.extras||[]).find(x=> x.clave==='navidena' && String(x.tamano).toLowerCase()===t);
+  return r ? Number(r.precio)||0 : null;
+}
+function navidenaPorFecha(){
+  const aviso = document.getElementById('pd-aviso-nav');
+  const fecha = document.getElementById('pd-fecha').value, solo = fechaSoloNavidena(fecha);
+  const sinPrecio = [];
+  carrito.forEach(it=>{
+    if(it.tipo !== 'pastel' || !it.datos) return;
+    const d = it.datos;
+    if(solo && !d.deco_navidena){
+      const pn = precioNavidenaTam(d.tamano);
+      if(pn == null){ sinPrecio.push(it.titulo + ' (' + nombreBonito(d.tamano) + ')'); return; }
+      // va en lugar de la corona: si la corona se cobraba, se quita ese cobro
+      const corCobrada = d.corona === 'ambar' ? precioCorona('ambar', String(d.tamano||'').toLowerCase()==='mini'?'mini':'normal') || 0 : 0;
+      it.datos = { ...d, deco_navidena: true, deco_navidena_precio: pn, nav_auto: true, corona_antes: d.corona, cor_cobrada: corCobrada, corona: null };
+      it.precio = it.precio + pn - corCobrada;
+      it.detalle = String(it.detalle||'').replace(/ · (corona incluida|corona ámbar|sin corona)/, '') + ' · decoración navideña';
+    } else if(!solo && d.nav_auto){
+      // cambió a otra fecha: se quita lo que se puso solo
+      it.precio = it.precio - (Number(d.deco_navidena_precio)||0) + (Number(d.cor_cobrada)||0);
+      it.detalle = String(it.detalle||'').replace(' · decoración navideña', '');
+      const { deco_navidena, deco_navidena_precio, nav_auto, corona_antes, cor_cobrada, ...resto } = d;
+      it.datos = { ...resto, corona: corona_antes };
+    }
+  });
+  actualizarBarra();
+  if(!solo){ aviso.hidden = true; aviso.innerHTML = ''; return; }
+  aviso.innerHTML = '<b>Del 22 al 24 de diciembre solo hacemos pasteles con diseño navideño.</b> A tus pasteles se les agregó la decoración navideña (va en lugar de la corona) y ya está sumada en el total.'
+    + (sinPrecio.length ? `<br><br>Estos no se pueden hacer con diseño navideño para esa fecha: ${sinPrecio.map(esc).join(', ')}. Quítalos o escoge otra fecha.` : '');
+  aviso.hidden = false;
+  return sinPrecio.length > 0;
+}
 function revisarFechaPedido(){
   const fecha = document.getElementById('pd-fecha').value, aviso = document.getElementById('pd-aviso-fecha');
   if(!fechaMuyPronto(fecha)){ aviso.hidden = true; aviso.innerHTML = ''; return false; }
@@ -1227,6 +1266,7 @@ async function enviarPedido(){
   if(tel.replace(/\D/g,'').length < 10){ msg.textContent = 'Escribe un teléfono de 10 dígitos.'; return; }
   if(!fecha){ msg.textContent = 'Elige la fecha de entrega.'; return; }
   if(revisarFechaPedido()){ msg.textContent = 'Para esa fecha escríbenos o márcanos (arriba están los botones).'; document.getElementById('pd-aviso-fecha').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+  if(navidenaPorFecha()){ msg.textContent = 'Del 22 al 24 de diciembre solo pasteles con diseño navideño (mira el aviso de la fecha).'; document.getElementById('pd-aviso-nav').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
   if(!entrega){ msg.textContent = 'Indica si recoges o es a domicilio.'; return; }
   if(entrega==='domicilio' && faltaDir.length){ msg.textContent = 'A la dirección le falta ' + faltaDir.join(', ') + '.'; return; }
 

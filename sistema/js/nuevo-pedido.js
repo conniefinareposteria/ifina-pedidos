@@ -141,8 +141,12 @@ function actualizarCoronaUI(){
 function actualizarNavidenaUI(){
   const wrap = document.getElementById('navidena-wrap');
   const tamano = document.getElementById('sel-tamano').value;
+  const obligatoria = !pedidoEnEdicion && categoriaActual === 'pastel' && fechaNavidenaObligatoria(document.getElementById('fecha_entrega').value);
+  if(obligatoria && tamano) navidenaQuiere = 'si';
   const ver = categoriaActual === 'pastel' && !!tamano && (navidenaActiva() || navidenaQuiere === 'si');
   wrap.style.display = ver ? 'block' : 'none';
+  document.querySelector('#navidena-chips [data-nav="no"]').style.display = obligatoria ? 'none' : '';
+  document.getElementById('navidena-label').textContent = obligatoria ? 'Decoración navideña (obligatoria del 22 al 24 de diciembre; va en lugar de la corona)' : '¿Lleva decoración navideña?';
   if(!ver){ if(!navidenaActiva()) navidenaQuiere = null; return; }
   const pr = precioNavidena(tamano);
   document.querySelector('#navidena-chips [data-nav="si"]').textContent = pr === null ? 'Sí (precio a mano)' : `Sí (+${fmtDinero(pr)})`;
@@ -631,6 +635,15 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
   let hora = document.getElementById('hora_entrega').value;
   if(!hora) hora = '11:00';
   const fecha_entrega = new Date(`${fecha}T${hora}:00`).toISOString();
+  // Del 22 al 24 de diciembre: todos los pasteles con decoración navideña (los que se agregaron antes de poner la fecha también)
+  if(!pedidoEnEdicion && fechaNavidenaObligatoria(fecha)){
+    const sinNav = productos.filter(x=> x.categoria === 'pastel' && !x.deco_navidena);
+    if(sinNav.length){
+      msg.className = 'msg err';
+      msg.textContent = 'Del 22 al 24 de diciembre todos los pasteles llevan decoración navideña. Quita y vuelve a agregar: ' + sinNav.map(x=> 'Pastel ' + formatNombre(x.tamano_o_sabor) + ' ' + formatNombre(x.sabor)).join(', ') + '.';
+      return;
+    }
+  }
 
   if(!pedidoEnEdicion && !pagoDadoActual){
     msg.className = 'msg err';
@@ -804,6 +817,10 @@ function leerProductoActual(){
       }
     }
     if(navidenaActiva() && !navidenaQuiere && !pedidoEnEdicion) return { err: 'Indica si el pastel lleva decoración navideña.' };
+    if(!pedidoEnEdicion && fechaNavidenaObligatoria(document.getElementById('fecha_entrega').value)){
+      if(navidenaQuiere !== 'si') return { err: 'Del 22 al 24 de diciembre todos los pasteles llevan decoración navideña.' };
+      if(coronaQuiere === 'si') return { err: 'Del 22 al 24 de diciembre llevan decoración navideña en lugar de corona: en corona marca "No".' };
+    }
     if(navidenaQuiere === 'si' && precioNavidena(tamano_o_sabor) === null && !(Number(document.getElementById('precio').value) > 0))
       return { err: 'Lleva decoración navideña en un tamaño sin precio: escribe el precio total.' };
     if(decoradoActual === 'si'){
@@ -1011,3 +1028,6 @@ async function borrarPedidoEnEdicion(){
   if(!data || !data.length){ msg.className = 'msg err'; msg.textContent = 'No se borró. Revisa que ya se haya corrido el SQL de permisos para editar pedidos.'; return; }
   terminarEdicionPedido();
 }
+
+// Al cambiar la fecha: del 22 al 24 de diciembre la decoración navideña se pone sola (y se cobra)
+document.getElementById('fecha_entrega').addEventListener('change', ()=>{ actualizarNavidenaUI(); recalcularPrecioPastel(); });

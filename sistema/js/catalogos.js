@@ -83,6 +83,8 @@ function navidenaActiva(){
   const hoy = fechaStrDesdeDate(new Date());
   return extrasTemporada.some(r=> r.clave === 'navidena' && (!r.desde || r.desde <= hoy) && (!r.hasta || r.hasta >= hoy));
 }
+// Del 22 al 24 de diciembre todos los pasteles llevan decoración navideña (obligatoria, con su precio)
+function fechaNavidenaObligatoria(f){ return /-12-2[234]$/.test(String(f || '')); }
 // Precio según el tamaño (null = ese tamaño no tiene precio: se escribe a mano)
 function precioNavidena(tamano){
   const r = extrasTemporada.find(x=> x.clave === 'navidena' && String(x.tamano).toLowerCase() === String(tamano || '').toLowerCase());

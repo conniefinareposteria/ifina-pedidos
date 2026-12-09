@@ -153,7 +153,10 @@ function pintarPedidosPorDia(data, cont){
       const falta = Math.max(0, total - pagado);
       const metodos = [Number(p.anticipo) > 0 ? p.metodo_pago : '', Number(p.pago_entrega) > 0 ? p.metodo_entrega : '', ...pagosDe(p).map(x=>x.metodo)].filter(Boolean).map(formatNombre);
       const metodo = metodos.length ? `<span class="sub">${esc([...new Set(metodos)].join(' + '))}</span>` : '';
-      const faltaHtml = (falta <= 0 ? '<span class="falta-ok">✓ Pagado</span>' : `<span class="falta-pend">${dinero(falta)}</span>`) + (p.entregado ? '<span class="sub">Entregado</span>' : '');
+      // Falta por pagar y paga (o va a pagar) por transferencia: liga directa al chat del cliente pidiendo el comprobante
+      const porTransf = falta > 0 && !p.entregado && (!metodos.length || [p.metodo_pago, p.metodo_entrega, ...pagosDe(p).map(x=> x.metodo)].some(m=> /transfer/i.test(m || '')));
+      const waCobro = porTransf && puede('pedidos_editar') ? waComprobanteHtml(p, producto, tamano) : '';
+      const faltaHtml = (falta <= 0 ? '<span class="falta-ok">✓ Pagado</span>' : `<span class="falta-pend">${dinero(falta)}</span>`) + (p.entregado ? '<span class="sub">Entregado</span>' : '') + waCobro;
 
       pedidosPorId[p.id] = p;
       filas += `
@@ -448,4 +451,16 @@ window.onload = () => {
   const w = window.open('', '_blank');
   if(!w){ alert('Permite las ventanas emergentes para poder imprimir.'); return; }
   w.document.open(); w.document.write(html); w.document.close();
+}
+
+// WhatsApp al cliente para pedirle el comprobante (abre su chat directo con el mensaje escrito; se envía desde WhatsApp)
+function waComprobanteHtml(p, producto, tamano){
+  let tel = String(p.telefono || '').replace(/\D/g, '');
+  if(tel.length === 10) tel = '52' + tel;
+  if(tel.length < 12) return '';
+  const nombre = String(p.nombre_cliente || '').trim().split(/\s+/)[0] || '';
+  const que = p.categoria === 'pastel' ? `pastel ${tamano.toLowerCase()} de ${formatNombre(p.sabor)}` : producto.toLowerCase();
+  const dia = p.fecha_entrega ? new Date(p.fecha_entrega).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const texto = `Hola${nombre ? ' ' + nombre : ''}, te hablo de Connie Repostería por tu pedido${p.folio ? ' ' + folioPed(p.folio) : ''} (${que}${dia ? ' para el ' + dia : ''}). ¿Nos puedes mandar el comprobante de la transferencia, por favor? ¡Gracias!`;
+  return `<a class="wa-cobro" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp: pedir comprobante</a>`;
 }

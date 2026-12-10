@@ -23,6 +23,8 @@
 
 const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
+const PRON_ABUNDANCIA_CUP = 1.25;   // vitrina llena: 25% más de lo que se vende (lo que sobra aguanta al día siguiente)
+const PRON_MIN_VITRINA_CUP = 4;     // mínimo por sabor al abrir (menos en domingo)
 const PRON_Z_CUP = 0.85;   // reserva = 0.85 × lo que varía la venta del sabor (cubre como 80% de los días sin que se acabe)
 const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4, PRON_MIN_DOMINGO = 2;
 // Siempre tiene que haber (en mini y en chico): se reconocen por el betún del catálogo
@@ -187,7 +189,9 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
     // quedarse sin él; si es parejo, casi nada extra). Así el último cliente todavía encuentra variedad.
     const res = Math.round(PRON_Z_CUP * variacionCup(n) * escala * tendCup * fracCup);
     cupDetalle[n + '|reserva'] = res;
-    cupcakes[n] = fracCup > 0 ? Math.max(minCup, Math.ceil(d + res)) : 0;
+    // Vitrina abundante: los cupcakes aguantan 2 días, lo que sobra se vende mañana. Solo el domingo (mañana se cierra) se lleva justo.
+    const holgura = dow === 0 ? 1.1 : PRON_ABUNDANCIA_CUP;
+    cupcakes[n] = fracCup > 0 ? Math.max(dow === 0 ? minCup : Math.max(minCup, PRON_MIN_VITRINA_CUP * (fracCup >= 0.5 ? 1 : 0.5)), Math.round(d * holgura + res)) : 0;
     cupDetalle[n] = d;
   });
 

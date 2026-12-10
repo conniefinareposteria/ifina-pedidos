@@ -23,7 +23,7 @@
 
 const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
-const PRON_RESERVA_CUP = 2;   // cupcakes de más por sabor para que haya variedad hasta el cierre
+const PRON_Z_CUP = 0.85;   // reserva = 0.85 × lo que varía la venta del sabor (cubre como 80% de los días sin que se acabe)
 const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4, PRON_MIN_DOMINGO = 2;
 // Siempre tiene que haber (en mini y en chico): se reconocen por el betún del catálogo
 const PRON_SIEMPRE = [
@@ -169,15 +169,25 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   const promCup = diasAbiertos.reduce((a, f)=> a + cupDe(f), 0) / (diasAbiertos.length || 1);
   const tendCup = ult7.length >= 4 && promCup > 0 ? Math.min(1.5, Math.max(0.7, Math.max(tendencia, (ult7.reduce((a, f)=> a + cupDe(f), 0) / ult7.length) / promCup))) : tendencia;
   const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendCup * fracCup * aprende.cupcakes;
+  // Cuánto varía la venta diaria de un sabor (desviación, últimas 4 semanas, solo días que había)
+  function variacionCup(n){
+    const k = 'cupcakes|' + n + '|';
+    const xs = diasAbiertos.filter(f=> (hoy - new Date(f + 'T12:00:00')) <= 28 * 864e5 && habia(f, 'cupcakes', n, '', k)).map(f=> vendAj(f, k));
+    if(xs.length < 4) return 0;
+    const m = xs.reduce((a, x)=> a + x, 0) / xs.length;
+    return Math.sqrt(xs.reduce((a, x)=> a + (x - m) * (x - m), 0) / (xs.length - 1)) * dias.length;
+  }
   const dCup = {}; activosCup.forEach(n=> dCup[n] = demanda('cupcakes', n, ''));
   const sumaCup = Object.values(dCup).reduce((a, x)=> a + x, 0) || 1;
   const escala = Math.min(1, totalCup / sumaCup);     // la suma por sabor infla: se ajusta al total real
   const minCup = fracCup >= 0.5 ? PRON_MIN_CUP : (fracCup > 0 ? 1 : 0);
   activosCup.forEach(n=>{
     const d = dCup[n] * escala;
-    // 20% más de lo que se vende y 2 de reserva por sabor, para que el último cliente todavía encuentre de todo
-    // (lo que sobra aguanta para el día siguiente y se resta de lo que hay que hacer)
-    cupcakes[n] = fracCup > 0 ? Math.max(minCup, Math.ceil(d * 1.2) + (fracCup >= 0.5 ? PRON_RESERVA_CUP : 1)) : 0;
+    // Reserva con datos: según cuánto VARÍA la venta de ese sabor de un día a otro (si varía mucho, se lleva más para no
+    // quedarse sin él; si es parejo, casi nada extra). Así el último cliente todavía encuentra variedad.
+    const res = Math.round(PRON_Z_CUP * variacionCup(n) * escala * tendCup * fracCup);
+    cupDetalle[n + '|reserva'] = res;
+    cupcakes[n] = fracCup > 0 ? Math.max(minCup, Math.ceil(d + res)) : 0;
     cupDetalle[n] = d;
   });
 

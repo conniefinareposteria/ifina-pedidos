@@ -207,7 +207,7 @@ function htmlPorQue(pron){
     ${pron.tendencia >= 1.08 ? `Las últimas 2 semanas se está vendiendo ${Math.round((pron.tendencia - 1) * 100)}% más de lo normal, ya va incluido.` : pron.tendencia <= 0.92 ? `Las últimas 2 semanas se está vendiendo ${Math.round((1 - pron.tendencia) * 100)}% menos de lo normal, ya va incluido.` : ''}
     ${pron.fraccion < 1 ? `Ya pasó parte del día: solo cuenta lo que falta por vender de aquí al cierre (más o menos el ${Math.round(pron.fraccion * 100)}% de la venta del día).` : ''}</div>
     <div class="hint" style="margin:0 0 8px;">${['mini', 'chico'].map(t=>{ const m = (pron.pastelMeta || {})[t]; return m ? `Pasteles ${t}: se venden unos ${m.total.toFixed(1)}; deben haber ${m.meta}${m.yaHay ? `, ya hay ${m.yaHay}` : ''}.` : ''; }).join(' ')}
-    Cupcakes: se venden unos ${pron.totalCup}${pron.tendCup > 1.05 ? ` (esta semana se está vendiendo ${Math.round((pron.tendCup - 1) * 100)}% más)` : ""}; cada sabor según lo que vende, mínimo ${PRON_MIN_CUP}. Se lleva 20% más y ${PRON_RESERVA_CUP} de reserva por sabor para que haya variedad hasta el cierre; los días que un sabor se acabó cuentan como si se hubiera vendido más. Lo que ya hay se resta.</div>
+    Cupcakes: se venden unos ${pron.totalCup}${pron.tendCup > 1.05 ? ` (esta semana se está vendiendo ${Math.round((pron.tendCup - 1) * 100)}% más)` : ""}; cada sabor según lo que vende, mínimo ${PRON_MIN_CUP}. Además, a cada sabor se le suma una reserva según cuánto varía su venta de un día a otro (con datos de las últimas 4 semanas), para que haya variedad hasta el cierre; los días que un sabor se acabó cuentan como si se hubiera vendido más. Lo que ya hay se resta.</div>
     <div class="hint" style="margin:0 0 8px;">En mini y en chico siempre va al menos uno de merengue y uno de betún especial.
     ${pron.aprende && pron.aprende.dias >= 3 ? `Ya aprendió de ${pron.aprende.dias} días de lo que se llevó de verdad${['mini', 'chico'].map(t=>{ const a = pron.aprende[t].ajuste; return Math.abs(a - 1) >= 0.05 ? ` (${t}: se lleva ${a > 1 ? Math.round((a - 1) * 100) + '% más' : Math.round((1 - a) * 100) + '% menos'} de lo sugerido)` : ''; }).join('')}.`
       : `Cuando producción marque unos días qué se llevó de verdad (al menos 3), el pronóstico se ajusta solo.`}</div>
@@ -230,7 +230,12 @@ async function cargarRegistroPH(fecha, hacer){
   if(error) return null;
   const d = (data && data.detalle) || {};
   const extras = (d.extras || []).map(x=> ({ cat: x.cat || 'pasteles', tam: x.tam || '', sabor: x.sabor || '', cant: Number(x.cant) || 1 }));
-  if((Array.isArray(d.items) && d.items.length) || (Array.isArray(d.cups) && d.cups.length)) return { fecha, items: d.items || [], cups: d.cups || [], extras };
+  if((Array.isArray(d.items) && d.items.length) || (Array.isArray(d.cups) && d.cups.length)){
+    // Si todavía no se marca ningún cupcake, la sugerencia se actualiza con el pronóstico de ahora
+    let cups = d.cups || [];
+    if(!cups.some(x=> x.llevo != null)){ cups = []; Object.entries(hacer.cupcakes || {}).forEach(([n, q])=> cups.push({ sabor: n, sug: q, llevo: null })); }
+    return { fecha, items: d.items || [], cups, extras };
+  }
   const items = [], cups = [];
   ['mini', 'chico'].forEach(t=> Object.entries(hacer[t] || {}).forEach(([n, q])=>{ for(let i = 0; i < q; i++) items.push({ tam: t, sabor: n, estado: null, cambio: '' }); }));
   Object.entries(hacer.cupcakes || {}).forEach(([n, q])=> cups.push({ sabor: n, sug: q, llevo: null }));

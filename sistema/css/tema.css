@@ -704,3 +704,4 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .emp-c small{ font-size:11px; text-align:center; }
 .rd-dia{ font-weight:700; margin:14px 0 6px; text-align:left; }
 .wa-cobro{ display:inline-block; margin-top:6px; padding:5px 10px; border-radius:999px; border:1.5px solid var(--cocoa); color:var(--cocoa); font-size:12px; font-weight:700; text-decoration:underline; white-space:nowrap; }
+.pos-ap{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid var(--cocoa); border-radius:12px; margin-bottom:8px; background:#fff; text-align:left; } .pos-ap .btn-secundario{ width:auto; white-space:nowrap; }

@@ -50,7 +50,7 @@ async function cargarDatosPOS(){
   const [rango0, rango1] = rangoHoyISO();
   const [cierre, ventas, peds] = await Promise.all([
     sb.from('cierres_dia').select('*').eq('fecha', fecha).maybeSingle(),
-    sb.from('ventas').select('id,items').eq('fecha', fecha),
+    sb.from('ventas').select('id,created_at,items').eq('fecha', fecha),
     sb.rpc('pedidos_entrega_hoy', { desde: rango0, hasta: rango1 })
   ]);
   if(ventas.error || peds.error){
@@ -79,13 +79,14 @@ async function cargarDatosPOS(){
     });
   });
   // Si se está editando un ticket, sus productos cuentan como disponibles otra vez (están en la venta actual)
-  (ventas.data||[]).forEach(v=>(posEditando && v.id === posEditando.id ? [] : (v.items||[])).forEach(it=>{
+  filtrarVentasReinicio(ventas.data).forEach(v=>(posEditando && v.id === posEditando.id ? [] : (v.items||[])).forEach(it=>{
     if(it.tipo !== 'local' || !posStock[it.cat]) return;
     const k = it.clave + '|' + (it.tam||'');
     posStock[it.cat][k] = (posStock[it.cat][k]||0) - (Number(it.cantidad)||0);
   }));
   if(!posEditando) publicarExistencias(fecha);
   posPedidos = peds.data || [];
+  await cargarApartadosPOS();
   const pend = posPedidos.filter(p=>!p.entregado).length;
   const b = document.getElementById('pos-badge-ped');
   b.style.display = pend ? 'inline-block' : 'none'; b.textContent = pend;
@@ -414,7 +415,18 @@ function pintarPedidosPOS(cont){
     else posDiaPedidos.forEach(p=> cont.appendChild(filaPedidoPOS(p, false)));
     return;
   }
-  if(posBusqueda) titulo('Pedidos de hoy', true);
+  if(posApartados.length){
+    titulo('Apartados por recoger (ya pagados)', !!posBusqueda);
+    posApartados.forEach(v=>{
+      const d = document.createElement('div'); d.className = 'pos-ap';
+      const que = (v.items || []).filter(it=> it.tipo === 'local').map(it=> `${it.cantidad} ${it.nombre || it.clave}`).join(', ');
+      const dia = new Date(v.created_at).toLocaleDateString('es-MX', { weekday:'short', day:'numeric', month:'short' });
+      d.innerHTML = `<div><b>${escHtml(v.apartado_nombre || 'Cliente')}</b> · ${escHtml(que)}<div class="hint" style="margin:2px 0 0;">Apartado el ${escHtml(dia)} · pagó ${fmtDinero(v.total)} · ticket L-${v.id}</div></div>
+        <button type="button" class="btn-secundario" onclick="entregarApartado(${v.id})">Ya se lo llevó</button>`;
+      cont.appendChild(d);
+    });
+  }
+  if(posBusqueda || posApartados.length) titulo('Pedidos de hoy', true);
   if(!posPedidos.length){ aviso('No hay pedidos para recoger en el local hoy.'); return; }
   posPedidos.forEach(p=> cont.appendChild(filaPedidoPOS(p, false)));
 }
@@ -511,6 +523,27 @@ function pedirAnticipo(idx){
   pintarVenta();
 }
 function quitarAnticipo(idx){ const it = posVenta[idx]; if(!it) return; delete it.abono; posTotalManual = false; pintarVenta(); }
+// ---------- Apartar: se cobra ya (con cliente identificado) y el producto sale del inventario (ya no aparece en la página);
+// queda en "Apartados por recoger" hasta que se lo lleve ----------
+let posModoApartar = false, posApartados = [];
+function alternarModoApartar(){
+  posModoApartar = !posModoApartar;
+  const b = document.getElementById('pos-btn-apartar');
+  b.classList.toggle('on', posModoApartar);
+  b.textContent = posModoApartar ? 'Apartando (quitar)' : 'Apartar';
+  const m = document.getElementById('pos-msg');
+  m.className = posModoApartar ? 'msg' : 'msg'; m.textContent = posModoApartar ? 'Apartar: identifica al cliente, agrega lo que aparta y cobra. Tiene que quedar pagado; sale del inventario y queda en "Apartados por recoger".' : '';
+}
+async function cargarApartadosPOS(){
+  const { data, error } = await sb.from('ventas').select('id,fecha,created_at,items,total,apartado_nombre').eq('apartado', true).is('apartado_entregado_at', null).order('id');
+  posApartados = error ? [] : (data || []);
+}
+async function entregarApartado(id){
+  if(!confirm('¿Ya se llevó lo que tenía apartado?')) return;
+  const { error } = await sb.rpc('venta_apartado_entregar', { p_venta: id });
+  if(error){ alert('No se pudo: ' + error.message); return; }
+  await cargarApartadosPOS(); pintarCatalogoPOS();
+}
 function alternarModoCortesia(){
   posModoCortesia = !posModoCortesia;
   const b = document.getElementById('pos-btn-cortesia');
@@ -765,6 +798,7 @@ function vaciarVenta(recargar){
   alternarPagoDiferido(false);
   limpiarPct();
   if(posModoCortesia) alternarModoCortesia();
+  if(posModoApartar) alternarModoApartar();
   if(posModoAnticipo){ posModoAnticipo = false; const b = document.getElementById('pos-btn-anticipo'); b.classList.remove('on'); b.textContent = 'Anticipo'; }
   document.getElementById('pos-recibe').value = '';
   document.getElementById('pos-descuento').value = '';
@@ -784,6 +818,11 @@ async function cobrarVenta(){
   const soloEntrega = total <= 0;
   const habiaLocal = posVenta.some(x=>x.tipo==='local');
   if(!soloEntrega && !posMetodo){ msg.className = 'msg err'; msg.textContent = 'Elige el método de pago.'; return; }
+  if(posModoApartar){
+    if(!posCliente || !posCliente.id){ msg.className = 'msg err'; msg.textContent = 'Para apartar, primero identifica al cliente (teléfono).'; return; }
+    if(!habiaLocal || posVenta.some(x=> x.tipo === 'pedido')){ msg.className = 'msg err'; msg.textContent = 'Apartar es solo para productos del local (sin pedidos en la misma venta).'; return; }
+    if(soloEntrega){ msg.className = 'msg err'; msg.textContent = 'Para apartar tiene que quedar pagado.'; return; }
+  }
   // Pago diferido: si al final solo se usó un método, se guarda como ese método
   let metodoFinal = posMetodo, pagosFinal = null;
   if(!soloEntrega && posMetodo === 'mixto'){
@@ -833,6 +872,10 @@ async function cobrarVenta(){
   posGuardando = false;
   if(error){ msg.className = 'msg err'; msg.textContent = 'No se pudo registrar: ' + error.message; actualizarBotonCobrar(); return; }
   if(conComprobante) await compPOS.vincular({ venta_id: folio });
+  if(posModoApartar && posCliente){
+    const { error: eA } = await sb.rpc('venta_apartar', { p_venta: folio, p_cliente: posCliente.id, p_nombre: posCliente.nombre || '' });
+    if(eA) alert('La venta se cobró, pero no se pudo marcar como apartada: ' + eA.message);
+  }
   await asignarClienteVentaPOS(folio);
   const metodoTxt = pagosFinal ? pagosFinal.map(x=> formatNombre(x.metodo) + ' ' + fmtDinero(x.monto)).join(' + ') : formatNombre(metodoFinal);
   const texto = soloEntrega ? (habiaLocal ? 'Cortesía registrada.' : 'Pedido entregado.') : `Venta registrada: ${fmtDinero(total)} en ${metodoTxt}.`;

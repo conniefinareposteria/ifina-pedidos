@@ -157,8 +157,9 @@ async function abrirDetalleDia(fecha){
   let base = {}, pos = { v:{}, m:{}, c:{} }, hayPOS = false;
   try {
     if(catalogosListos) await catalogosListos;
-    const [b, rv] = await Promise.all([existenciaInicial(fecha), sb.from('ventas').select('fecha,items').eq('fecha', fecha)]);
-    if(rv.error) throw rv.error;
+    const [b, rv0] = await Promise.all([existenciaInicial(fecha), sb.from('ventas').select('fecha,created_at,items').eq('fecha', fecha)]);
+    if(rv0.error) throw rv0.error;
+    const rv = { data: filtrarVentasReinicio(rv0.data) };
     base = b; hayPOS = (rv.data || []).length > 0;
     pos = { v: vendidosPorDia(rv.data, 'v')[fecha] || {}, m: vendidosPorDia(rv.data, 'm')[fecha] || {}, c: vendidosPorDia(rv.data, 'c')[fecha] || {} };
   } catch(e){ console.warn('inventario del día', e); }

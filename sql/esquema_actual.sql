@@ -3047,3 +3047,5 @@ begin
   if t.estado = 'liquidada' then perform aplicar_transferencia_pendiente(t.id); end if;
 end $$;
 grant execute on function pedido_pago_pendiente(bigint[], bigint, numeric, boolean) to authenticated;
+
+-- 072: registrar_pago_folio usa r pedidos%rowtype (ver historial/072)

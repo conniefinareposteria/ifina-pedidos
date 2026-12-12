@@ -1,0 +1,3 @@
+-- 072 (2026-12-12) registrar_pago_folio: la variable del ciclo ahora es pedidos%rowtype (con "record" fallaba
+-- "cannot cast type record to pedidos" al llamar pedido_domicilio). Lo usan la liga de pago y los pagos pendientes.
+-- (mismo cuerpo que antes, solo cambia: declare r pedidos%rowtype)

@@ -156,7 +156,8 @@ function pintarPedidosPorDia(data, cont){
       // Falta por pagar y paga (o va a pagar) por transferencia: liga directa al chat del cliente pidiendo el comprobante
       const porTransf = falta > 0 && !p.entregado && (!metodos.length || [p.metodo_pago, p.metodo_entrega, ...pagosDe(p).map(x=> x.metodo)].some(m=> /transfer/i.test(m || '')));
       const waCobro = porTransf && puede('pedidos_editar') ? waComprobanteHtml(p, producto, tamano) : '';
-      const faltaHtml = (falta <= 0 ? '<span class="falta-ok">✓ Pagado</span>' : `<span class="falta-pend">${dinero(falta)}</span>`) + (p.entregado ? '<span class="sub">Entregado</span>' : '') + waCobro;
+      const porConfirmar = Number(p.transf_pendiente) > 0 ? `<span class="sub"><b>Transferencia por confirmar ${dinero(p.transf_pendiente)}</b></span>` : '';
+      const faltaHtml = (falta <= 0 ? '<span class="falta-ok">✓ Pagado</span>' : `<span class="falta-pend">${dinero(falta)}</span>`) + porConfirmar + (p.entregado ? '<span class="sub">Entregado</span>' : '') + waCobro;
 
       pedidosPorId[p.id] = p;
       filas += `
@@ -313,6 +314,14 @@ async function guardarPagoPedido(){
   const monto = Number(document.getElementById('pg-monto').value);
   if(!(monto > 0)){ msg.className = 'msg err'; msg.textContent = 'Escribe el monto que pagó.'; return; }
   if(!pgMetodo){ msg.className = 'msg err'; msg.textContent = 'Elige el método de pago.'; return; }
+  // Transferencia sin confirmar: se puede dejar como pago PENDIENTE (no cuenta como pagado hasta que se confirme)
+  const rT = compPG.registro;
+  if(pgMetodo === 'transferencia' && !compPG.leyendo && rT && rT.id && !rT.error && rT.estado !== 'liquidada' && !rT.duplicada && rT.estado !== 'otra_cuenta'
+     && confirm(`La transferencia todavía no está confirmada.\n\n¿Dejar el pago PENDIENTE? No cuenta como pagado; cuando la transferencia se confirme, el pago de ${fmtDinero(monto)} se registra solo.\n\n(Cancelar = registrarlo como pagado de todas formas)`)){
+    const { error } = await sb.rpc('pedido_pago_pendiente', { p_pedidos: [p.id], p_transferencia: rT.id, p_monto: monto, p_entregar: false });
+    if(error){ msg.className = 'msg err'; msg.textContent = 'No se pudo: ' + error.message; return; }
+    cerrarModal('pg'); refrescarVistaActual(); return;
+  }
   if(pgMetodo === 'transferencia' && !(await compPG.revisarAntesDeGuardar())) return;
   const pagos = [...pagosDe(p), { monto, metodo: pgMetodo, fecha: new Date().toISOString(), origen: 'sistema', por: rolActual }];
   const btn = document.getElementById('pg-guardar'); btn.disabled = true; btn.textContent = 'Guardando...';

@@ -807,6 +807,22 @@ async function cobrarVenta(){
       anticipo: it.abono != null, entregar: it.abono != null ? false : !!it.entregar };
   });
   const conComprobante = !soloEntrega && montoTransferenciaPOS() > 0;
+  // Transferencia que todavía no se confirma y solo son pedidos por entregar: se puede entregar dejando el pago pendiente
+  const rT = compPOS.registro;
+  const soloPedidosAEntregar = !habiaLocal && pedidos.length && pedidos.every(x=> x.abono == null && x.entregar) && posMetodo === 'transferencia';
+  if(conComprobante && soloPedidosAEntregar && !compPOS.leyendo && (!rT || rT.error || rT.estado !== 'liquidada') && !(rT && (rT.duplicada || rT.estado === 'otra_cuenta'))){
+    const monto = montoTransferenciaPOS();
+    if(confirm(`La transferencia todavía no está confirmada.\n\n¿Entregar el pedido y dejar el pago PENDIENTE?\nEl pedido queda entregado pero con ${fmtDinero(monto)} por confirmar; cuando la transferencia se confirme, el pago se registra solo.\n\n(Cancelar = seguir como venta normal)`)){
+      posGuardando = true; actualizarBotonCobrar();
+      const { error } = await sb.rpc('pedido_pago_pendiente', { p_pedidos: pedidos.map(x=> x.pedido_id), p_transferencia: rT && rT.id && !rT.error ? rT.id : null, p_monto: monto, p_entregar: true });
+      posGuardando = false;
+      if(error){ msg.className = 'msg err'; msg.textContent = 'No se pudo: ' + error.message; actualizarBotonCobrar(); return; }
+      vaciarVenta(false);
+      cargarDatosPOS();
+      const m = document.getElementById('pos-msg'); m.className = 'msg ok'; m.textContent = 'Pedido entregado. El pago quedó pendiente hasta que se confirme la transferencia.';
+      return;
+    }
+  }
   if(conComprobante && !(await compPOS.revisarAntesDeGuardar())) return;
   posGuardando = true; actualizarBotonCobrar();
   const { data: folio, error } = await sb.rpc('registrar_venta', {

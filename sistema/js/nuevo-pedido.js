@@ -506,8 +506,10 @@ function actualizarFaltaPago(){
   const pedido = (parseFloat(document.getElementById('precio').value) || 0) + productosPedido.reduce((a, x)=> a + (Number(x.precio)||0), 0);
   const dom = domicilioCapturado();
   const total = pedido + dom;
-  const pagado = parseFloat(document.getElementById('anticipo').value) || 0;
+  const desc = Math.min(total, Math.max(0, parseFloat(document.getElementById('descuento-np').value) || 0));
+  const pagado = (parseFloat(document.getElementById('anticipo').value) || 0) + desc;
   const falta = Math.max(0, total - pagado);
+  document.getElementById('descuento-np-hint').textContent = desc > 0 ? `Total con descuento: ${fmtDinero(total - desc)}.` : 'Pesos que se le descuentan del total del pedido.';
   document.getElementById('falta-pago-display').textContent = '$' + falta;
   // Desglose: total del pedido, servicio a domicilio y total a pagar
   const caja = document.getElementById('np-totales');
@@ -675,6 +677,10 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
   // Un renglón por producto. El anticipo se reparte proporcional al precio de cada uno.
   const anticipoTotal = Number(document.getElementById('anticipo').value) || 0;
   const partes = repartirAnticipo(anticipoTotal, productos.map(x=> Number(x.precio) || 0));
+  // Descuento al agendar: se reparte entre los productos (queda como descuento del pedido; cuenta para "falta por pagar")
+  const totalProductos = productos.reduce((a, x)=> a + (Number(x.precio) || 0), 0);
+  const descTotal = pedidoEnEdicion ? 0 : Math.min(totalProductos, Math.max(0, Number(document.getElementById('descuento-np').value) || 0));
+  const descPartes = descTotal > 0 ? repartirAnticipo(descTotal, productos.map(x=> Number(x.precio) || 0)) : productos.map(()=> 0);
   const grupo = productos.length > 1 ? nuevoIdGrupo() : null;
   // nota_producto: comentario de ese producto (pedidos de la página); se junta con las notas del pedido
   const filas = productos.map(({ nota_producto, ...prod }, k)=> ({
@@ -684,6 +690,7 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     notas: [base.notas, nota_producto].filter(Boolean).join('\n'),
     precio: prod.precio || '0',
     anticipo: String(partes[k]),
+    ...(descPartes[k] > 0 ? { descuento_entrega: descPartes[k] } : {}),
     ...(grupo ? { grupo, grupo_parte: k + 1, grupo_total: productos.length } : {})
   }));
   // El servicio a domicilio va una sola vez (en el primer producto del folio)
@@ -765,6 +772,7 @@ function limpiarFormularioPedido(){
   document.getElementById('np-totales').style.display = 'none';
   reiniciarCorona();
   document.getElementById('falta-pago-display').textContent = '$0';
+  document.getElementById('descuento-np').value = '';
   clearTimeout(busquedaTimer);
   document.getElementById('cliente-busqueda').value = '';
   limpiarResultados();
@@ -1031,3 +1039,5 @@ async function borrarPedidoEnEdicion(){
 
 // Al cambiar la fecha: del 22 al 24 de diciembre la decoración navideña se pone sola (y se cobra)
 document.getElementById('fecha_entrega').addEventListener('change', ()=>{ actualizarNavidenaUI(); recalcularPrecioPastel(); });
+
+document.getElementById('descuento-np').addEventListener('input', actualizarFaltaPago);

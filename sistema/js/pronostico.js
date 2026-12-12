@@ -169,7 +169,7 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   const cupDe = f => Object.keys(vend[f] || {}).reduce((a, k)=> a + (k.startsWith('cupcakes|') ? vendAj(f, k) : 0), 0);
   const ult7 = diasAbiertos.filter(f=> (hoy - new Date(f + 'T12:00:00')) <= 7 * 864e5);
   const promCup = diasAbiertos.reduce((a, f)=> a + cupDe(f), 0) / (diasAbiertos.length || 1);
-  const tendCup = ult7.length >= 4 && promCup > 0 ? Math.min(1.5, Math.max(0.7, Math.max(tendencia, (ult7.reduce((a, f)=> a + cupDe(f), 0) / ult7.length) / promCup))) : tendencia;
+  const tendCup = ult7.length >= 4 && promCup > 0 ? Math.min(1.1, Math.max(0.7, Math.max(tendencia, (ult7.reduce((a, f)=> a + cupDe(f), 0) / ult7.length) / promCup))) : tendencia;
   const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendCup * fracCup * aprende.cupcakes;
   // Cuánto varía la venta diaria de un sabor (desviación, últimas 4 semanas, solo días que había)
   function variacionCup(n){
@@ -177,12 +177,13 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
     const xs = diasAbiertos.filter(f=> (hoy - new Date(f + 'T12:00:00')) <= 28 * 864e5 && habia(f, 'cupcakes', n, '', k)).map(f=> vendAj(f, k));
     if(xs.length < 4) return 0;
     const m = xs.reduce((a, x)=> a + x, 0) / xs.length;
-    return Math.sqrt(xs.reduce((a, x)=> a + (x - m) * (x - m), 0) / (xs.length - 1)) * dias.length;
+    return Math.sqrt(xs.reduce((a, x)=> a + (x - m) * (x - m), 0) / (xs.length - 1));   // de un día (aunque el sábado cubra el domingo)
   }
   const dCup = {}; activosCup.forEach(n=> dCup[n] = demanda('cupcakes', n, ''));
   const sumaCup = Object.values(dCup).reduce((a, x)=> a + x, 0) || 1;
   const escala = Math.min(1, totalCup / sumaCup);     // la suma por sabor infla: se ajusta al total real
   const minCup = fracCup >= 0.5 ? PRON_MIN_CUP : (fracCup > 0 ? 1 : 0);
+  const minimos = {};
   activosCup.forEach(n=>{
     const d = dCup[n] * escala;
     // Reserva con datos: según cuánto VARÍA la venta de ese sabor de un día a otro (si varía mucho, se lleva más para no
@@ -190,10 +191,21 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
     const res = Math.round(PRON_Z_CUP * variacionCup(n) * escala * tendCup * fracCup);
     cupDetalle[n + '|reserva'] = res;
     // Vitrina abundante: los cupcakes aguantan 2 días, lo que sobra se vende mañana. Solo el domingo (mañana se cierra) se lleva justo.
+    // La holgura es solo para el día de hoy; lo del domingo (cuando el sábado lo cubre) va justo
     const holgura = dow === 0 ? 1.1 : PRON_ABUNDANCIA_CUP;
-    cupcakes[n] = fracCup > 0 ? Math.max(dow === 0 ? minCup : Math.max(minCup, PRON_MIN_VITRINA_CUP * (fracCup >= 0.5 ? 1 : 0.5)), Math.round(d * holgura + res)) : 0;
+    const dHoy = dias.length > 1 ? Math.min(d, tasa('cupcakes', n, '', dias[0]) * escala) : d;
+    minimos[n] = dow === 0 ? minCup : Math.max(minCup, PRON_MIN_VITRINA_CUP * (fracCup >= 0.5 ? 1 : 0.5));
+    cupcakes[n] = fracCup > 0 ? Math.max(minimos[n], Math.round(dHoy * holgura + (d - dHoy) + res)) : 0;
     cupDetalle[n] = d;
   });
+  // Tope: en total no más de 20% arriba de lo que se espera vender (lo de arriba de los mínimos se recorta parejo)
+  const tope = Math.ceil(totalCup * (dow === 0 || dias.length > 1 ? 1.1 : 1.2));   // sábado (cubre domingo) y domingo: más justo
+  const sumaC = activosCup.reduce((a, n)=> a + (cupcakes[n] || 0), 0);
+  const sumaMin = activosCup.reduce((a, n)=> a + Math.min(cupcakes[n] || 0, minimos[n] || 0), 0);
+  if(sumaC > tope && sumaC > sumaMin){
+    const f = Math.max(0, (tope - sumaMin) / (sumaC - sumaMin));
+    activosCup.forEach(n=>{ const mn = Math.min(cupcakes[n] || 0, minimos[n] || 0); cupcakes[n] = mn + Math.round(((cupcakes[n] || 0) - mn) * f); });
+  }
 
   // ---------- Pasteles ----------
   const sabores = PASTEL_SABORES.filter(n=> !/cheesecake/i.test(n));

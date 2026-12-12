@@ -119,7 +119,15 @@ function htmlGruposVer(T){
   return chips + hay.filter(g=> !verGrupo || g.k === verGrupo).map(g=> `
     <div class="ver-grupo"><div class="ver-grupo-tit">${escHtml(g.tit)} <span>${por[g.k].length}</span></div>
     <div class="hint" style="margin:0 0 8px;">${escHtml(g.ayuda)}</div>
-    ${por[g.k].map(tarjetaVerTrans).join('')}</div>`).join('');
+    ${htmlRecientesYViejasVer(por[g.k])}</div>`).join('');
+}
+// Las de más de 3 días que no están ligadas a ningún pedido ni venta van al final del grupo, separadas (no se esconden)
+function htmlRecientesYViejasVer(L){
+  const lim = new Date(); lim.setDate(lim.getDate() - 3);
+  const vieja = t=> !t.pedido_id && !t.venta_id && new Date(t.created_at) < lim;
+  const rec = L.filter(t=> !vieja(t)), vie = L.filter(vieja);
+  return rec.map(tarjetaVerTrans).join('')
+    + (vie.length ? `<div class="ver-grupo-tit" style="margin-top:12px; opacity:.8;">Más de 3 días y sin ligar a un pedido o venta <span>${vie.length}</span></div>${vie.map(tarjetaVerTrans).join('')}` : '');
 }
 function tarjetaVerTrans(t){
   const de = t.folio ? `Pedido P-${t.folio}${t.cliente ? ' · ' + escHtml(t.cliente) : ''}` : t.venta_id ? `Venta L-${t.venta_id}` : 'Sin ligar a un pago';

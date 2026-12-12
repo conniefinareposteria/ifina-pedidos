@@ -64,6 +64,7 @@ async function copiarRepartidor(texto, btn){
 }
 async function cargarPedidos(){
   const cont = document.getElementById('lista-contenido');
+  revisarEntregadosViejos();
   document.getElementById('btn-imprimir-semana').style.display = puede('pedidos_imprimir') ? 'inline-block' : 'none';
   cont.className = 'loading';
   cont.textContent = 'Cargando pedidos...';
@@ -104,6 +105,35 @@ async function cargarPedidos(){
   }
 
   pintarPedidosPorDia(data, cont);
+}
+// Directora: pedidos de días pasados que ya están pagados completos pero nunca se marcaron como entregados
+// (domicilio, recoger en casa…). Los que tienen saldo NO se tocan: siguen como pendientes de pago.
+let entViejosAt = 0;
+async function revisarEntregadosViejos(forzar){
+  if(!forzar && Date.now() - entViejosAt < 120000) return;
+  entViejosAt = Date.now();
+  const box = document.getElementById('entregados-viejos'); if(!box) return;
+  if(!puede('pedidos_editar')){ box.style.display = 'none'; return; }
+  const h = new Date();
+  const hoy0 = new Date(h.getFullYear(), h.getMonth(), h.getDate()).toISOString();
+  const { data, error } = await traerTodas(()=> sb.from('pedidos').select('*').or('entregado.is.null,entregado.eq.false').lt('fecha_entrega', hoy0));
+  if(error || !data){ box.style.display = 'none'; return; }
+  const n = data.filter(p=> faltaDe(p) <= 0.009 && !(Number(p.transf_pendiente) > 0)).length;
+  if(!n){ box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = `<div class="hint" style="margin:0 0 12px; padding:10px 12px; border:1px solid var(--borde, #ddd); border-radius:10px;">
+    ${n === 1 ? 'Hay <b>1</b> pedido de días pasados ya pagado que no se marcó como entregado.' : `Hay <b>${n}</b> pedidos de días pasados ya pagados que no se marcaron como entregados.`}
+    Los que tienen saldo pendiente no se tocan.
+    <div style="margin-top:8px;"><button type="button" class="btn-secundario" onclick="marcarEntregadosViejos(this)">Marcar entregados (${n})</button></div></div>`;
+}
+async function marcarEntregadosViejos(btn){
+  if(!confirm('¿Marcar como entregados los pedidos de días pasados que ya están pagados completos?\n\nLos que deben algo se quedan igual, como pendientes de pago.')) return;
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  const { data, error } = await sb.rpc('pedidos_marcar_entregados_pagados');
+  if(error){ btn.disabled = false; btn.textContent = 'No se pudo: ' + error.message; return; }
+  alert(`Listo: ${data} ${data === 1 ? 'pedido marcado' : 'pedidos marcados'} como entregados.`);
+  revisarEntregadosViejos(true);
+  cargarPedidos();
 }
 function pintarPedidosPorDia(data, cont){
   const grupos = {};

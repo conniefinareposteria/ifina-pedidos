@@ -31,6 +31,19 @@ async function abrirProductosDia(){
   actualizarChecksHub();
   cargarMermaCortesiaHoy();
   cargarRecibirLocal();
+  avisoCierreAnterior(fecha);
+}
+// Aviso si el último día trabajado antes de hoy no se cerró (y qué le faltó)
+async function avisoCierreAnterior(hoy){
+  const el = document.getElementById('productos-dia-ayer'); if(!el) return;
+  el.className = 'msg'; el.textContent = '';
+  const { data } = await sb.from('cierres_dia').select('*').lt('fecha', hoy).order('fecha', { ascending:false }).limit(1).maybeSingle();
+  if(!data || data.cerrado) return;
+  const SECC = [['cupcakes_listo','Cupcakes'],['individuales_listo','Individuales'],['pasteles_listo','Pasteles'],['panques_listo','Panqués'],['coronas_listo','Coronas'],['caja_listo','Corte de caja']];
+  const faltan = SECC.filter(([k])=> k in data && !data[k]).map(([, t])=> t);
+  const dia = new Date(data.fecha + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' });
+  el.className = 'msg err';
+  el.textContent = `Aviso: el cierre del ${dia} no se terminó` + (faltan.length ? ` (faltó: ${faltan.join(', ')}).` : ' (faltó tocar "Cerrar día").') + ' Avísale a la directora.';
 }
 function actualizarChecksHub(){
   document.getElementById('check-cupcakes').innerHTML = cierreDiaActual.cupcakes_listo ? '<span class="check-ok">✓</span>' : '';

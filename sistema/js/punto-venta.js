@@ -845,6 +845,10 @@ async function cobrarVenta(){
     return { tipo:'pedido', pedido_id:it.pedido_id, nombre:it.nombre, detalle:it.detalle, falta:it.falta, cobrado: Math.max(0, cobrado),
       anticipo: it.abono != null, entregar: it.abono != null ? false : !!it.entregar };
   });
+  // Si a un pedido que se entrega se le cobra menos de lo que falta, la diferencia queda como DESCUENTO (ya no se debe). Confirmar.
+  const descPedidos = Math.round(items.filter(it=> it.tipo === 'pedido' && !it.anticipo && it.entregar)
+    .reduce((a, it)=> a + Math.max(0, (Number(it.falta) || 0) - (Number(it.cobrado) || 0)), 0) * 100) / 100;
+  if(descPedidos > 0.009 && !confirm(`Al entregar se cobra ${fmtDinero(descPedidos)} menos de lo que falta del pedido.\n\nEsa diferencia se registra como DESCUENTO y el cliente ya no la debe.\n\nAceptar = sí, es descuento.\nCancelar = regresar (si va a pagar después, usa "Poner anticipo" en lugar de entregar).`)) return;
   const conComprobante = !soloEntrega && montoTransferenciaPOS() > 0;
   // Transferencia que todavía no se confirma y solo son pedidos por entregar: se puede entregar dejando el pago pendiente
   const rT = compPOS.registro;

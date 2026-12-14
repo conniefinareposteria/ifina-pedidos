@@ -322,6 +322,26 @@ BANXICO=[{clave:'SANT2026XYZ', referencia:'1234567', fecha:'2026-12-02', emisor:
 IA={es_comprobante:true, clave_rastreo:null, referencia_numerica:'1234567', fecha_operacion:'2026-12-02', monto:'$1,600.00', banco_origen:'Santander', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};
 r=await call({accion:'validar', archivos:A, monto_esperado:1600});
 ok('Santander sin clave de rastreo pero con número de referencia: Banxico la confirma', r.estado==='liquidada', JSON.stringify(r)+' '+log);
+ok('  ...guarda la clave de rastreo que da Banxico', r.clave_rastreo==='SANT2026XYZ', JSON.stringify(r));
+// El mismo comprobante (sin clave, con referencia) se sube otra vez: no se crea otro registro confirmado
+{ const id1=r.id, n1=DB.transferencias.length; reset();
+  r=await call({accion:'validar', archivos:A, monto_esperado:1600});
+  ok('mismo comprobante con referencia subido otra vez: usa el mismo registro', r.id===id1 && DB.transferencias.length===n1 && !r.duplicada, JSON.stringify(r)+' n='+DB.transferencias.length);
+  ok('  ...sin volver a preguntar a Banxico', consultas===0, consultas+' '+log);
+  DB.transferencias.find(t=>t.id===id1).pedido_id=999; reset();
+  r=await call({accion:'validar', archivos:A, monto_esperado:1600});
+  ok('  ...y si ya pagó un pedido, sale "comprobante repetido"', r.duplicada===true && DB.transferencias.length===n1, JSON.stringify(r));
+  // Registro viejo (antes de este arreglo): confirmado sin clave guardada y con fecha de Banxico (lunes) distinta a la del comprobante
+  reset(); DB.transferencias.length=0;
+  DB.transferencias.push({ id:++seq, estado:'liquidada', clave_rastreo:null, monto:1600, fecha:'2026-12-03', pedido_id:777, lectura:{ referencia_numerica:'01234567'.slice(1) } });
+  r=await call({accion:'validar', archivos:A, monto_esperado:1600});
+  ok('  ...también con registros viejos sin clave guardada', r.duplicada===true && DB.transferencias.length===1 && consultas===0, JSON.stringify(r)+' '+log);
+  // Otro pago distinto con el mismo monto pero otra referencia: sí se revisa normal
+  reset(); DB.transferencias.length=0;
+  DB.transferencias.push({ id:++seq, estado:'liquidada', clave_rastreo:null, monto:1600, fecha:'2026-12-02', pedido_id:777, lectura:{ referencia_numerica:'7654321' } });
+  r=await call({accion:'validar', archivos:A, monto_esperado:1600});
+  ok('  ...otro pago con el mismo monto y otra referencia no se confunde', r.estado==='liquidada' && !r.duplicada && DB.transferencias.length===2, JSON.stringify(r));
+}
 
 reset(); DB.transferencias.length=0;
 IA={es_comprobante:true, clave_rastreo:null, fecha_operacion:'2026-12-03', monto:'$350.00', banco_origen:'Banorte', banco_destino:'Banorte', cuenta_destino_ultimos:'7231'};

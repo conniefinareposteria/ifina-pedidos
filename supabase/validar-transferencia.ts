@@ -242,14 +242,20 @@ async function leerComprobante(archivos: Archivo[]): Promise<Lectura> {
     ultimos: String(L.cuenta_destino_ultimos || "").replace(/\D/g, ""),
     ordenante: String(L.nombre_ordenante || "").replace(/^null$/i, ""),
     concepto: String(L.concepto || "").replace(/^null$/i, ""),
-    referencia: (() => { const r = String(L.referencia_numerica || "").replace(/\D/g, "").replace(/^0+(?=\d)/, ""); return r.length >= 1 && r.length <= 7 ? r : ""; })(),
+    referencia: referenciaDe(L),
     crudo: L,
   };
+}
+// Número de referencia limpio (de la lectura de la IA; también sirve con la "lectura" guardada en la tabla)
+// deno-lint-ignore no-explicit-any
+function referenciaDe(L: any): string {
+  const r = String((L && L.referencia_numerica) || "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  return r.length >= 1 && r.length <= 7 ? r : "";
 }
 
 // ---------------------------------- 5. BANXICO ----------------------------------
 type Consulta =
-  | { tipo: "liquidada"; monto: number; ordenante: string; banco: string; concepto: string; fecha: string }
+  | { tipo: "liquidada"; monto: number; ordenante: string; banco: string; concepto: string; fecha: string; clave?: string }
   | { tipo: "en_proceso" | "devuelta" | "no_encontrada" | "limite" | "error"; texto?: string };
 
 // fetch que guarda cookies y sigue redirecciones a mano (Banxico usa cookies de sesión y a veces redirige con 307)
@@ -314,6 +320,8 @@ async function consultarBanxico(p: { fecha: string; clave: string; emisor: strin
       banco: attr("Ordenante", "BancoEmisor"),
       concepto: attr("Beneficiario", "Concepto"),
       fecha: attr("SPEI_Tercero", "FechaOperacion") || p.fecha,
+      // La clave de rastreo real (sirve cuando se buscó por número de referencia: así se detecta si la suben otra vez)
+      clave: attr("SPEI_Tercero", "claveRastreo") || attr("SPEI_Tercero", "ClaveRastreo"),
     };
   } catch {
     // valida.do ya dijo que existe: aunque no se pudo bajar el XML, sí llegó
@@ -401,14 +409,16 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   if (!destinos.length) return guardar({ ...base, estado: "otra_cuenta", detalle: `Este comprobante es a otra cuenta (termina en ${L.ultimos.slice(-4)}), no a las del negocio.` });
 
   // 4. ¿Ya se usó?
-  if (L.clave) {
-    const { data: previas } = await admin.from("transferencias").select("*").eq("clave_rastreo", L.clave).neq("estado", "otra_cuenta").order("id", { ascending: false });
+  // Con las fichas que ya existen del mismo comprobante: si alguna ya pagó algo → repetido; si ya está confirmada y libre → se usa esa
+  // (no se crea otro registro). Regresa null si se puede seguir.
+  const yaUsado = async (previasTodas: Fila[]): Promise<Fila | null> => {
+    const previas = previasTodas.filter((x: Fila) => x.estado !== "otra_cuenta");
     // Se está revisando otra vez una guardada y el mismo comprobante YA está confirmado en otro registro: esta se marca repetida
     if (ctx.existente) {
-      const conf = (previas || []).find((x: Fila) => x.id !== ctx.existente!.id && x.estado === "liquidada");
+      const conf = previas.find((x: Fila) => x.id !== ctx.existente!.id && x.estado === "liquidada");
       if (conf) return { ...(await marcarRepetida(admin, ctx.existente, conf)), duplicada: true };
     }
-    for (const t of (previas || []).filter((x: Fila) => !ctx.existente || x.id !== ctx.existente.id)) {
+    for (const t of previas.filter((x: Fila) => !ctx.existente || x.id !== ctx.existente.id)) {
       if (t.pedido_id || t.venta_id) return { ...t, duplicada: true, detalle: "Este comprobante ya se usó en otro pago." };
       if (t.liga_id && t.liga_id !== ctx.ligaId) {
         const { data: otra } = await admin.from("pago_ligas").select("transferencia_id").eq("id", t.liga_id).maybeSingle();
@@ -416,8 +426,21 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
       }
     }
     // Ya confirmado por Banxico y sin usar (ej. se reintentó el cobro): se usa ese mismo registro
-    const ok = (previas || []).find((t: Fila) => t.estado === "liquidada" && (!ctx.existente || t.id !== ctx.existente.id));
+    const ok = previas.find((t: Fila) => t.estado === "liquidada" && (!ctx.existente || t.id !== ctx.existente.id));
     if (ok && !ctx.existente) return ok;
+    return null;
+  };
+  if (L.clave) {
+    const { data: previas } = await admin.from("transferencias").select("*").eq("clave_rastreo", L.clave).order("id", { ascending: false });
+    const r = await yaUsado(previas || []);
+    if (r) return r;
+  } else if (L.referencia && L.monto && L.fecha) {
+    // Sin clave de rastreo pero con número de referencia: el mismo comprobante tiene el mismo monto y referencia, y fecha cercana
+    // (la fecha guardada puede ser la de operación de Banxico: en fin de semana es el siguiente día hábil)
+    const { data: mismas } = await admin.from("transferencias").select("*").eq("monto", L.monto).order("id", { ascending: false });
+    const cerca = (f: string | null) => !f || Math.abs(new Date(f + "T12:00:00Z").getTime() - new Date(L!.fecha + "T12:00:00Z").getTime()) <= 4 * 86400000;
+    const r = await yaUsado((mismas || []).filter((t: Fila) => referenciaDe(t.lectura) === L!.referencia && cerca(t.fecha)));
+    if (r) return r;
   }
 
   // Del mismo banco que la cuenta que recibe: no pasa por Banxico (no es SPEI) → a mano. Se revisa ANTES de pedir datos:
@@ -456,7 +479,15 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
   // 6. Guardar
   if (b.encontrada) {
     const e = b.encontrada;
-    return guardar({ ...base, fecha: e.fecha || L.fecha, monto: e.monto, banco_emisor: b.emisor, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
+    // Se encontró por número de referencia: Banxico da la clave de rastreo real. Se guarda, y si ese mismo pago
+    // ya estaba registrado (se subió otra vez), no se crea otro registro confirmado.
+    const claveBanxico = !L.clave && e.clave ? e.clave : "";
+    if (claveBanxico) {
+      const { data: previas } = await admin.from("transferencias").select("*").eq("clave_rastreo", claveBanxico).order("id", { ascending: false });
+      const r = await yaUsado(previas || []);
+      if (r) return r;
+    }
+    return guardar({ ...base, clave_rastreo: base.clave_rastreo || claveBanxico || null, fecha: e.fecha || L.fecha, monto: e.monto, banco_emisor: b.emisor, cuenta_destino: b.destino ? destinoATexto(b.destino) : null,
       ordenante: e.ordenante || base.ordenante, banco_emisor_nombre: e.banco || base.banco_emisor_nombre, concepto: e.concepto || base.concepto,
       estado: "liquidada", revisado_at: new Date().toISOString(), detalle: "Banxico confirma que sí llegó." });
   }

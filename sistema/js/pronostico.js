@@ -25,6 +25,9 @@ const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
 const PRON_ABUNDANCIA_CUP = 1.25;   // vitrina llena: 25% más de lo que se vende (lo que sobra aguanta al día siguiente)
 const PRON_MIN_VITRINA_CUP = 4;     // mínimo por sabor al abrir (menos en domingo)
+const PRON_TEND_MAX_CUP = 1.4;   // la última semana puede subir el pronóstico hasta 40% (antes 10%: se quedaba corto cuando se vende todo)
+// Temporada fuerte (MM-DD a MM-DD, inclusive): cupcakes extra encima de lo que dicen los datos
+const PRON_TEMPORADA_CUP = [['12-14', '12-24', 1.15]];
 const PRON_Z_CUP = 0.85;   // reserva = 0.85 × lo que varía la venta del sabor (cubre como 80% de los días sin que se acabe)
 const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4, PRON_MIN_DOMINGO = 2;
 // Siempre tiene que haber (en mini y en chico): se reconocen por el betún del catálogo
@@ -169,8 +172,10 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   const cupDe = f => Object.keys(vend[f] || {}).reduce((a, k)=> a + (k.startsWith('cupcakes|') ? vendAj(f, k) : 0), 0);
   const ult7 = diasAbiertos.filter(f=> (hoy - new Date(f + 'T12:00:00')) <= 7 * 864e5);
   const promCup = diasAbiertos.reduce((a, f)=> a + cupDe(f), 0) / (diasAbiertos.length || 1);
-  const tendCup = ult7.length >= 4 && promCup > 0 ? Math.min(1.1, Math.max(0.7, Math.max(tendencia, (ult7.reduce((a, f)=> a + cupDe(f), 0) / ult7.length) / promCup))) : tendencia;
-  const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendCup * fracCup * aprende.cupcakes;
+  const tendCup = ult7.length >= 4 && promCup > 0 ? Math.min(PRON_TEND_MAX_CUP, Math.max(0.7, Math.max(tendencia, (ult7.reduce((a, f)=> a + cupDe(f), 0) / ult7.length) / promCup))) : tendencia;
+  const mdHoy = String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+  const temporadaCup = (PRON_TEMPORADA_CUP.find(([a, b])=> mdHoy >= a && mdHoy <= b) || [0, 0, 1])[2];
+  const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendCup * fracCup * aprende.cupcakes * temporadaCup;
   // Cuánto varía la venta diaria de un sabor (desviación, últimas 4 semanas, solo días que había)
   function variacionCup(n){
     const k = 'cupcakes|' + n + '|';

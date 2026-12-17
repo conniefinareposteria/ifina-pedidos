@@ -24,7 +24,8 @@
 
 const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
-const PRON_ABUNDANCIA_CUP = 1.25;   // vitrina llena: 25% más de lo que se vende (lo que sobra aguanta al día siguiente)
+const PRON_ABUNDANCIA_CUP = 1.1;    // 10% más de lo que se espera vender ese día
+const PRON_SOBRA_CUP = 2;           // al cerrar deben SOBRAR al menos 2 de cada sabor (variedad hasta el final; aguantan 2 días y se venden mañana)
 const PRON_MIN_VITRINA_CUP = 4;     // mínimo por sabor al abrir (menos en domingo)
 const PRON_Z_CUP = 0.85;   // reserva = 0.85 × lo que varía la venta del sabor (cubre como 80% de los días sin que se acabe)
 const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4, PRON_MIN_DOMINGO = 2;
@@ -234,12 +235,14 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
     // La holgura es solo para el día de hoy; lo del domingo (cuando el sábado lo cubre) va justo
     const holgura = dow === 0 ? 1.1 : PRON_ABUNDANCIA_CUP;
     const dHoy = dias.length > 1 ? Math.min(d, tasa('cupcakes', n, '', dias[0]) * escala) : d;
+    // Lo que debe sobrar al cierre (no el domingo: el lunes se cierra y el martes ya no sirven)
+    const sobra = dow === 0 ? 0 : PRON_SOBRA_CUP;
     minimos[n] = dow === 0 ? minCup : Math.max(minCup, PRON_MIN_VITRINA_CUP * (fracCup >= 0.5 ? 1 : 0.5));
-    cupcakes[n] = fracCup > 0 ? Math.max(minimos[n], Math.round(dHoy * holgura + (d - dHoy) + res)) : 0;
+    cupcakes[n] = fracCup > 0 ? Math.max(minimos[n], Math.round(dHoy * holgura + (d - dHoy) + (dow === 0 ? res : sobra + 0.2 * res))) : 0;   // lo que debe sobrar + parte de la reserva (los que más varían, un poco más)
     cupDetalle[n] = d;
   });
-  // Tope: en total no más de 20% arriba de lo que se espera vender (lo de arriba de los mínimos se recorta parejo)
-  const tope = Math.ceil(totalCup * (dow === 0 || dias.length > 1 ? 1.1 : 1.2));   // sábado (cubre domingo) y domingo: más justo
+  // Tope solo para no irse a lo absurdo: lo que se espera vender + 50% + lo que debe sobrar (el domingo, más justo: 10%)
+  const tope = Math.ceil(totalCup * (dow === 0 ? 1.1 : 1.5) + (dow === 0 ? 0 : PRON_SOBRA_CUP * activosCup.length));
   const sumaC = activosCup.reduce((a, n)=> a + (cupcakes[n] || 0), 0);
   const sumaMin = activosCup.reduce((a, n)=> a + Math.min(cupcakes[n] || 0, minimos[n] || 0), 0);
   if(sumaC > tope && sumaC > sumaMin){

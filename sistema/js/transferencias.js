@@ -19,7 +19,7 @@ const TR_TEXTO = {
 
 function crearComprobante(contId, montoEsperado, opc = {}){
   const cont = document.getElementById(contId);
-  const c = { registro:null, leyendo:false, archivos:[], montoAProposito:false };
+  const c = { registro:null, leyendo:false, archivos:[], montoAProposito:false, conFoto:false };
   const campo = opc.campoMonto ? document.getElementById(opc.campoMonto) : null;
   if(campo) campo.addEventListener('input', ()=>{ if(c.registro) pintar(); });
   cont.className = 'tr-box';
@@ -54,6 +54,9 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       ${difMonto && c.montoAProposito ? `<div class="tr-dif">Se va a registrar ${fmtDinero(esperado)} aunque el comprobante es por ${fmtDinero(r.monto)}.</div>` : ''}
       ${avisoFecha(r) ? `<div class="tr-dif">${escHtml(avisoFecha(r))}</div>` : ''}
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
+      ${porConfirmar(r) ? (c.conFoto
+        ? '<div class="tr-dif"><b>Operación cerrada con la foto.</b> Ya puedes guardar: queda con comprobante pero sin confirmar, en "Pendientes por verificar". <a href="#" class="link-accion tr-confoto-no" style="margin:0;">Deshacer</a></div>'
+        : '<button type="button" class="primary tr-confoto">Cerrar operación con la foto</button><div class="hint" style="margin:4px 0 0;">Guarda el pago con esta foto como comprobante, aunque no esté confirmado.</div>') : ''}
       ${porConfirmar(r) ? (rolActual === 'director'
         ? '<button type="button" class="primary tr-mano">Ya llegó (lo vi en la app del banco)</button><div class="hint tr-mano-msg" style="margin:4px 0 0;"></div><button type="button" class="btn-secundario tr-datos">Ver foto y datos (corregir)</button><div class="tr-datos-box"></div>'
         : '<div class="hint" style="margin:6px 0 0;">Al guardar queda en "Pendientes por verificar" y la directora confirma que llegó.</div>') : ''}
@@ -63,6 +66,10 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     if(poner) poner.onclick = ()=>{ campo.value = String(Number(r.monto)); campo.dispatchEvent(new Event('input', { bubbles:true })); campo.dispatchEvent(new Event('change', { bubbles:true })); pintar(); };
     const apro = res.querySelector('.tr-aproposito');
     if(apro) apro.onclick = ()=>{ if(confirm(`¿Seguro? Se registrará ${fmtDinero(esperado)} y el comprobante es por ${fmtDinero(r.monto)}.`)){ c.montoAProposito = true; pintar(); } };
+    const cf = res.querySelector('.tr-confoto');
+    if(cf) cf.onclick = ()=>{ c.conFoto = true; pintar(); if(opc.alCambiar) opc.alCambiar(); };
+    const cfNo = res.querySelector('.tr-confoto-no');
+    if(cfNo) cfNo.onclick = e=>{ e.preventDefault(); c.conFoto = false; pintar(); };
     const mano = res.querySelector('.tr-mano');
     if(mano) mano.onclick = async ()=>{
       if(!confirm('¿Ya revisaste en la app del banco que este dinero llegó y está disponible?\nQuedará como confirmada.')) return;
@@ -123,7 +130,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
 
   // Manda hasta 10 fotos del mismo comprobante
   function enviar(lista){
-    c.montoAProposito = false;
+    c.montoAProposito = false; c.conFoto = false;
     c.archivos = lista.slice(0, TR_MAX_FOTOS);
     return llamar({ accion:'validar', archivos: c.archivos.map(a=>({ archivo: a.base64, tipo: a.tipo })), monto_esperado: Number(montoEsperado ? montoEsperado() : 0) || 0 });
   }
@@ -216,7 +223,7 @@ ${URL_PAGO}${data.token}` });
     clearInterval(c.timer); c.timer = setInterval(revisarLiga, 4000); revisarLiga();
   };
   c.mostrar = on => { cont.style.display = on ? 'block' : 'none'; };
-  c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.montoAProposito = false; c.leyendo = false; c.archivos = []; pintar(); };
+  c.reset = ()=>{ if(c.liga) cancelarLiga(); c.registro = null; c.montoAProposito = false; c.conFoto = false; c.leyendo = false; c.archivos = []; pintar(); };
   // Antes de guardar el pago: true si se puede seguir
   c.revisarAntesDeGuardar = async ()=>{
     const r = c.registro;
@@ -225,6 +232,12 @@ ${URL_PAGO}${data.token}` });
     if(r.duplicada){ alert('Ese comprobante ya se usó en otro pago. No se puede usar dos veces.'); return false; }
     if(r.estado === 'otra_cuenta'){ alert('El comprobante es a otra cuenta, no a la del negocio.'); return false; }
     const esperado = Number(montoEsperado ? montoEsperado() : 0) || 0;
+    // "Cerrar operación con la foto": se guarda con el comprobante sin confirmar (queda en Pendientes por verificar). Solo se cuida el monto.
+    if(c.conFoto && porConfirmar(r)){
+      if(r.monto && esperado && Math.abs(Number(r.monto) - esperado) > 0.009 && !c.montoAProposito){
+        alert(`El comprobante es por ${fmtDinero(r.monto)} y el pago es de ${fmtDinero(esperado)}.\nCorrige el monto (botón "Poner ${fmtDinero(r.monto)}")${opc.estricto ? '' : ' o marca que es distinto a propósito'}.`); return false; }
+      return true;
+    }
     const faltan = Array.isArray(r.faltan) && r.faltan.length ? r.faltan.join(', ') : '';
     const PEND = '\n\nSi lo guardas, queda en Pedidos → "Pendientes por verificar" y se vuelve a revisar con el botón "Revisar todas".';
     if(faltan && opc.estricto){ return confirm('En el comprobante no se ve: ' + faltan + '.\nPuedes agregar otra foto, o revisar en la app del banco que el dinero llegó.\n¿Guardar la venta como pendiente por verificar?' + PEND); }

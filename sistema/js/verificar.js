@@ -11,7 +11,13 @@ const VER_DIAS = 30;
 function verDesde(){ const d = new Date(); d.setDate(d.getDate() - VER_DIAS); return d; }
 const verMonto = n => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits:2 });
 const verFecha = f => f ? fechaDia(String(f).slice(0, 10)) : '';
-const esMismoBanco = t => /^Es del mismo banco/.test(t.detalle || '');
+// Mismo banco: lo marcó el sistema, o no trae clave de rastreo y el banco de origen es el mismo que el de la cuenta que recibe
+// (si no se leyó la cuenta que recibe: el negocio tiene cuenta en el banco de origen, según las transferencias ya registradas).
+const bancoDeCuenta = c => c ? (String(c).split('@')[1] || ('40' + String(c).slice(0, 3))) : '';
+let verBancosNegocio = new Set();
+const esMismoBanco = t => /^Es del mismo banco/.test(t.detalle || '')
+  || (!t.clave_rastreo && !!t.banco_emisor && t.estado !== 'otra_cuenta'
+      && (t.cuenta_destino ? bancoDeCuenta(t.cuenta_destino) === String(t.banco_emisor) : verBancosNegocio.has(String(t.banco_emisor))));
 // Grupos por tipo de problema, para resolver todas las de un mismo tipo juntas
 const VER_GRUPOS = [
   { k:'mismo',   tit:'Mismo banco',            ayuda:'Banxico no registra transferencias dentro del mismo banco. Revísalas en la app del banco y toca "Ya llegó".' },
@@ -41,6 +47,7 @@ async function cargarVerificar(soloConteo){
   ]);
   if(tr.error || ped.error || ven.error){ if(cont && !soloConteo) cont.innerHTML = `<div class="empty">No se pudo cargar: ${escHtml((tr.error || ped.error || ven.error).message)}</div>`; return; }
   const trans = tr.data || [], peds = ped.data || [], vens = ven.data || [];
+  verBancosNegocio = new Set(trans.filter(t=> t.cuenta_destino && t.estado !== 'otra_cuenta').map(t=> bancoDeCuenta(t.cuenta_destino)));
   const folioDePedido = {}; peds.forEach(p=> folioDePedido[p.id] = p.folio);
   const nombreDeFolio = {}; peds.forEach(p=> { if(p.folio) nombreDeFolio[p.folio] = nombreDeFolio[p.folio] || p.nombre_cliente; });
 

@@ -422,9 +422,15 @@ async function validarComprobante(admin: any, archivos: Archivo[], ctx: { subido
 
   // Del mismo banco que la cuenta que recibe: no pasa por Banxico (no es SPEI) → a mano. Se revisa ANTES de pedir datos:
   // aunque se vea la clave, Banxico nunca la va a tener.
+  // También es mismo banco si el comprobante dice que el banco destino es el mismo que el de origen, o si NO trae clave de rastreo
+  // (las transferencias SPEI siempre la traen; las de BBVA a BBVA, Banorte a Banorte, etc. no) y el negocio tiene cuenta en ese banco.
   const porSpei = destinos.filter((d) => d.receptor !== emisorLeido);
-  if (emisorLeido && !porSpei.length) {
-    return guardar({ ...base, cuenta_destino: destinos.length === 1 ? destinoATexto(destinos[0]) : null, estado: "manual",
+  const mismos = destinos.filter((d) => d.receptor === emisorLeido);
+  const bancoDestinoLeido = bancoPorNombre(L.bancoDestino);
+  const mismoBanco = !!emisorLeido && mismos.length > 0 &&
+    (!porSpei.length || bancoDestinoLeido === emisorLeido || (!L.clave && !L.referencia));
+  if (mismoBanco) {
+    return guardar({ ...base, cuenta_destino: mismos.length === 1 ? destinoATexto(mismos[0]) : null, estado: "manual",
       detalle: MARCA_MISMO_BANCO + (L.bancoOrigen ? " (" + L.bancoOrigen + " → " + L.bancoOrigen + ")" : "") + ": Banxico no registra las transferencias dentro del mismo banco, así que el sistema no la puede confirmar. Ve en la app del banco que llegó y toca \"Ya llegó\"." });
   }
 
@@ -521,6 +527,11 @@ async function corregirDatos(admin: any, t: Fila, d: Fila): Promise<Fila> {
     cuenta_destino: destinos.length === 1 ? destinoATexto(destinos[0]) : (c ? c : t.cuenta_destino), revisado_at: ahora };
   const guardar = async (f: Fila) => { const { data, error } = await admin.from("transferencias").update({ ...base, ...f }).eq("id", t.id).select().single();
     return error ? { error: "No se pudo guardar: " + error.message } : data; };
+  // Mismo banco (o sin clave de rastreo y el negocio tiene cuenta en ese banco): Banxico no la registra → a mano, sin pedir la clave
+  const porSpei0 = destinos.filter((x) => x.receptor !== emisor), mismos0 = destinos.filter((x) => x.receptor === emisor);
+  if (emisor && mismos0.length && (!porSpei0.length || !clave))
+    return guardar({ estado: "manual", ...(mismos0.length === 1 ? { cuenta_destino: destinoATexto(mismos0[0]) } : {}),
+      detalle: MARCA_MISMO_BANCO + `: Banxico no registra las transferencias dentro del mismo banco. Ve en la app del banco que llegó y toca \"Ya llegó\".` });
   const faltan = [!clave && "la clave de rastreo (o número de referencia)", !monto && "el monto", !fecha && "la fecha"].filter(Boolean) as string[];
   if (faltan.length) return { ...(await guardar({ estado: "manual", detalle: `Falta ${unir(faltan)}. Escríbelo y vuelve a revisar.` })), faltan };
   if (!esReferencia(clave)) {

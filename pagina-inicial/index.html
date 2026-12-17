@@ -987,10 +987,10 @@ function pintarHP(){
   let html = '';
   if(hp.tams.length > 1 || !sel){
     html += `<button class="sel-tam${hp.tamAbierto?' abierto':''}" onclick="hp.tamAbierto=!hp.tamAbierto;pintarHP()" aria-expanded="${hp.tamAbierto}">
-      ${sel ? fila(sel) : '<div>Elige un tamaño</div>'}<div class="der">${sel?`<b>${dinero(sel.precio)}</b>`:''}<span class="chev"></span></div></button>`;
+      ${sel ? fila(sel) : '<div>Elige un tamaño</div>'}<div class="der">${sel?`<b>${dinero(precioTamHP(sel))}</b>`:''}<span class="chev"></span></div></button>`;
     if(hp.tamAbierto) html += `<div class="lista-tam">${hp.tams.map(t=>`<button class="opt${hp.tamano===t.tamano?' on':''}" onclick="hp.tamano='${esc(t.tamano)}';hp.tamAbierto=false;pintarHP();subirATamano()">
-      ${fila(t)}<div class="der"><b>${dinero(t.precio)}</b><span class="ck">${hp.tamano===t.tamano?'✓':''}</span></div></button>`).join('')}</div>`;
-  } else html = `<div class="opt on">${fila(sel)}<div class="der"><b>${dinero(sel.precio)}</b></div></div>`;
+      ${fila(t)}<div class="der"><b>${dinero(precioTamHP(t))}</b><span class="ck">${hp.tamano===t.tamano?'✓':''}</span></div></button>`).join('')}</div>`;
+  } else html = `<div class="opt on">${fila(sel)}<div class="der"><b>${dinero(precioTamHP(sel))}</b></div></div>`;
   document.getElementById('hp-tam').innerHTML = html;
   // Relleno a elegir
   document.getElementById('hp-rel-wrap').style.display = hp.rellenos ? 'block' : 'none';
@@ -1035,9 +1035,15 @@ function precioBaseBlanca(){
   const d = (D.deco||[]).find(x=>clave(x.nombre)==='baseblanca');
   return d && d.precio != null ? Number(d.precio)||0 : null;
 }
+// Precio extra de un sabor en cierto tamaño (sabores_pasteles.extra_tamano), ej. cheesecake Lotus
+function extraSaborTam(sabor, tam){
+  const r = D.sab.find(x=> x.nombre === sabor);
+  return Number(((r && r.extra_tamano) || {})[String(tam || '').toLowerCase()]) || 0;
+}
+const precioTamHP = t => (Number(t.precio) || 0) + extraSaborTam(hp.sabor, t.tamano);
 function precioHP(){
   const t = hp.tams.find(x=>x.tamano===hp.tamano); if(!t) return 0;
-  let p = Number(t.precio)||0;
+  let p = precioTamHP(t);
   // Ámbar en un sabor que la incluye no cuesta; la de color siempre se cobra
   if(hp.grupo==='pastel' && hp.corona!=='no' && !(hp.incluye && hp.corona==='ambar')) p += precioCorona(hp.corona, (hp.tamano||'').toLowerCase()==='mini'?'mini':'normal');
   if(hp.grupo==='pastel' && hp.base==='blanca') p += precioBaseBlanca() || 0;

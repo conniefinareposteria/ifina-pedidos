@@ -66,7 +66,8 @@ function saborIncluyeCorona(){
 }
 function precioBasePastel(){
   const opt = document.getElementById('sel-tamano').selectedOptions[0];
-  return opt && opt.dataset.precio ? Number(opt.dataset.precio) : 0;
+  if(!(opt && opt.dataset.precio)) return 0;
+  return Number(opt.dataset.precio) + extraSaborTam(document.getElementById('sel-sabor-pastel').value, opt.value);
 }
 let decoradoActual = 'no';
 let navidenaQuiere = null;   // 'si' | 'no' (solo en temporada)

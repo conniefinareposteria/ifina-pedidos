@@ -165,6 +165,11 @@ function posItemsCat(cat){
 }
 // ---------- Coronas en el punto de venta ----------
 // "Mini - 8 personas": las personas salen de Supabase (tamanos_pastel.personas)
+// Precio extra de un sabor en cierto tamaño (sabores_pasteles.extra_tamano), ej. cheesecake Lotus
+function extraSaborTam(sabor, tam){
+  const r = saboresPastelesData.find(x=> x.nombre === sabor);
+  return Number(((r && r.extra_tamano) || {})[String(tam || '').toLowerCase()]) || 0;
+}
 function etiquetaTamano(tam){
   const r = tamanosData.find(x=> (x.tamano||'').toLowerCase() === (tam||'').toLowerCase());
   return (String(tam || '').toLowerCase() === 'cheesecake' ? 'Cheesecake chico' : formatNombre(tam)) + (r && r.personas ? ' - ' + r.personas + ' personas' : '');

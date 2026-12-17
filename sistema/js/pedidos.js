@@ -325,7 +325,7 @@ function accionRegistrarPago(){
   if(Number(p.pago_entrega) > 0) hist.push(`${fmtDinero(p.pago_entrega)} al entregar (${formatNombre(p.metodo_entrega || '')})`);
   document.getElementById('pg-historial').textContent = hist.length ? 'Pagos anteriores: ' + hist.join(' · ') : 'Todavía no hay pagos registrados.';
   document.getElementById('pg-monto').value = falta > 0 ? falta : '';
-  pgOtros = []; pgOtrosSel = new Set(); pintarPgOtros();
+  pgOtros = []; pgOtrosSel = new Set(); pgAbierto = false; pgBusqueda = ''; pintarPgOtros();
   pgMetodo = null;
   document.querySelectorAll('#pg-metodos .chip').forEach(c=>c.classList.remove('selected'));
   compPG.reset(); compPG.mostrar(false);
@@ -336,28 +336,67 @@ function accionRegistrarPago(){
 let pgOtros = [], pgOtrosSel = new Set();
 function pintarPgOtros(){
   const box = document.getElementById('pg-otros'); if(!box) return;
-  if(!pgOtros.length){
+  if(!pgAbierto){
     box.innerHTML = '<a href="#" class="link-accion" style="margin:0;" onclick="cargarPgOtros(); return false;">+ Agregar otros pedidos a este pago</a>';
-  } else {
-    box.innerHTML = '<div class="hint" style="margin:0 0 6px;"><b>Otros pedidos de este cliente que deben algo.</b> Marca los que entran en este pago:</div>'
-      + pgOtros.map(o=> `<label style="display:flex; gap:8px; align-items:flex-start; margin:4px 0; font-weight:400;"><input type="checkbox" ${pgOtrosSel.has(o.id) ? 'checked' : ''} onchange="marcarPgOtro(${o.id}, this.checked)" style="width:auto; margin-top:3px;">
-        <span>${escHtml(folioPed(o.folio))} · ${escHtml(detallePedidoPOS(o))} · ${o.fecha_entrega ? new Date(o.fecha_entrega).toLocaleDateString('es-MX', { weekday:'short', day:'numeric', month:'short' }) : ''} · falta <b>${fmtDinero(faltaDe(o))}</b></span></label>`).join('');
+    pintarPgReparto(); return;
   }
+  const fila = o=> `<label style="display:flex; gap:8px; align-items:flex-start; margin:4px 0; font-weight:400;"><input type="checkbox" ${pgOtrosSel.has(o.id) ? 'checked' : ''} onchange="marcarPgOtro(${o.id}, this.checked)" style="width:auto; margin-top:3px;">
+        <span>${escHtml(folioPed(o.folio))} · ${escHtml(o.nombre_cliente || '')} · ${escHtml(detallePedidoPOS(o))} · ${o.fecha_entrega ? new Date(o.fecha_entrega).toLocaleDateString('es-MX', { weekday:'short', day:'numeric', month:'short' }) : ''} · falta <b>${fmtDinero(faltaDe(o))}</b></span></label>`;
+  box.innerHTML = '<div class="hint" style="margin:0 0 6px;"><b>Pedidos que deben algo.</b> Marca los que entran en este pago:</div>'
+    + (pgOtros.length ? pgOtros.map(fila).join('') : '<div class="hint">No encontré otros pedidos de este cliente con saldo. Búscalo abajo.</div>')
+    + `<input id="pg-buscar" type="search" placeholder="Buscar otro pedido: nombre, teléfono o folio" style="margin-top:8px;" value="${escHtml(pgBusqueda)}" oninput="buscarPgOtros(this.value)">`
+    + '<div id="pg-buscar-res"></div>';
   pintarPgReparto();
 }
+let pgAbierto = false, pgBusqueda = '', pgTimerBusqueda = null;
+const pgDesde = ()=>{ const d = new Date(); d.setDate(d.getDate() - 60); return d.toISOString(); };
+// Primero salen los del mismo cliente: mismo cliente, mismo teléfono o mismo nombre (a veces el cliente está repetido)
 async function cargarPgOtros(){
   const p = pedidoAccion; if(!p) return;
+  pgAbierto = true; pgBusqueda = '';
   const box = document.getElementById('pg-otros'); box.innerHTML = '<div class="hint">Buscando…</div>';
-  const desde = new Date(); desde.setDate(desde.getDate() - 60);
-  let q = sb.from('pedidos').select('*').neq('id', p.id).gte('fecha_entrega', desde.toISOString()).order('fecha_entrega');
   const tel = String(p.telefono || '').replace(/\D/g, '').slice(-10);
-  if(p.cliente_id) q = q.eq('cliente_id', p.cliente_id);
-  else if(tel.length === 10) q = q.ilike('telefono', '%' + tel.slice(-7) + '%');
-  else { box.innerHTML = '<div class="hint">Este pedido no tiene cliente ni teléfono para buscar sus otros pedidos.</div>'; return; }
-  const { data, error } = await q;
-  if(error){ box.innerHTML = '<div class="hint">No se pudo buscar: ' + escHtml(error.message) + '</div>'; return; }
-  pgOtros = (data || []).filter(o=> faltaDe(o) > 0.009 && (p.cliente_id || String(o.telefono || '').replace(/\D/g, '').slice(-10) === tel));
-  if(!pgOtros.length){ box.innerHTML = '<div class="hint">Este cliente no tiene otros pedidos pendientes de pago.</div>'; return; }
+  const nombre = String(p.nombre_cliente || '').trim().replace(/[%,()]/g, ' ');
+  const conds = [];
+  if(p.cliente_id) conds.push('cliente_id.eq.' + p.cliente_id);
+  if(tel.length === 10) conds.push('telefono.ilike.%' + tel.slice(-7) + '%');
+  if(nombre.length >= 4) conds.push('nombre_cliente.ilike."' + nombre.replace(/"/g, '') + '"');
+  let data = [];
+  if(conds.length){
+    const r = await sb.from('pedidos').select('*').neq('id', p.id).gte('fecha_entrega', pgDesde()).or(conds.join(',')).order('fecha_entrega');
+    if(r.error){ box.innerHTML = '<div class="hint">No se pudo buscar: ' + escHtml(r.error.message) + '</div>'; return; }
+    data = r.data || [];
+  }
+  pgOtros = data.filter(o=> faltaDe(o) > 0.009);
+  pintarPgOtros();
+}
+// Buscador: cualquier pedido con saldo (por si pagó otra persona)
+function buscarPgOtros(txt){
+  pgBusqueda = txt;
+  clearTimeout(pgTimerBusqueda);
+  pgTimerBusqueda = setTimeout(async ()=>{
+    const res = document.getElementById('pg-buscar-res'); if(!res) return;
+    const t = String(txt || '').trim().replace(/[%,()]/g, ' ');
+    if(t.length < 3){ res.innerHTML = ''; return; }
+    const dig = t.replace(/\D/g, ''), folio = t.replace(/^p-?/i, '');
+    const conds = ['nombre_cliente.ilike."%' + t.replace(/"/g, '') + '%"'];
+    if(dig.length >= 4) conds.push('telefono.ilike.%' + dig.slice(-7) + '%');
+    if(/^\d+$/.test(folio)) conds.push('folio.eq.' + folio);
+    const { data, error } = await sb.from('pedidos').select('*').neq('id', pedidoAccion.id).gte('fecha_entrega', pgDesde()).or(conds.join(',')).order('fecha_entrega').limit(30);
+    if(error){ res.innerHTML = '<div class="hint">No se pudo buscar: ' + escHtml(error.message) + '</div>'; return; }
+    const ya = new Set(pgOtros.map(o=> o.id));
+    const nuevos = (data || []).filter(o=> faltaDe(o) > 0.009 && !ya.has(o.id));
+    res.innerHTML = nuevos.length ? nuevos.map(o=> `<a href="#" class="link-accion" style="display:block; margin:4px 0;" onclick="agregarPgOtro(${o.id}); return false;">+ ${escHtml(folioPed(o.folio))} · ${escHtml(o.nombre_cliente || '')} · ${escHtml(detallePedidoPOS(o))} · falta ${fmtDinero(faltaDe(o))}</a>`).join('')
+      : '<div class="hint">No hay pedidos con saldo que coincidan.</div>';
+    pgResultados = Object.fromEntries((data || []).map(o=> [o.id, o]));
+  }, 350);
+}
+let pgResultados = {};
+function agregarPgOtro(id){
+  const o = pgResultados[id]; if(!o) return;
+  if(!pgOtros.some(x=> x.id === id)) pgOtros.push(o);
+  pgBusqueda = '';
+  marcarPgOtro(id, true);
   pintarPgOtros();
 }
 function marcarPgOtro(id, on){

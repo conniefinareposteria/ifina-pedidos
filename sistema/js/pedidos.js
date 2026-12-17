@@ -325,12 +325,65 @@ function accionRegistrarPago(){
   if(Number(p.pago_entrega) > 0) hist.push(`${fmtDinero(p.pago_entrega)} al entregar (${formatNombre(p.metodo_entrega || '')})`);
   document.getElementById('pg-historial').textContent = hist.length ? 'Pagos anteriores: ' + hist.join(' · ') : 'Todavía no hay pagos registrados.';
   document.getElementById('pg-monto').value = falta > 0 ? falta : '';
+  pgOtros = []; pgOtrosSel = new Set(); pintarPgOtros();
   pgMetodo = null;
   document.querySelectorAll('#pg-metodos .chip').forEach(c=>c.classList.remove('selected'));
   compPG.reset(); compPG.mostrar(false);
   document.getElementById('pg-msg').className = 'msg';
   abrirModal('pg');
 }
+// ---------- Un mismo pago para varios pedidos del mismo cliente (ej. 3 pasteles de días distintos en una transferencia) ----------
+let pgOtros = [], pgOtrosSel = new Set();
+function pintarPgOtros(){
+  const box = document.getElementById('pg-otros'); if(!box) return;
+  if(!pgOtros.length){
+    box.innerHTML = '<a href="#" class="link-accion" style="margin:0;" onclick="cargarPgOtros(); return false;">+ Agregar otros pedidos a este pago</a>';
+  } else {
+    box.innerHTML = '<div class="hint" style="margin:0 0 6px;"><b>Otros pedidos de este cliente que deben algo.</b> Marca los que entran en este pago:</div>'
+      + pgOtros.map(o=> `<label style="display:flex; gap:8px; align-items:flex-start; margin:4px 0; font-weight:400;"><input type="checkbox" ${pgOtrosSel.has(o.id) ? 'checked' : ''} onchange="marcarPgOtro(${o.id}, this.checked)" style="width:auto; margin-top:3px;">
+        <span>${escHtml(folioPed(o.folio))} · ${escHtml(detallePedidoPOS(o))} · ${o.fecha_entrega ? new Date(o.fecha_entrega).toLocaleDateString('es-MX', { weekday:'short', day:'numeric', month:'short' }) : ''} · falta <b>${fmtDinero(faltaDe(o))}</b></span></label>`).join('');
+  }
+  pintarPgReparto();
+}
+async function cargarPgOtros(){
+  const p = pedidoAccion; if(!p) return;
+  const box = document.getElementById('pg-otros'); box.innerHTML = '<div class="hint">Buscando…</div>';
+  const desde = new Date(); desde.setDate(desde.getDate() - 60);
+  let q = sb.from('pedidos').select('*').neq('id', p.id).gte('fecha_entrega', desde.toISOString()).order('fecha_entrega');
+  const tel = String(p.telefono || '').replace(/\D/g, '').slice(-10);
+  if(p.cliente_id) q = q.eq('cliente_id', p.cliente_id);
+  else if(tel.length === 10) q = q.ilike('telefono', '%' + tel.slice(-7) + '%');
+  else { box.innerHTML = '<div class="hint">Este pedido no tiene cliente ni teléfono para buscar sus otros pedidos.</div>'; return; }
+  const { data, error } = await q;
+  if(error){ box.innerHTML = '<div class="hint">No se pudo buscar: ' + escHtml(error.message) + '</div>'; return; }
+  pgOtros = (data || []).filter(o=> faltaDe(o) > 0.009 && (p.cliente_id || String(o.telefono || '').replace(/\D/g, '').slice(-10) === tel));
+  if(!pgOtros.length){ box.innerHTML = '<div class="hint">Este cliente no tiene otros pedidos pendientes de pago.</div>'; return; }
+  pintarPgOtros();
+}
+function marcarPgOtro(id, on){
+  if(on) pgOtrosSel.add(id); else pgOtrosSel.delete(id);
+  const total = pgPedidos().reduce((a, x)=> a + faltaDe(x), 0);
+  document.getElementById('pg-monto').value = total > 0 ? Math.round(total * 100) / 100 : '';
+  document.getElementById('pg-monto').dispatchEvent(new Event('input', { bubbles:true }));
+  pintarPgReparto();
+}
+// El pedido abierto primero; luego los marcados, por fecha de entrega
+const pgPedidos = ()=> pedidoAccion ? [pedidoAccion, ...pgOtros.filter(o=> pgOtrosSel.has(o.id))] : [];
+// Reparte el monto: completa cada pedido en orden; el último puede quedar a medias
+function repartoPago(monto){
+  let resto = Math.round((Number(monto) || 0) * 100) / 100;
+  return pgPedidos().map(x=>{ const f = faltaDe(x), m = Math.min(resto, f); resto = Math.round((resto - m) * 100) / 100; return { p: x, monto: m, falta: f }; });
+}
+function pintarPgReparto(){
+  const el = document.getElementById('pg-reparto'); if(!el) return;
+  if(!pgOtrosSel.size){ el.innerHTML = ''; return; }
+  const monto = Number(document.getElementById('pg-monto').value) || 0;
+  const total = pgPedidos().reduce((a, x)=> a + faltaDe(x), 0);
+  el.innerHTML = `<b>Deben en total ${fmtDinero(total)} (${pgPedidos().length} pedidos).</b> Así se reparte:<br>`
+    + repartoPago(monto).map(r=> `${escHtml(r.p.id === pedidoAccion.id ? 'Este pedido' + (r.p.folio ? ' (' + folioPed(r.p.folio) + ')' : '') : folioPed(r.p.folio) || 'Otro pedido')}: ${fmtDinero(r.monto)} — ${r.monto >= r.falta - 0.009 ? 'queda pagado' : r.monto > 0 ? 'queda pendiente ' + fmtDinero(r.falta - r.monto) : 'no le toca nada'}`).join('<br>')
+    + (monto > total + 0.009 ? `<br><b>Ojo: el monto es ${fmtDinero(monto - total)} más de lo que deben.</b>` : '');
+}
+document.getElementById('pg-monto').addEventListener('input', pintarPgReparto);
 document.querySelectorAll('#pg-metodos .chip').forEach(c=> c.addEventListener('click', ()=>{
   pgMetodo = c.dataset.m;
   document.querySelectorAll('#pg-metodos .chip').forEach(x=>x.classList.toggle('selected', x === c));
@@ -344,6 +397,26 @@ async function guardarPagoPedido(){
   const monto = Number(document.getElementById('pg-monto').value);
   if(!(monto > 0)){ msg.className = 'msg err'; msg.textContent = 'Escribe el monto que pagó.'; return; }
   if(!pgMetodo){ msg.className = 'msg err'; msg.textContent = 'Elige el método de pago.'; return; }
+  // Un pago para varios pedidos: se reparte y se guarda en cada uno
+  if(pgOtrosSel.size){
+    const total = pgPedidos().reduce((a, x)=> a + faltaDe(x), 0);
+    if(monto > total + 0.009){ msg.className = 'msg err'; msg.textContent = `El monto (${fmtDinero(monto)}) es más de lo que deben los ${pgPedidos().length} pedidos (${fmtDinero(total)}).`; return; }
+    if(pgMetodo === 'transferencia' && !(await compPG.revisarAntesDeGuardar())) return;
+    const btn = document.getElementById('pg-guardar'); btn.disabled = true; btn.textContent = 'Guardando...';
+    const rTr = compPG.registro;
+    const errores = [];
+    for(const r of repartoPago(monto)){
+      if(!(r.monto > 0)) continue;
+      const pagos = [...pagosDe(r.p), { monto: r.monto, metodo: pgMetodo, fecha: new Date().toISOString(), origen: 'sistema', por: rolActual,
+        ...(pgMetodo === 'transferencia' && rTr && rTr.id ? { transferencia_id: rTr.id } : {}), ...(r.p.id !== p.id && p.folio ? { pago_conjunto: folioPed(p.folio) } : {}) }];
+      const { data, error } = await sb.from('pedidos').update({ pagos }).eq('id', r.p.id).select();
+      if(error || !data || !data.length) errores.push(folioPed(r.p.folio) + (error ? ': ' + error.message : ''));
+    }
+    btn.disabled = false; btn.textContent = 'Guardar pago';
+    if(errores.length){ msg.className = 'msg err'; msg.textContent = 'No se guardó en: ' + errores.join(', '); return; }
+    if(pgMetodo === 'transferencia') await compPG.vincular({ pedido_id: p.id });
+    cerrarModal('pg'); refrescarVistaActual(); return;
+  }
   // Transferencia sin confirmar: se puede dejar como pago PENDIENTE (no cuenta como pagado hasta que se confirme)
   const rT = compPG.registro;
   if(pgMetodo === 'transferencia' && !compPG.leyendo && rT && rT.id && !rT.error && rT.estado !== 'liquidada' && !rT.duplicada && rT.estado !== 'otra_cuenta'

@@ -56,7 +56,7 @@ async function cargarCatalogos(){
 
   const selTamano = document.getElementById('sel-tamano');
   // Orden fijo de tamaños; los que no estén en la lista van al final
-  const ORDEN_TAMANOS = ['cheesecake','tresleches','mini','chico','mediano','grande','extragrande','extragrande50','extragrande60','plancha50','plancha60'];
+  const ORDEN_TAMANOS = ['cheesecakemini','cheesecake','tresleches','mini','chico','mediano','grande','extragrande','extragrande50','extragrande60','plancha50','plancha60'];
   const claveTam = s => (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   const posTam = s => { const i = ORDEN_TAMANOS.indexOf(claveTam(s)); return i === -1 ? 999 : i; };
   [...tamanosData].sort((a,b)=> posTam(a.tamano) - posTam(b.tamano)).forEach(row=>{
@@ -167,7 +167,7 @@ function posItemsCat(cat){
 // "Mini - 8 personas": las personas salen de Supabase (tamanos_pastel.personas)
 function etiquetaTamano(tam){
   const r = tamanosData.find(x=> (x.tamano||'').toLowerCase() === (tam||'').toLowerCase());
-  return formatNombre(tam) + (r && r.personas ? ' - ' + r.personas + ' personas' : '');
+  return (String(tam || '').toLowerCase() === 'cheesecake' ? 'Cheesecake chico' : formatNombre(tam)) + (r && r.personas ? ' - ' + r.personas + ' personas' : '');
 }
 // Solo los pasteles llevan corona: cheesecakes, mostachón, tres leches (y cupcakes, panqués, etc.) no
 function llevaCorona(sabor, tamano){

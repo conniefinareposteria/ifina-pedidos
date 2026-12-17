@@ -683,7 +683,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const dinero = n => '$' + (Number(n)||0).toLocaleString('es-MX');
 const clave = s => (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
 function nombreBonito(s){ if(!s) return ''; return s.replace(/^cc_/i,'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()); }
-const ORDEN = ['mini','chico','mediano','grande','extragrande','extragrande50','extragrande60','plancha50','plancha60','tresleches','cheesecake'];
+const ORDEN = ['mini','chico','mediano','grande','extragrande','extragrande50','extragrande60','plancha50','plancha60','tresleches','cheesecakemini','cheesecake'];
+// Tamaños de cheesecake: "cheesecake" es el chico; "cheesecake_mini" el mini
+const tamBonito = t => clave(t) === 'cheesecake' ? 'Cheesecake Chico' : nombreBonito(t);
+const tamCorto = t => esCheeseT(t) ? tamBonito(t).replace(/^Cheesecake /i, '') : nombreBonito(t);
 const pos = t => { const i = ORDEN.indexOf(clave(t)); return i<0 ? 50 + (clave(t).includes('cheesecake')?10:0) : i; };
 const esCheeseT = t => clave(t).includes('cheesecake');
 const esTresT = t => clave(t).includes('tresleches');
@@ -751,18 +754,18 @@ async function cargar(){
 
 // ===== Lista de precios =====
 function pintarPrecios(){
-  const pc = (t, wide) => `<div class="pc${wide?' wide':''}"><div${wide?'':''}><div class="n serif">${esc(nombreBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}${wide?'</div>':''}<div class="r">${dinero(t.precio)}</div>${wide?'':'</div>'}</div>`;
+  const pc = (t, wide) => `<div class="pc${wide?' wide':''}"><div${wide?'':''}><div class="n serif">${esc(tamBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}${wide?'</div>':''}<div class="r">${dinero(t.precio)}</div>${wide?'':'</div>'}</div>`;
   const linea = D.tam.filter(t=>!esCheeseT(t.tamano) && !esTresT(t.tamano));
   const esp = D.tam.filter(t=>esCheeseT(t.tamano) || esTresT(t.tamano));
   document.getElementById('lista-linea').innerHTML = linea.map((t,i)=>{
     const wide = linea.length % 2 === 1 && i === linea.length-1;
     return wide
-      ? `<div class="pc wide"><div><div class="n serif">${esc(nombreBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}</div><div class="r">${dinero(t.precio)}</div></div>`
-      : `<div class="pc"><div class="n serif">${esc(nombreBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}<div class="r">${dinero(t.precio)}</div></div>`;
+      ? `<div class="pc wide"><div><div class="n serif">${esc(tamBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}</div><div class="r">${dinero(t.precio)}</div></div>`
+      : `<div class="pc"><div class="n serif">${esc(tamBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}<div class="r">${dinero(t.precio)}</div></div>`;
   }).join('');
   document.getElementById('esp-wrap').style.display = esp.length ? 'block' : 'none';
   ponerJaladeras();
-  document.getElementById('lista-esp').innerHTML = esp.map(t=>`<div class="pc"><div class="n serif">${esc(nombreBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}<div class="r">${dinero(t.precio)}</div></div>`).join('');
+  document.getElementById('lista-esp').innerHTML = esp.map(t=>`<div class="pc"><div class="n serif">${esc(tamBonito(t.tamano))}</div>${t.personas?`<div class="p">${t.personas} personas</div>`:''}<div class="r">${dinero(t.precio)}</div></div>`).join('');
 }
 
 // ===== Catálogo =====
@@ -980,7 +983,7 @@ function subirATamano(){
 function pintarHP(){
   // Tamaño: se ve el elegido; al tocarlo se abre la lista de todos
   const sel = hp.tams.find(t=>t.tamano===hp.tamano);
-  const fila = t => `<div>${esc(nombreBonito(t.tamano))}${t.personas?`<small>${t.personas} personas</small>`:''}</div>`;
+  const fila = t => `<div>${esc(tamCorto(t.tamano))}${t.personas?`<small>${t.personas} personas</small>`:''}</div>`;
   let html = '';
   if(hp.tams.length > 1 || !sel){
     html += `<button class="sel-tam${hp.tamAbierto?' abierto':''}" onclick="hp.tamAbierto=!hp.tamAbierto;pintarHP()" aria-expanded="${hp.tamAbierto}">
@@ -1045,7 +1048,7 @@ function agregarPastel(){
   const msg = document.getElementById('hp-msg');
   if(!hp.tamano){ msg.textContent = 'Elige un tamaño.'; return; }
   if(hp.rellenos && !hp.relleno){ msg.textContent = 'Elige el relleno.'; return; }
-  let det = nombreBonito(hp.tamano) + (hp.relleno ? ' · relleno de ' + hp.relleno.toLowerCase() : '');
+  let det = tamCorto(hp.tamano) + (hp.relleno ? ' · relleno de ' + hp.relleno.toLowerCase() : '');
   let corona = null;
   if(hp.grupo==='pastel'){
     if(hp.corona==='ambar' && hp.incluye){ det += ' · corona incluida'; corona = 'incluida'; }

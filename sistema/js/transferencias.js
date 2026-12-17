@@ -8,6 +8,7 @@ const TR_MAX_FOTOS = 10;   // fotos por comprobante (cuando no cabe en una captu
 //   opciones.fechaMinima: ()=> 'AAAA-MM-DD' — si la transferencia es de antes (ej. de antes de capturar el pedido), se avisa.
 //   opciones.liga: ()=> [{descripcion, precio}] — agrega "Mandar liga al cliente": el cliente paga y sube su comprobante
 //     desde su celular (pago.html) y aquí se ve "Sí llegó" solo, sin recargar (sql/045, tipo 'venta').
+//   opciones.alCerrarConFoto: ()=> guardar — el botón de la foto sin confirmar guarda de una vez (sin un segundo paso).
 //      antes de guardar: const r = await c.revisarAntesDeGuardar(); if(!r) return;   después: c.vincular({ pedido_id | folio | venta_id })
 
 const TR_TEXTO = {
@@ -56,7 +57,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
       ${r.estado === 'no_encontrada' && !r.duplicada ? '<button type="button" class="btn-secundario tr-re">Volver a revisar</button>' : ''}
       ${porConfirmar(r) ? (c.conFoto
         ? '<div class="tr-dif"><b>Operación cerrada con la foto.</b> Ya puedes guardar: queda con comprobante pero sin confirmar, en "Pendientes por verificar". <a href="#" class="link-accion tr-confoto-no" style="margin:0;">Deshacer</a></div>'
-        : '<button type="button" class="primary tr-confoto">Cerrar operación con la foto</button><div class="hint" style="margin:4px 0 0;">Guarda el pago con esta foto como comprobante, aunque no esté confirmado.</div>') : ''}
+        : `<button type="button" class="primary tr-confoto">${opc.alCerrarConFoto ? 'Guardar pendiente por confirmar' : 'Cerrar operación con la foto'}</button><div class="hint" style="margin:4px 0 0;">${opc.alCerrarConFoto ? 'Guarda de una vez la foto y los datos. Queda en "Pendientes por verificar" hasta que confirmes que llegó.' : 'Guarda el pago con esta foto como comprobante, aunque no esté confirmado.'}</div>`) : ''}
       ${porConfirmar(r) ? (rolActual === 'director'
         ? '<button type="button" class="primary tr-mano">Ya llegó (lo vi en la app del banco)</button><div class="hint tr-mano-msg" style="margin:4px 0 0;"></div><button type="button" class="btn-secundario tr-datos">Ver foto y datos (corregir)</button><div class="tr-datos-box"></div>'
         : '<div class="hint" style="margin:6px 0 0;">Al guardar queda en "Pendientes por verificar" y la directora confirma que llegó.</div>') : ''}
@@ -67,7 +68,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     const apro = res.querySelector('.tr-aproposito');
     if(apro) apro.onclick = ()=>{ if(confirm(`¿Seguro? Se registrará ${fmtDinero(esperado)} y el comprobante es por ${fmtDinero(r.monto)}.`)){ c.montoAProposito = true; pintar(); } };
     const cf = res.querySelector('.tr-confoto');
-    if(cf) cf.onclick = ()=>{ c.conFoto = true; pintar(); if(opc.alCambiar) opc.alCambiar(); };
+    if(cf) cf.onclick = ()=>{ if(opc.alCerrarConFoto) return opc.alCerrarConFoto(); c.conFoto = true; pintar(); if(opc.alCambiar) opc.alCambiar(); };
     const cfNo = res.querySelector('.tr-confoto-no');
     if(cfNo) cfNo.onclick = e=>{ e.preventDefault(); c.conFoto = false; pintar(); };
     const mano = res.querySelector('.tr-mano');
@@ -260,6 +261,7 @@ ${URL_PAGO}${data.token}` });
     if(r.estado === 'no_encontrada') return confirm('Banxico todavía no encuentra esta transferencia.\n¿Guardar el pago de todas formas? Quedará pendiente y se puede volver a revisar.');
     return true;
   };
+  c.porConfirmar = ()=> porConfirmar(c.registro);
   c.vincular = async ({ pedido_id = null, venta_id = null, folio = null } = {})=>{
     const r = c.registro;
     if(!r || !r.id || r.duplicada) return;

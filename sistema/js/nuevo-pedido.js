@@ -746,6 +746,7 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     document.getElementById('confirmacion').style.display = 'block';
     document.getElementById('conf-msg').className = 'msg';
     document.getElementById('conf-folio').textContent = folio ? 'Folio ' + folioPed(folio) : '';
+    pintarWhatsConfirmacion(pedido, filas, folio, anticipoTotal);
     if(errSolicitud){ document.getElementById('conf-msg').className = 'msg err'; document.getElementById('conf-msg').textContent = 'El pedido sí se guardó, pero sigue en "Por confirmar": ' + errSolicitud + ' Cancélalo ahí para que no se repita.'; }
     // En el local: si dejó anticipo (o pagó completo), ofrecer el comprobante impreso
     if(rolActual === 'colaborador' && anticipoTotal > 0){
@@ -757,6 +758,26 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     }
   }
 });
+// Botón para mandarle al cliente por WhatsApp la confirmación del pedido que se acaba de guardar
+function pintarWhatsConfirmacion(pedido, filas, folio, pagado){
+  const box = document.getElementById('conf-wa'); if(!box) return;
+  const tel = telWhats(pedido.telefono);
+  if(!tel){ box.innerHTML = '<div class="hint">El cliente no tiene teléfono guardado para mandarle WhatsApp.</div>'; return; }
+  const f = filas[0] && filas[0].fecha_entrega ? new Date(filas[0].fecha_entrega) : null;
+  const cuando = f ? f.toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long' }) + ', ' + f.toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' }) : '';
+  const total = filas.reduce((a, x)=> a + (Number(x.precio) || 0) + (Number(x.domicilio_costo) || 0), 0);
+  const desc = filas.reduce((a, x)=> a + (Number(x.descuento_entrega) || 0), 0);
+  const falta = Math.max(0, total - desc - (Number(pagado) || 0));
+  const prods = filas.map(x=> '• ' + (x.categoria === 'pastel' ? `Pastel ${formatNombre(x.tamano_o_sabor)} de ${formatNombre(x.sabor)}` : `${formatNombre(x.categoria)}: ${x.sabor || ''}`)).join('\n');
+  const nombre = String(pedido.nombre_cliente || '').trim().split(/\s+/)[0] || '';
+  const texto = `Hola${nombre ? ' ' + nombre : ''}, tu pedido en Connie Repostería Fina quedó agendado.`
+    + (folio ? `\nFolio: ${folioPed(folio)}` : '')
+    + (cuando ? `\nEntrega: ${cuando}` + (pedido.entrega === 'domicilio' ? ' (a domicilio)' : '') : '')
+    + `\n${prods}`
+    + `\nTotal: ${fmtDinero(total - desc)}` + (pagado > 0 ? ` · Pagado: ${fmtDinero(pagado)}` : '') + (falta > 0 ? ` · Falta: ${fmtDinero(falta)}` : ' · Ya está pagado')
+    + `\n¡Gracias!`;
+  box.innerHTML = `<a class="lp-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviar WhatsApp a ${escHtml(telBonito(tel))}</a>`;
+}
 // Deja el formulario de Nuevo pedido completamente limpio
 function limpiarFormularioPedido(){
   notaProductoForm = '';

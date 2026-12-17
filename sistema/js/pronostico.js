@@ -12,8 +12,9 @@
 //  · El sábado se lleva para sábado y domingo. El domingo solo sugiere lo que falte (normalmente 2 o 3 pasteles). Los bollitos duran 2 a 3 días.
 //  · Objetivo: tener un poquito más de lo que se vende (15%) para no quedarse en ceros, sin llevar de más (merma).
 // Cómo se calcula (revisado dic 2026):
-//  1. CUÁNTOS en total: lo que de verdad se vende ese día de la semana (todos los sabores juntos), con más peso a las semanas
-//     recientes y ajustado por la tendencia de las últimas 2 semanas (ej. diciembre sube). Sumar sabor por sabor infla el número.
+//  1. CUÁNTOS en total (cupcakes, dic 2026): el NIVEL de venta de los últimos días (ayer y antier pesan más; los sabores que
+//     se acabaron cuentan como venta de más), × cómo es ese día de la semana × quincena (medido con los datos).
+//     Así, si en temporada se empieza a vender todo, el pronóstico sube al día siguiente.
 //  2. LO QUE YA HAY cuenta: lo que hay en vitrina se resta del total y cuenta para la variedad (no se repite un sabor que ya está).
 //  3. HORA: si ya pasó parte del día, solo se pide lo que falta por vender de aquí al cierre (según a qué hora se vende ese día).
 //  4. CUÁLES: por lo que más se vende de cada sabor (en días que sí había) y lo rápido que se va.
@@ -25,9 +26,6 @@ const PRON_DIAS = 56;
 const PRON_ABRE = 11, PRON_CIERRA = 18;     // horas de venta (de los datos: 95% de las ventas entre 11 y 18 h)
 const PRON_ABUNDANCIA_CUP = 1.25;   // vitrina llena: 25% más de lo que se vende (lo que sobra aguanta al día siguiente)
 const PRON_MIN_VITRINA_CUP = 4;     // mínimo por sabor al abrir (menos en domingo)
-const PRON_TEND_MAX_CUP = 1.4;   // la última semana puede subir el pronóstico hasta 40% (antes 10%: se quedaba corto cuando se vende todo)
-// Temporada fuerte (MM-DD a MM-DD, inclusive): cupcakes extra encima de lo que dicen los datos
-const PRON_TEMPORADA_CUP = [['12-14', '12-24', 1.15]];
 const PRON_Z_CUP = 0.85;   // reserva = 0.85 × lo que varía la venta del sabor (cubre como 80% de los días sin que se acabe)
 const PRON_MIN_CUP = 3, PRON_MIN_PASTEL = 4, PRON_MIN_DOMINGO = 2;
 // Siempre tiene que haber (en mini y en chico): se reconocen por el betún del catálogo
@@ -168,14 +166,51 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   const cupcakes = {}, cupDetalle = {};
   // Total real del día (todos los sabores) y reparto por sabor según lo que vende cada uno
   const fracCup = fraccionQueFalta('cupcakes');
-  // Tendencia de cupcakes: la última semana contra el promedio (en temporada fuerte sube rápido). Tope ±50%.
+  // ---- CUÁNTOS cupcakes: modelo por nivel reciente ----
+  // 1) Cada día vendido (los sabores que se acabaron cuentan 30% más) se "normaliza" quitándole el efecto del día de la
+  //    semana y de la quincena. Eso deja el NIVEL de venta del local ese día.
+  // 2) El nivel de AHORA es el promedio de los últimos días abiertos, con mucho más peso a ayer y antier
+  //    (si esta semana se está vendiendo todo, el pronóstico sube de inmediato; si baja, también).
+  // 3) Pronóstico = nivel de ahora × cómo es ese día de la semana × si es quincena.
   const cupDe = f => Object.keys(vend[f] || {}).reduce((a, k)=> a + (k.startsWith('cupcakes|') ? vendAj(f, k) : 0), 0);
-  const ult7 = diasAbiertos.filter(f=> (hoy - new Date(f + 'T12:00:00')) <= 7 * 864e5);
-  const promCup = diasAbiertos.reduce((a, f)=> a + cupDe(f), 0) / (diasAbiertos.length || 1);
-  const tendCup = ult7.length >= 4 && promCup > 0 ? Math.min(PRON_TEND_MAX_CUP, Math.max(0.7, Math.max(tendencia, (ult7.reduce((a, f)=> a + cupDe(f), 0) / ult7.length) / promCup))) : tendencia;
-  const mdHoy = String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
-  const temporadaCup = (PRON_TEMPORADA_CUP.find(([a, b])=> mdHoy >= a && mdHoy <= b) || [0, 0, 1])[2];
-  const totalCup = dias.reduce((a, w)=> a + totalDia('cupcakes', '', w), 0) * tendCup * fracCup * aprende.cupcakes * temporadaCup;
+  const pesoSem = f => 1 / (1 + Math.floor((hoy - new Date(f + 'T12:00:00')) / (7 * 864e5)) * 0.15);
+  const esQuincena = iso => { const d = Number(iso.slice(8, 10)); return (d >= 14 && d <= 17) || d >= 29 || d <= 2; };
+  const diasCup = diasAbiertos.filter(f=> cupDe(f) > 0);
+  const promCupG = diasCup.reduce((a, f)=> a + cupDe(f) * pesoSem(f), 0) / (diasCup.reduce((a, f)=> a + pesoSem(f), 0) || 1) || 1;
+  // Cómo es cada día de la semana contra el promedio. Martes, miércoles y jueves se miden juntos ("entre semana"):
+  // con pocas semanas de datos, la diferencia entre ellos es ruido. Viernes, sábado y domingo, cada uno aparte.
+  // (si hay pocos datos, se acerca a 1)
+  const grupoDow = w => (w >= 2 && w <= 4) ? [2, 3, 4] : [w];
+  const idxDow = {};
+  for(let w = 0; w < 7; w++){
+    const g = grupoDow(w);
+    const l = diasCup.filter(f=> g.includes(pronDow(f)));
+    if(!l.length){ idxDow[w] = 1; continue; }
+    const r = (l.reduce((a, f)=> a + cupDe(f) * pesoSem(f), 0) / l.reduce((a, f)=> a + pesoSem(f), 0)) / promCupG;
+    const conf = Math.min(1, l.length / (4 * g.length));
+    idxDow[w] = 1 + (r - 1) * conf;
+  }
+  // Quincena (14 al 17 y 29 al 2): se mide con los datos, ya sin el efecto del día de la semana; con tope
+  const sinDow = f => cupDe(f) / (idxDow[pronDow(f)] || 1);
+  const qs = diasCup.filter(esQuincena), nqs = diasCup.filter(f=> !esQuincena(f));
+  let fQuin = 1;
+  if(qs.length >= 3 && nqs.length >= 3){
+    const r = (qs.reduce((a, f)=> a + sinDow(f), 0) / qs.length) / (nqs.reduce((a, f)=> a + sinDow(f), 0) / nqs.length);
+    fQuin = Math.min(1.25, Math.max(0.9, 1 + (r - 1) * Math.min(1, qs.length / 8)));
+  }
+  const nivelDe = f => sinDow(f) / (esQuincena(f) ? fQuin : 1);
+  // Nivel de ahora: últimos 7 días abiertos; ayer pesa 1, antier 0.6, luego 0.36…
+  // Un día muy fuera de lo normal (ej. alguien se lleva 24 de golpe) cuenta como máximo 1.4 × la mediana de esos días
+  const ult = diasCup.slice().sort().slice(-7).reverse();
+  const nivs = ult.map(nivelDe), med = nivs.slice().sort((a, b)=> a - b)[Math.floor(nivs.length / 2)] || 0;
+  let sN = 0, pN = 0; ult.forEach((f, i)=>{ const w = Math.pow(0.6, i); sN += Math.min(nivs[i], med * 1.4 || nivs[i]) * w; pN += w; });
+  const nivelProm = diasCup.reduce((a, f)=> a + nivelDe(f) * pesoSem(f), 0) / (diasCup.reduce((a, f)=> a + pesoSem(f), 0) || 1);
+  const nivelAhora = pN ? sN / pN : nivelProm;
+  const tendCup = nivelProm > 0 ? nivelAhora / nivelProm : 1;    // solo para mostrar ("esta semana se vende X% más")
+  // Fechas que cubre (el sábado también cubre el domingo)
+  const fechasCubre = dias.map((w, i)=>{ const d = new Date(hoy); d.setDate(d.getDate() + i); return pronFecha(d); });
+  const totalCup = fechasCubre.reduce((a, f)=> a + nivelAhora * (idxDow[pronDow(f)] || 1) * (esQuincena(f) ? fQuin : 1), 0)
+    * fracCup * aprende.cupcakes;
   // Cuánto varía la venta diaria de un sabor (desviación, últimas 4 semanas, solo días que había)
   function variacionCup(n){
     const k = 'cupcakes|' + n + '|';
@@ -186,14 +221,14 @@ async function calcularPronostico(fechaObjetivo, opc = {}){
   }
   const dCup = {}; activosCup.forEach(n=> dCup[n] = demanda('cupcakes', n, ''));
   const sumaCup = Object.values(dCup).reduce((a, x)=> a + x, 0) || 1;
-  const escala = Math.min(1, totalCup / sumaCup);     // la suma por sabor infla: se ajusta al total real
+  const escala = totalCup / sumaCup;     // el reparto por sabor se ajusta al total del modelo (sube o baja)
   const minCup = fracCup >= 0.5 ? PRON_MIN_CUP : (fracCup > 0 ? 1 : 0);
   const minimos = {};
   activosCup.forEach(n=>{
     const d = dCup[n] * escala;
     // Reserva con datos: según cuánto VARÍA la venta de ese sabor de un día a otro (si varía mucho, se lleva más para no
     // quedarse sin él; si es parejo, casi nada extra). Así el último cliente todavía encuentra variedad.
-    const res = Math.round(PRON_Z_CUP * variacionCup(n) * escala * tendCup * fracCup);
+    const res = Math.round(PRON_Z_CUP * variacionCup(n) * Math.max(1, escala) * fracCup);
     cupDetalle[n + '|reserva'] = res;
     // Vitrina abundante: los cupcakes aguantan 2 días, lo que sobra se vende mañana. Solo el domingo (mañana se cierra) se lleva justo.
     // La holgura es solo para el día de hoy; lo del domingo (cuando el sábado lo cubre) va justo

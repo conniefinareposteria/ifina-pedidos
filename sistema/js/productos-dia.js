@@ -119,6 +119,32 @@ let invVendHoy = {};   // vendido hoy en el punto de venta, por sección
 let invMermaHoy = {};  // merma registrada hoy en el punto de venta
 let invCortHoy = {};   // cortesías registradas hoy en el punto de venta
 
+// ---- IN que ya estaba registrado hoy: se muestra fijo ("Ya entraron") y lo nuevo se escribe aparte, para que una tanda
+// nueva nunca borre la anterior. Al guardar se vuelve a leer la base: si mientras tanto se sumó algo (ej. "Llegó de
+// producción" en otra pantalla), no se pierde.
+let inAlAbrir = {};
+async function refrescarCierreHoy(){
+  const { data } = await sb.from('cierres_dia').select('*').eq('fecha', fechaHoyStr()).maybeSingle();
+  if(data) cierreDiaActual = data;
+  return cierreDiaActual;
+}
+function htmlYaEntro(prefijo, ya){
+  return ya > 0 ? `<div class="hint" id="${prefijo}_ya" style="margin:0 0 4px; white-space:nowrap;">Ya entraron: <b>${ya}</b> <a href="#" class="link-accion" style="margin:0 0 0 4px;" onclick="corregirYaEntro('${prefijo}', ${ya}); return false;">corregir</a></div>` : '';
+}
+function corregirYaEntro(prefijo, ya){
+  const el = document.getElementById(prefijo + '_ya'); if(!el) return;
+  el.outerHTML = `<div style="margin:0 0 4px;"><label class="mini-label">Total que ya entró (corregido)</label><input type="number" inputmode="numeric" class="mini-input" id="${prefijo}_inbase" value="${ya}"></div>`;
+  document.getElementById(prefijo + '_inbase').focus();
+}
+// IN final = lo que hay en la base ahora (o el corregido + lo que se sumó mientras) + las tandas nuevas escritas
+function inFinal(prefijo, key, inFresco){
+  let nuevas = 0, t = 0;
+  while(document.getElementById(`${prefijo}_in_${t}`)){ nuevas += parseFloat(document.getElementById(`${prefijo}_in_${t}`).value) || 0; t++; }
+  const base = document.getElementById(prefijo + '_inbase');
+  const fresco = Number(inFresco) || 0;
+  if(base) return Math.max(0, (parseFloat(base.value) || 0) + (fresco - (inAlAbrir[key] || 0)) + nuevas);
+  return fresco + nuevas;
+}
 async function cargarInventarioSeccion(cat){
   const [base, mov] = await Promise.all([existenciaInicial(fechaHoyStr()), movimientosHoy()]);
   invBase = base[cat] || {};
@@ -144,7 +170,9 @@ async function abrirModoSeccion(modo){
   modoActual = modo;
   nivelSeccion = 'editor';
   tandasCount = {};
+  inAlAbrir = {};
   const items = itemsDeSeccion(seccionActual);
+  await refrescarCierreHoy();
   const datosHoy = cierreDiaActual[seccionActual] || {};
   const cont = document.getElementById('seccion-filas');
   cont.innerHTML = '<div class="loading">Calculando existencias...</div>';
@@ -164,7 +192,8 @@ async function abrirModoSeccion(modo){
     let camposHtml = `<div><label class="mini-label">Exis</label><input type="number" class="mini-input" id="f_${i}_exis" value="${exis}" disabled style="${gris}"></div>`;
 
     if(modo === 'inicio'){
-      camposHtml += `<div><label class="mini-label">IN</label><div id="in-wrap-${i}">${campoConBorrar(`f_${i}_in_0`, prev.in || '', `onkeydown="siEnterBajar(event, ${i})"`)}</div></div>`;
+      inAlAbrir[seccionActual + '|' + nombre] = Number(prev.in) || 0;
+      camposHtml += `<div><label class="mini-label">${Number(prev.in) > 0 ? 'IN nuevo' : 'IN'}</label><div id="in-wrap-${i}">${htmlYaEntro(`f_${i}`, Number(prev.in) || 0)}${campoConBorrar(`f_${i}_in_0`, '', `onkeydown="siEnterBajar(event, ${i})"`)}</div></div>`;
     } else {
       const vend = invVendHoy[nombre + '|'] || 0;
       camposHtml += `<div><label class="mini-label">IN</label><input type="number" class="mini-input" id="f_${i}_in_0" value="${prev.in || 0}" disabled style="${gris}"></div>`;
@@ -220,9 +249,10 @@ function campoPastelHtml(idx, tam, modo, prevTam, exis, vend){
   let html = `<div><label class="mini-label">Exis</label><input type="number" class="mini-input" id="fp_${idx}_${tam}_exis" value="${exis}" disabled style="${gris}"></div>`;
   if(modo === 'inicio'){
     html += `<div>
-      <label class="mini-label">IN</label>
+      <label class="mini-label">${Number(prevTam.in) > 0 ? 'IN nuevo' : 'IN'}</label>
+      ${htmlYaEntro(`fp_${idx}_${tam}`, Number(prevTam.in) || 0)}
       <div style="display:flex; gap:6px; align-items:center;" id="inwrap_p_${idx}_${tam}">
-        <input type="number" inputmode="numeric" class="mini-input" id="fp_${idx}_${tam}_in_0" value="${prevTam.in || ''}">
+        <input type="number" inputmode="numeric" class="mini-input" id="fp_${idx}_${tam}_in_0" value="">
         <a href="#" class="link-agregar" style="margin:0; white-space:nowrap;" onclick="agregarTandaPastel(${idx}, '${tam}'); return false;">+ tanda</a>
       </div>
     </div>`;
@@ -255,6 +285,8 @@ async function abrirModoSeccionPasteles(modo){
   modoActual = modo;
   nivelSeccion = 'editor';
   tandasPastel = {};
+  inAlAbrir = {};
+  await refrescarCierreHoy();
   const datosHoy = cierreDiaActual.pasteles || {};
   const cont = document.getElementById('seccion-filas');
   cont.innerHTML = '<div class="loading">Calculando existencias...</div>';
@@ -270,6 +302,8 @@ async function abrirModoSeccionPasteles(modo){
     const prev = datosHoy[nombre] || {};
     const prevMini = prev.mini || {};
     const prevChico = prev.chico || {};
+    inAlAbrir['pasteles|' + nombre + '|mini'] = Number(prevMini.in) || 0;
+    inAlAbrir['pasteles|' + nombre + '|chico'] = Number(prevChico.in) || 0;
     const exisMini = invBase[nombre + '|mini'] || 0, exisChico = invBase[nombre + '|chico'] || 0;
     const vendMini = invVendHoy[nombre + '|mini'] || 0, vendChico = invVendHoy[nombre + '|chico'] || 0;
     const hayMini = exisMini + (Number(prevMini.in)||0) > 0;
@@ -304,6 +338,7 @@ async function abrirModoSeccionPasteles(modo){
   document.getElementById('seccion-msg').className = 'msg';
 }
 async function guardarSeccionPasteles(finalizar){
+  await refrescarCierreHoy();
   const existente = cierreDiaActual.pasteles || {};
   const resultado = {};
 
@@ -313,15 +348,7 @@ async function guardarSeccionPasteles(finalizar){
 
     ['mini','chico'].forEach(tam=>{
       nuevoItem[tam].exis = invBase[nombre + '|' + tam] || 0;
-      if(modoActual === 'inicio'){
-        let inTotal = 0;
-        let t = 0;
-        while(document.getElementById(`fp_${i}_${tam}_in_${t}`)){
-          inTotal += parseFloat(document.getElementById(`fp_${i}_${tam}_in_${t}`).value) || 0;
-          t++;
-        }
-        nuevoItem[tam].in = inTotal;
-      }
+      if(modoActual === 'inicio') nuevoItem[tam].in = inFinal(`fp_${i}_${tam}`, 'pasteles|' + nombre + '|' + tam, (prevItem[tam] || {}).in);
       nuevoItem[tam].merma = invMermaHoy[nombre + '|' + tam] || 0;
       nuevoItem[tam].cortesia = invCortHoy[nombre + '|' + tam] || 0;
       // Lo que queda se calcula siempre: Exis + IN − vendido − merma − cortesía
@@ -351,6 +378,11 @@ async function guardarSeccionPasteles(finalizar){
   cierreDiaActual = data;
   msg.className = 'msg ok';
   msg.textContent = finalizar ? (modoActual === 'cierre' ? 'Cierre finalizado.' : 'Inicio guardado.') : 'Guardado.';
+  // Inicio guardado sin finalizar: se vuelve a pintar para que las tandas escritas pasen a "Ya entraron" (y no se sumen dos veces)
+  if(!finalizar && modoActual === 'inicio'){
+    await abrirModoSeccion('inicio');
+    const m2 = document.getElementById('seccion-msg'); m2.className = 'msg ok'; m2.textContent = 'Guardado.';
+  }
 
   if(finalizar){
     setTimeout(()=>{
@@ -533,6 +565,7 @@ async function guardarSeccion(finalizar){
     return guardarSeccionPasteles(finalizar);
   }
   const items = itemsDeSeccion(seccionActual);
+  await refrescarCierreHoy();
   const existente = cierreDiaActual[seccionActual] || {};
   const resultado = {};
 
@@ -545,14 +578,7 @@ async function guardarSeccion(finalizar){
     let cortesia = prevItem.cortesia || 0;
 
     exis = invBase[nombre + '|'] || 0;
-    if(modoActual === 'inicio'){
-      inTotal = 0;
-      let t = 0;
-      while(document.getElementById(`f_${i}_in_${t}`)){
-        inTotal += parseFloat(document.getElementById(`f_${i}_in_${t}`).value) || 0;
-        t++;
-      }
-    }
+    if(modoActual === 'inicio') inTotal = inFinal(`f_${i}`, seccionActual + '|' + nombre, prevItem.in);
     merma = invMermaHoy[nombre + '|'] || 0;
     cortesia = invCortHoy[nombre + '|'] || 0;
     // Lo que queda se calcula siempre: Exis + IN − vendido − merma − cortesía
@@ -587,6 +613,11 @@ async function guardarSeccion(finalizar){
   cierreDiaActual = data;
   msg.className = 'msg ok';
   msg.textContent = finalizar ? (modoActual === 'cierre' ? 'Cierre finalizado.' : 'Inicio guardado.') : 'Guardado.';
+  // Inicio guardado sin finalizar: se vuelve a pintar para que las tandas escritas pasen a "Ya entraron" (y no se sumen dos veces)
+  if(!finalizar && modoActual === 'inicio'){
+    await abrirModoSeccion('inicio');
+    const m2 = document.getElementById('seccion-msg'); m2.className = 'msg ok'; m2.textContent = 'Guardado.';
+  }
 
   if(finalizar){
     setTimeout(()=>{

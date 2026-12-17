@@ -164,8 +164,12 @@ function revisarSolicitud(id){
   iniciarNuevoPedido();
   window.scrollTo(0, 0);
   solicitudEnRevision = s;
-  productosPedido = productosDeSolicitud(s);
+  // El último producto va YA LLENO en el formulario (editable); si pidió varios, los demás quedan en la lista de arriba.
+  const prods = productosDeSolicitud(s);
+  const enPantalla = prods.pop();
+  productosPedido = prods;
   pintarProductosPedido();
+  if(enPantalla) ponerProductoSolicitudEnFormulario(enPantalla);
   // Cliente: no se crea solo. Se busca por el teléfono que dejó; si no está, "+ Cliente nuevo" (ya con sus datos)
   const tel = String(s.telefono || '').replace(/\D/g, '');
   document.getElementById('cliente-busqueda').value = tel.slice(-10);
@@ -187,7 +191,11 @@ function revisarSolicitud(id){
   if(s.fecha_deseada) document.getElementById('fecha_entrega').value = String(s.fecha_deseada).slice(0, 10);
   document.getElementById('notas').value = s.comentarios || '';
   document.getElementById('solicitud-titulo').textContent = `Pedido de la página${s.folio ? ' ' + folioPed(s.folio) : ''}: ${s.nombre || ''} · ${s.telefono || ''}`;
-  document.getElementById('solicitud-sub').textContent = 'Busca al cliente abajo o agrégalo como nuevo. Puedes quitar o agregar productos. Al guardar se pasa a Confirmados.';
+  const n = prods.length + (enPantalla ? 1 : 0);
+  document.getElementById('solicitud-sub').textContent = (n === 1
+      ? 'El pedido ya viene lleno con lo que eligió el cliente (abajo). NO lo vuelvas a capturar: solo revisa, cambia lo que haga falta (corona, precio, etc.) y guarda.'
+      : `El cliente pidió ${n} productos y ya vienen todos: ${n - 1} en la lista y el último lleno abajo. NO los vuelvas a capturar: solo revisa, cambia lo que haga falta y guarda.`)
+    + ' Busca al cliente o agrégalo como nuevo. Al guardar se pasa a Confirmados.';
   document.getElementById('solicitud-banner').style.display = 'flex';
 }
 function terminarRevisionSolicitud(){

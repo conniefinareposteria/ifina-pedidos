@@ -596,6 +596,15 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     msg.textContent = 'Selecciona qué va a llevar el pedido (pastel, cupcake o individual).';
     return;
   }
+  // Producto repetido (p. ej. el pastel de la página ya está en la lista y se volvió a llenar abajo): confirmar antes de guardar
+  if(categoriaActual && productosPedido.length){
+    const k = x=> [x.categoria, x.tamano_o_sabor, x.sabor].join('|');
+    const nuevo = productos[productos.length - 1];
+    if(productosPedido.some(x=> k(x) === k(nuevo))){
+      const txt = nuevo.categoria === 'pastel' ? `pastel ${formatNombre(nuevo.tamano_o_sabor)} de ${formatNombre(nuevo.sabor)}` : formatNombre(nuevo.sabor);
+      if(!confirm(`Ojo: el ${txt} ya está en la lista de arriba y también lo llenaste abajo. Se guardarían ${productos.filter(x=> k(x) === k(nuevo)).length} iguales.\n\nAceptar = sí, son varios iguales.\nCancelar = regresar (para no duplicarlo, quita uno).`)) return;
+    }
+  }
 
   if(!entregaActual){
     msg.className = 'msg err';
@@ -750,6 +759,7 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
 });
 // Deja el formulario de Nuevo pedido completamente limpio
 function limpiarFormularioPedido(){
+  notaProductoForm = '';
   compNP.reset(); compNP.mostrar(false);
   document.getElementById('form-pedido').reset();
   categoriaActual = null;
@@ -846,7 +856,7 @@ function leerProductoActual(){
   }
 
   const decorado = categoriaActual === 'pastel' && decoradoActual === 'si';
-  return { producto: { categoria: categoriaActual, tamano_o_sabor, sabor, precio: precioCalculado || '0', ...coronaDatos,
+  return { producto: { ...(notaProductoForm ? { nota_producto: notaProductoForm } : {}), categoria: categoriaActual, tamano_o_sabor, sabor, precio: precioCalculado || '0', ...coronaDatos,
     decorado, decorado_descripcion: decorado ? document.getElementById('decorado-desc').value.trim() : null,
     deco_navidena: categoriaActual === 'pastel' && navidenaQuiere === 'si',
     deco_navidena_precio: categoriaActual === 'pastel' && navidenaQuiere === 'si' ? precioNavidena(tamano_o_sabor) : null } };
@@ -857,6 +867,7 @@ function agregarOtroProducto(){
   const r = leerProductoActual();
   if(r.err){ msg.className = 'msg err'; msg.textContent = r.err; return; }
   productosPedido.push(r.producto);
+  notaProductoForm = '';
   categoriaActual = null;
   document.querySelectorAll('#categoria-chips .chip').forEach(c=> c.classList.remove('selected'));
   limpiarCamposCategoria();
@@ -900,6 +911,51 @@ function repartirAnticipo(total, precios){
 function nuevoIdGrupo(){
   try { if(crypto.randomUUID) return crypto.randomUUID(); } catch(_){}
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+// ---------- Pedido de la página: su producto se pone YA LLENO en el formulario (no en la lista) ----------
+// Así quien acepta ve el pastel con la configuración del cliente (tamaño, sabor, corona, navideña) y solo cambia lo que haga falta.
+let notaProductoForm = '';   // comentario del cliente para el producto que está en pantalla (base blanca, relleno…)
+function ponerProductoSolicitudEnFormulario(prod){
+  notaProductoForm = prod.nota_producto || '';
+  const cat = ['pastel','cupcake','individual','panque'].includes(prod.categoria) ? prod.categoria : 'pastel';
+  elegirChip(`#categoria-chips .chip[data-cat="${cat}"]`);
+  let precioCatalogo = null;
+  if(cat === 'pastel'){
+    const selT = document.getElementById('sel-tamano');
+    ponerOpcion(selT, prod.tamano_o_sabor, etiquetaTamano(prod.tamano_o_sabor));
+    selT.dispatchEvent(new Event('change'));
+    ponerOpcion(document.getElementById('sel-sabor-pastel'), prod.sabor);
+    navidenaQuiere = prod.deco_navidena ? 'si' : (navidenaActiva() ? 'no' : null);
+    if(prod.corona_tipo === 'incluida' || prod.corona_tipo === 'ambar'){ coronaQuiere = 'si'; coronaTipo = 'ambar'; }
+    else if(prod.corona_tipo === 'color'){ coronaQuiere = 'si'; coronaTipo = 'color'; document.getElementById('corona-color').value = prod.corona_color || ''; }
+    else { coronaQuiere = 'no'; coronaTipo = null; }
+    actualizarCoronaUI();
+    if(typeof actualizarNavidenaUI === 'function') actualizarNavidenaUI();
+    precioCatalogo = Number(document.getElementById('precio').value) || null;
+  } else {
+    const id = {cupcake:'cart-cupcake', individual:'cart-individual', panque:'cart-panque'}[cat];
+    const carrito = carritos[id];
+    const noEncontrados = [];
+    String(prod.sabor || '').split(',').map(x=> x.trim()).filter(Boolean).forEach(parte=>{
+      const m = parte.match(/^(\d+)\s+(.+)$/);
+      const item = m && carrito.items.find(it=> formatNombre(it.nombre).toLowerCase() === m[2].trim().toLowerCase());
+      if(item) carrito.qtys[item.nombre] = (carrito.qtys[item.nombre] || 0) + Number(m[1]);
+      else noEncontrados.push(parte);
+    });
+    renderCarrito(id);
+    precioCatalogo = Number(document.getElementById('precio').value) || null;
+    if(noEncontrados.length){ const msg = document.getElementById('msg'); msg.className = 'msg err'; msg.textContent = 'No encontré en el catálogo: ' + noEncontrados.join(', ') + '. Agrégalo a mano.'; }
+  }
+  // Precio: el que vio el cliente en la página; si el catálogo da otro, se avisa
+  const precioWeb = Number(prod.precio) || 0;
+  if(precioWeb) document.getElementById('precio').value = precioWeb;
+  const hint = document.getElementById('precio-hint');
+  if(hint && precioWeb && precioCatalogo && precioCatalogo !== precioWeb){
+    hint.innerHTML = `Precio de la página ${fmtDinero(precioWeb)}. Con lo elegido serían <b>${fmtDinero(precioCatalogo)}</b>. <a href="#" class="link-accion" style="margin:0; font-size:13.5px;" onclick="document.getElementById('precio').value=${precioCatalogo}; actualizarFaltaPago(); this.parentElement.textContent='Puedes editarlo si es un precio especial.'; return false;">Usar ${fmtDinero(precioCatalogo)}</a>`;
+  }
+  if(typeof actualizarFaltaPago === 'function') actualizarFaltaPago();
+  actualizarBotonAgregar();
 }
 
 // ---------- Editar un pedido con este mismo formulario (directora) ----------

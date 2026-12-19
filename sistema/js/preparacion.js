@@ -185,7 +185,34 @@ function pintarPrep(lista, info){
   const basesN = Object.entries(empaques).filter(([n])=> /^base/i.test(n)).reduce((a, [, v])=> a + v, 0);
   const sinN = Object.values(sinReceta).reduce((a, b)=> a + b, 0);
 
+  // ---- Vista sencilla (lo primero que se ve): por betún, cuántos pasteles y cuánto preparar; panes; cajas ----
+  const SUBRECETA_DE = { 'Merengue': /merengue/i, 'Brigadeiro de cajeta': /relleno de cajeta/i, 'Betún especial': /brigadeiro de philadelphia/i,
+    'Betún de chocolate': /relleno de chocolate/i, 'Betún de philadelphia': /relleno de philadelphia/i, 'Curd de limón': /curd/i, 'Caramelo con coco y nuez': /betún de caramelo/i };
+  const kgDe = fam => { const re = SUBRECETA_DE[fam]; if(!re) return 0; return Object.entries(cubiertas).filter(([n])=> re.test(n)).reduce((a, [, v])=> a + v, 0); };
+  const plural = (n, t)=> n + ' ' + (n === 1 ? t : (/[aeiou]$/.test(t) ? t + 's' : t + 'es'));
+  const tamTxt = t => ({ mini: 'mini', chico: 'chico', mediano: 'mediano', grande: 'grande', cheesecake: 'cheesecake chico', cheesecake_mini: 'cheesecake mini' }[t] || etiquetaTamCorta(t).toLowerCase());
+  const filasBetun = Object.entries(porBetun).map(([fam, tamsB])=>{
+    const porTam = Object.entries(tamsB).map(([t, sab])=> [t, Object.values(sab).reduce((a, v)=> a + v.n, 0)]);
+    const tot = porTam.reduce((a, [, n])=> a + n, 0);
+    const mit = Object.values(tamsB).reduce((a, t)=> a + Object.values(t).reduce((b, v)=> b + (v.mitad ? v.n : 0), 0), 0);
+    const orden = PREP_TAMS.concat(porTam.map(x=> x[0]).filter(z=> !PREP_TAMS.includes(z)));
+    const tamsLinea = porTam.sort((a, b)=> orden.indexOf(a[0]) - orden.indexOf(b[0])).map(([t, n])=> `${n} ${tamTxt(t)}`).join(' · ');
+    const kg = kgDe(fam);
+    const sabores = Object.entries(tamsB).sort((a, b)=> orden.indexOf(a[0]) - orden.indexOf(b[0])).map(([t, sab])=> `<div style="margin:4px 0;"><b>${escHtml(tamTxt(t))}:</b> ${Object.entries(sab).sort((a, b)=> b[1].n - a[1].n).map(([n, v])=> `${v.n} ${escHtml(n)}${v.mitad ? ' (mitad)' : ''}`).join(', ')}</div>`).join('');
+    return { tot, html: `<details class="prep-big"><summary><div class="prep-big-izq"><div class="prep-big-nom">${escHtml(fam)}</div><div class="prep-big-sub">${tamsLinea}${mit ? ` · ${mit} a la mitad` : ''}</div></div>
+      <div class="prep-big-der"><div class="prep-big-num">${tot}</div><div class="prep-big-sub">${tot === 1 ? 'pastel' : 'pasteles'}${kg ? '<br>' + prepCant(kg, 'g') : ''}</div></div></summary>
+      <div class="prep-big-det">${sabores}</div></details>` };
+  }).sort((a, b)=> b.tot - a.tot).map(x=> x.html).join('');
+  const panesLinea = orden(panes).map(([n, v])=> `<div class="prep-fila prep-fila-g"><span>${escHtml((x=> x.charAt(0).toUpperCase() + x.slice(1))(n.replace(/^Pan de /, '')))}</span><b>${Math.round(v)}</b></div>`).join('');
+  const cajasLinea = ['chica', 'mediana', 'grande'].map(m=>{ const c = Object.entries(empaques).filter(([n])=> new RegExp('^caja ' + m, 'i').test(n)).reduce((a, [, v])=> a + v, 0); return c ? `<div class="prep-fila prep-fila-g"><span>Cajas y bases ${m}s</span><b>${Math.round(c)}</b></div>` : ''; }).join('');
   cont.innerHTML = `
+    <div class="prep-total">${escHtml(rangoTxt.charAt(0).toUpperCase() + rangoTxt.slice(1))}: <b>${plural(total, 'pastel')}</b>${nVit ? ` <span class="hint" style="margin:0;">(${nVit} de vitrina)</span>` : ''}</div>
+    <div class="prep-sec">Betún <span class="hint" style="margin:0; font-weight:400;">(toca uno para ver los sabores)</span></div>
+    ${filasBetun}
+    ${panesLinea ? `<div class="prep-sec">Panes a hornear</div><div class="prep-card">${panesLinea}</div>` : ''}
+    ${cajasLinea ? `<div class="prep-sec">Cajas y bases</div><div class="prep-card">${cajasLinea}</div>` : ''}
+    ${sinN ? `<div class="hint" style="margin:10px 0 0;">${sinN} ${sinN === 1 ? 'pastel no tiene' : 'pasteles no tienen'} receta: no se cuentan en kilos, panes ni cajas (ver detalle).</div>` : ''}
+    <details style="margin-top:18px;"><summary style="cursor:pointer; font-weight:700; font-size:16px;">Ver todo el detalle</summary><div style="margin-top:12px;">
     <div class="prep-resumen">
       <div><small>Pasteles</small><b>${total}</b><span>${nPed} de pedidos${nVit ? ' · ' + nVit + ' de vitrina' : ''}</span></div>
       <div><small>Panes</small><b>${Math.round(totalPanes)}</b><span>a hornear</span></div>
@@ -219,5 +246,5 @@ function pintarPrep(lista, info){
     </div>
     <details class="prep-card" style="margin-top:12px;"><summary class="prep-tit" style="cursor:pointer;">Insumos en total (lista de compra)</summary>
       <div class="hint" style="margin:6px 0;">Todo desglosado hasta los ingredientes, según las recetas.</div>
-      ${filas(crudos, 'c', 'g')}</details>`;
+      ${filas(crudos, 'c', 'g')}</details></div></details>`;
 }

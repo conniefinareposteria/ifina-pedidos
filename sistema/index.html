@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Arimo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<link rel="stylesheet" href="css/base.css?v=20261219b">
-<link rel="stylesheet" href="css/tema.css?v=20261219b">
+<link rel="stylesheet" href="css/base.css?v=20261219c">
+<link rel="stylesheet" href="css/tema.css?v=20261219c">
 </head>
 <body>
 
@@ -544,7 +544,7 @@
   <!-- VISTA: PÁGINA WEB (solo directora): quién entra a conniereposteria.com y qué hace -->
   <section id="view-preparacion" class="view">
     <h2 style="margin:0 0 4px;">Preparación</h2>
-    <div class="hint" style="margin:0 0 10px;">Cuánto hay que preparar para los pasteles agendados: panes, betunes, merengue, coronas, cajas, bases e insumos. Sale de las recetas de Finanzas.</div>
+    <div class="hint" style="margin:0 0 10px;">Cuánto hay que preparar para los pasteles agendados.</div>
     <div class="res-rapido" id="prep-rango">
       <button type="button" data-r="hoy" onclick="rangoPrep('hoy')">Hoy</button>
       <button type="button" data-r="manana" onclick="rangoPrep('manana')">Mañana</button>
@@ -556,11 +556,13 @@
       <div><label class="mini-label">Desde</label><input type="date" id="prep-desde" onchange="cargarPrep()"></div>
       <div><label class="mini-label">Hasta</label><input type="date" id="prep-hasta" onchange="cargarPrep()"></div>
     </div>
-    <div style="margin-top:10px;"><label class="mini-label">Tamaños (toca para quitar o poner)</label><div class="res-rapido" id="prep-tams"></div></div>
-    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:10px 0 14px;">
-      <select id="prep-sabor" onchange="prep.sabor = this.value; cargarPrep();" style="max-width:260px; margin:0;"></select>
-      <label style="display:flex; gap:6px; align-items:center; font-weight:600; margin:0;"><input type="checkbox" id="prep-vitrina" style="width:auto; margin:0;" onchange="prep.vitrina = this.checked; cargarPrep();"> Incluir vitrina (pronóstico)</label>
-    </div>
+    <details style="margin:10px 0 14px;"><summary style="cursor:pointer; font-weight:700;">Más filtros</summary>
+      <div style="margin-top:10px;"><label class="mini-label">Tamaños (toca para quitar o poner)</label><div class="res-rapido" id="prep-tams"></div></div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:10px 0 0;">
+        <select id="prep-sabor" onchange="prep.sabor = this.value; cargarPrep();" style="max-width:260px; margin:0;"></select>
+        <label style="display:flex; gap:6px; align-items:center; font-weight:600; margin:0;"><input type="checkbox" id="prep-vitrina" style="width:auto; margin:0;" onchange="prep.vitrina = this.checked; cargarPrep();"> Incluir vitrina (pronóstico)</label>
+      </div>
+    </details>
     <div id="prep-res"></div>
   </section>
   <section id="view-web" class="view">
@@ -823,35 +825,35 @@
   <div class="ep-acc"><button type="button" class="btn-cerrar-ep" onclick="cerrarPreguntaCorona()">Cancelar</button></div>
 </div>
 <!-- ?v= obliga al navegador (iPad) a bajar la versión nueva: cambiarlo en cada publicación -->
-<script src="js/nucleo.js?v=20261219b"></script>
-<script src="js/catalogos.js?v=20261219b"></script>
-<script src="js/cuentas.js?v=20261219b"></script>
-<script src="js/inventario.js?v=20261219b"></script>
-<script src="js/sesion.js?v=20261219b"></script>
-<script src="js/transferencias.js?v=20261219b"></script>
-<script src="js/liga-pago.js?v=20261219b"></script>
-<script src="js/nuevo-pedido.js?v=20261219b"></script>
-<script src="js/pedidos.js?v=20261219b"></script>
-<script src="js/solicitudes.js?v=20261219b"></script>
-<script src="js/clientes.js?v=20261219b"></script>
-<script src="js/fidelidad.js?v=20261219b"></script>
-<script src="js/productos-dia.js?v=20261219b"></script>
-<script src="js/resumen.js?v=20261219b"></script>
-<script src="js/historial.js?v=20261219b"></script>
-<script src="js/domicilios.js?v=20261219b"></script>
-<script src="js/facturas.js?v=20261219b"></script>
-<script src="js/web.js?v=20261219b"></script>
-<script src="js/preparacion.js?v=20261219b"></script>
-<script src="js/verificar.js?v=20261219b"></script>
-<script src="js/pronostico.js?v=20261219b"></script>
-<script src="js/tickets.js?v=20261219b"></script>
-<script src="js/punto-venta.js?v=20261219b"></script>
-<script src="js/produccion.js?v=20261219b"></script>
-<script src="js/catalogo-fotos.js?v=20261219b"></script>
-<script src="js/finanzas.js?v=20261219b"></script>
-<script src="js/compras.js?v=20261219b"></script>
-<script src="js/interfaz.js?v=20261219b"></script>
-<script src="js/inicio.js?v=20261219b"></script>
+<script src="js/nucleo.js?v=20261219c"></script>
+<script src="js/catalogos.js?v=20261219c"></script>
+<script src="js/cuentas.js?v=20261219c"></script>
+<script src="js/inventario.js?v=20261219c"></script>
+<script src="js/sesion.js?v=20261219c"></script>
+<script src="js/transferencias.js?v=20261219c"></script>
+<script src="js/liga-pago.js?v=20261219c"></script>
+<script src="js/nuevo-pedido.js?v=20261219c"></script>
+<script src="js/pedidos.js?v=20261219c"></script>
+<script src="js/solicitudes.js?v=20261219c"></script>
+<script src="js/clientes.js?v=20261219c"></script>
+<script src="js/fidelidad.js?v=20261219c"></script>
+<script src="js/productos-dia.js?v=20261219c"></script>
+<script src="js/resumen.js?v=20261219c"></script>
+<script src="js/historial.js?v=20261219c"></script>
+<script src="js/domicilios.js?v=20261219c"></script>
+<script src="js/facturas.js?v=20261219c"></script>
+<script src="js/web.js?v=20261219c"></script>
+<script src="js/preparacion.js?v=20261219c"></script>
+<script src="js/verificar.js?v=20261219c"></script>
+<script src="js/pronostico.js?v=20261219c"></script>
+<script src="js/tickets.js?v=20261219c"></script>
+<script src="js/punto-venta.js?v=20261219c"></script>
+<script src="js/produccion.js?v=20261219c"></script>
+<script src="js/catalogo-fotos.js?v=20261219c"></script>
+<script src="js/finanzas.js?v=20261219c"></script>
+<script src="js/compras.js?v=20261219c"></script>
+<script src="js/interfaz.js?v=20261219c"></script>
+<script src="js/inicio.js?v=20261219c"></script>
 
 </body>
 </html>

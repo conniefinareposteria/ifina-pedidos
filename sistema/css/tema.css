@@ -719,3 +719,14 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .prep-fila{display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px dashed var(--line); font-size:14.5px;}
 .prep-fila:last-child{border-bottom:none;}
 .prep-fila b{text-align:right; white-space:nowrap;}
+.prep-total{font-size:20px; margin:4px 0 14px;}
+.prep-sec{font-weight:700; font-size:18px; margin:18px 0 8px;}
+.prep-big{border:1px solid var(--line); border-radius:14px; background:#fff; margin:0 0 8px;}
+.prep-big > summary{list-style:none; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; cursor:pointer;}
+.prep-big > summary::-webkit-details-marker{display:none;}
+.prep-big-nom{font-size:19px; font-weight:700;}
+.prep-big-sub{font-size:14.5px; color:var(--cocoa-soft);}
+.prep-big-der{text-align:right;}
+.prep-big-num{font-size:30px; font-weight:800; line-height:1;}
+.prep-big-det{padding:0 14px 12px; font-size:15px;}
+.prep-fila-g{font-size:17px; padding:8px 0;}

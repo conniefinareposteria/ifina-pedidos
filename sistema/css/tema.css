@@ -705,3 +705,17 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .rd-dia{ font-weight:700; margin:14px 0 6px; text-align:left; }
 .wa-cobro{ display:inline-block; margin-top:6px; padding:5px 10px; border-radius:999px; border:1.5px solid var(--cocoa); color:var(--cocoa); font-size:12px; font-weight:700; text-decoration:underline; white-space:nowrap; }
 .pos-ap{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid var(--cocoa); border-radius:12px; margin-bottom:8px; background:#fff; text-align:left; } .pos-ap .btn-secundario{ width:auto; white-space:nowrap; }
+
+/* Preparación */
+.prep-resumen{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:0 0 10px;}
+.prep-resumen > div{border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:#fff;}
+.prep-resumen small{display:block; color:var(--cocoa-soft); font-weight:600;}
+.prep-resumen b{display:block; font-size:24px; line-height:1.2;}
+.prep-resumen span{font-size:13px; color:var(--cocoa-soft);}
+.prep-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px;}
+.prep-card{border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#fff;}
+.prep-card.prep-aviso{border:2px solid #B9853A; background:#FBF3E6; margin-bottom:12px;}
+.prep-tit{font-weight:700; font-size:16px; margin:0 0 6px;}
+.prep-fila{display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px dashed var(--line); font-size:14.5px;}
+.prep-fila:last-child{border-bottom:none;}
+.prep-fila b{text-align:right; white-space:nowrap;}

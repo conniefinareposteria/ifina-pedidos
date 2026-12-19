@@ -57,6 +57,23 @@ function prepRinde(s){
   }, 0) || 1;
 }
 
+// ---- Betún de cada pastel (del catálogo: sabores_pasteles.betun y betun_abajo). Los "bi" llevan mitad y mitad.
+const PREP_BETUNES = [
+  ['Merengue', /merengue/i], ['Betún especial', /especial/i], ['Brigadeiro de cajeta', /cajeta/i], ['Betún de chocolate', /chocolate/i],
+  ['Betún de philadelphia', /philadelphia/i], ['Curd de limón', /curd|lim[oó]n/i], ['Caramelo con coco y nuez', /caramelo|coco/i]];
+function familiaBetun(txt){
+  let mejor = null, pos = Infinity;
+  PREP_BETUNES.forEach(([n, re])=>{ const m = String(txt || '').search(re); if(m >= 0 && m < pos){ pos = m; mejor = n; } });
+  return mejor;
+}
+function betunesDe(sabor){
+  const f = (typeof saboresPastelesData !== 'undefined' ? saboresPastelesData : []).find(x=> prepClave(x.nombre) === prepClave(sabor));
+  if(!f) return [];
+  const arriba = familiaBetun(f.betun), abajo = familiaBetun(f.betun_abajo);
+  if(arriba && abajo && abajo !== arriba) return [[arriba, 0.5], [abajo, 0.5]];
+  return arriba ? [[arriba, 1]] : (abajo ? [[abajo, 1]] : []);
+}
+
 async function cargarPrep(){
   const cont = document.getElementById('prep-res');
   if(!prep.recetas) return;
@@ -130,9 +147,13 @@ function pintarPrep(lista, info){
       else { const s2 = prepSub(p.subreceta_id); if(s2) expandir(s2, Number(p.cantidad) * tandas); }
     });
   }
+  const porBetun = {};   // familia → tam → sabor → { n, mitad }
   lista.forEach(x=>{
     const k = nombreSaborPrep(x.sabor);
     porSabor[k] = porSabor[k] || {}; add(porSabor[k], x.tam, x.n);
+    const bets = betunesDe(x.sabor);
+    if(!bets.length){ porBetun['Sin betún en catálogo'] = porBetun['Sin betún en catálogo'] || {}; const t = porBetun['Sin betún en catálogo'][x.tam] = porBetun['Sin betún en catálogo'][x.tam] || {}; t[k] = t[k] || { n: 0, mitad: false }; t[k].n += x.n; }
+    bets.forEach(([fam, frac])=>{ porBetun[fam] = porBetun[fam] || {}; const t = porBetun[fam][x.tam] = porBetun[fam][x.tam] || {}; t[k] = t[k] || { n: 0, mitad: frac < 1 }; t[k].n += x.n; });
     const r = recetaDePastel(x.sabor, x.tam);
     if(!r || !prepPartes(r.id).length){ add(sinReceta, `${k} · ${prepEsCheese(x.tam) ? (x.tam === 'cheesecake_mini' ? 'mini' : 'chico') : etiquetaTamCorta(x.tam).toLowerCase()}`, x.n); return; }
     prepPartes(r.id).forEach(p=>{
@@ -173,6 +194,19 @@ function pintarPrep(lista, info){
     </div>
     <div class="hint" style="margin:0 0 12px;">${escHtml(rangoTxt)}. ${info.diasVitrina ? `Vitrina: lo que pide el pronóstico (${info.diasVitrina} ${info.diasVitrina === 1 ? 'día' : 'días'}).` : ''}</div>
     ${sinN ? `<div class="prep-card prep-aviso"><div class="prep-tit">Sin receta: no se cuentan (${sinN})</div><div class="hint" style="margin:0 0 6px;">Agrega su receta en Finanzas → Recetas para que se sumen aquí.</div>${orden(sinReceta).map(([n, v])=> `<div class="prep-fila"><span>${escHtml(n)}</span><b>${v}</b></div>`).join('')}</div>` : ''}
+    <div class="prep-tit" style="margin:4px 0 8px;">Pasteles por betún</div>
+    <div class="hint" style="margin:0 0 8px;">Los "bi" (bi-cajeta, bi-chocolate, bi-especial…) llevan mitad de un betún y mitad de otro: salen en los dos, marcados "(mitad)".</div>
+    <div class="prep-grid" style="margin-bottom:14px;">
+      ${Object.entries(porBetun).map(([fam, tamsB])=>{
+        const tot = Object.values(tamsB).reduce((a, t)=> a + Object.values(t).reduce((b, v)=> b + v.n, 0), 0);
+        const mit = Object.values(tamsB).reduce((a, t)=> a + Object.values(t).reduce((b, v)=> b + (v.mitad ? v.n : 0), 0), 0);
+        return { fam, tot, mit, html: `<div class="prep-card"><div class="prep-tit">${escHtml(fam)} · ${tot} ${tot === 1 ? 'pastel' : 'pasteles'}</div>${mit ? `<div class="hint" style="margin:0 0 6px;">${mit} de ellos llevan solo la mitad de este betún.</div>` : ''}`
+          + PREP_TAMS.concat(Object.keys(tamsB).filter(z=> !PREP_TAMS.includes(z))).filter(z=> tamsB[z]).map(z=>{
+              const t = tamsB[z], n = Object.values(t).reduce((a, v)=> a + v.n, 0);
+              return `<div class="prep-fila" style="display:block;"><b style="text-align:left;">${n} ${escHtml(etiquetaTamCorta(z).toLowerCase())}</b><div style="font-size:13.5px; color:var(--cocoa-soft);">${Object.entries(t).sort((a, b)=> b[1].n - a[1].n).map(([sab, v])=> `${v.n} ${escHtml(sab)}${v.mitad ? ' (mitad)' : ''}`).join(' · ')}</div></div>`;
+            }).join('') + '</div>' };
+      }).sort((a, b)=> b.tot - a.tot).map(x=> x.html).join('')}
+    </div>
     <div class="prep-grid">
       ${tarjeta('Pasteles por sabor', Object.entries(porSabor).sort((a, b)=> Object.values(b[1]).reduce((x, y)=> x + y, 0) - Object.values(a[1]).reduce((x, y)=> x + y, 0))
         .map(([s, t])=> `<div class="prep-fila"><span>${escHtml(s)}</span><b>${PREP_TAMS.concat(Object.keys(t).filter(z=> !PREP_TAMS.includes(z))).filter(z=> t[z]).map(z=> t[z] + ' ' + etiquetaTamCorta(z).toLowerCase()).join(' · ')}</b></div>`).join(''))}

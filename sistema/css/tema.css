@@ -315,7 +315,7 @@ main:has(#view-finanzas.active){max-width:1180px;}
 .tr-tit span{font-weight:400;color:var(--cocoa-soft);font-size:13px;}
 .tr-subir{display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:var(--char,#3D3A2F);color:#FFF8EC;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;}
 .tr-subir input{display:none;}
-.tr-subir.ocupado{opacity:.6;pointer-events:none;}
+.tr-subir.ocupado{opacity:.75;}
 .tr-card{margin-top:10px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);font-size:14px;line-height:1.4;}
 .tr-card b{font-size:15px;}
 .tr-card.ok{border-color:#3F7D4E;background:#EEF6EF;}

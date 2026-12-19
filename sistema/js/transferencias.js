@@ -32,7 +32,7 @@ function crearComprobante(contId, montoEsperado, opc = {}){
 
   function pintar(){
     const r = c.registro;
-    etiqueta.textContent = c.leyendo ? 'Revisando…' : (r ? (agregaAlMismo() ? 'Agregar otra foto a este comprobante' : 'Cambiar comprobante') : 'Subir foto o PDF del comprobante');
+    etiqueta.textContent = c.leyendo ? 'Revisando… (toca para subir otra vez)' : (r ? (agregaAlMismo() ? 'Agregar otra foto a este comprobante' : 'Cambiar comprobante') : 'Subir foto o PDF del comprobante');
     cont.querySelector('.tr-subir').classList.toggle('ocupado', c.leyendo);
     if(c.leyendo){ res.innerHTML = '<div class="tr-card">Leyendo el comprobante y consultando a Banxico…</div>'; return; }
     if(!r){ res.innerHTML = ''; return; }
@@ -115,16 +115,21 @@ function crearComprobante(contId, montoEsperado, opc = {}){
     if(min && r.fecha < min) return `Ojo: la transferencia es del ${f}, de antes de que se capturara el pedido. Puede ser un comprobante viejo.`;
     return '';
   }
+  // Si la revisión se queda colgada (ej. el celular cambió a WhatsApp a medio envío), a los 90 s se suelta el botón
+  let nLlamada = 0;
   async function llamar(body){
+    const mia = ++nLlamada;
     c.leyendo = true; pintar();
     try{
-      const { data, error } = await sb.functions.invoke('bright-task', { body });
+      const colgada = new Promise((_, no)=> setTimeout(()=> no(new Error('La revisión tardó demasiado. Vuelve a subir la foto.')), 90000));
+      const { data, error } = await Promise.race([sb.functions.invoke('bright-task', { body }), colgada]);
+      if(mia !== nLlamada) return;   // ya se subió otra foto después: esta respuesta ya no cuenta
       if(error){
         let m = error.message || 'Error';
         try{ const j = await error.context.json(); if(j && j.error) m = j.error; }catch(_){}
         c.registro = { error: m };
       } else c.registro = data && data.error ? { error: data.error } : data;
-    }catch(e){ c.registro = { error: String(e.message || e) }; }
+    }catch(e){ if(mia !== nLlamada) return; c.registro = { error: String(e.message || e) }; }
     c.leyendo = false; pintar();
     if(opc.alTerminar) try{ opc.alTerminar(c.registro); }catch(_){}
   }

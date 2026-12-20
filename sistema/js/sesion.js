@@ -4,9 +4,9 @@
 // Qué pestañas ve cada perfil, a dónde entra y qué acciones especiales tiene.
 // Para un módulo nuevo (compras, calculadora, alertas…): agregar su pestaña aquí y su acción en "acciones".
 // Ojo: esto solo decide lo que se ve; lo que de verdad protege los datos son las políticas de Supabase (RLS).
-const TODAS_LAS_PESTANAS = ['nuevo','lista','productos','historial','resumen','clientes','pos','porhacer','preparacion','catalogo','finanzas','compras','domicilios','facturas','web'];
+const TODAS_LAS_PESTANAS = ['nuevo','lista','productos','historial','resumen','clientes','pos','porhacer','preparacion','catalogo','finanzas','compras','domicilios','facturas','web','asistente'];
 const PERMISOS = {
-  director:    { nombre:'Directora',   pestanas:['nuevo','lista','historial','resumen','clientes','porhacer','preparacion','catalogo','finanzas','compras','domicilios','facturas','web'], entrar: ()=> switchView('lista'),
+  director:    { nombre:'Directora',   pestanas:['nuevo','lista','historial','resumen','clientes','porhacer','preparacion','catalogo','finanzas','compras','domicilios','facturas','web','asistente'], entrar: ()=> switchView('lista'),
                  acciones:['pedidos_editar','pedidos_eliminados','pedidos_decorados','pedidos_imprimir','ver_dinero','metas_editar'] },
   colaborador: { nombre:'Colaborador', pestanas:['nuevo','lista','productos','pos'],                           entrar: ()=> irInicio(),
                  acciones:['pedidos_imprimir'] },   // Pedidos: solo ver e imprimir (no edita ni ve totales de dinero del día)
@@ -43,6 +43,7 @@ function switchView(view){
   document.getElementById('tab-facturas').classList.remove('active');
   document.getElementById('tab-web').classList.remove('active');
   document.getElementById('tab-preparacion').classList.remove('active');
+  document.getElementById('tab-asistente').classList.remove('active');
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-nuevo').classList.toggle('active', view==='nuevo');
   document.getElementById('view-lista').classList.toggle('active', view==='lista');

@@ -730,3 +730,10 @@ main:has(#view-facturas.active){ max-width:1000px; }
 .prep-big-num{font-size:30px; font-weight:800; line-height:1;}
 .prep-big-det{padding:0 14px 12px; font-size:15px;}
 .prep-fila-g{font-size:17px; padding:8px 0;}
+/* Asistente de Instagram */
+.asis-switch{display:flex; gap:10px; flex-wrap:wrap;}
+.asis-switch button{flex:1 1 260px; min-height:54px; font-size:16px;}
+.asis-escalado{border:2px solid #B9853A; background:#FBF3E6; margin-bottom:10px;}
+.asis-msg{padding:6px 0; border-bottom:1px dashed var(--line); font-size:15px;}
+.asis-msg .hint{display:block;}
+.asis-bot{color:var(--cocoa-soft);}

@@ -74,6 +74,44 @@ function betunesDe(sabor){
   return arriba ? [[arriba, 1]] : (abajo ? [[abajo, 1]] : []);
 }
 
+
+// ---- Panes y cajas por REGLA (no dependen de que exista receta) ----
+// Vainilla y zanahoria: 3 panes por pastel, el mini 2. Chocolate: 2 panes en todos los tamaños (son panes más gruesos, hechos aparte).
+// Cajas: mini y cheesecake mini → mini; chico y cheesecake chico → chica; mediano → mediana; grande → grande. Panqué → caja de panqué.
+const PREP_TAM_BASE = ['mini', 'chico', 'mediano', 'grande'];
+const prepTamNorm = t => String(t || '').trim().toLowerCase();
+function tipoPanDe(sabor){
+  const f = (typeof saboresPastelesData !== 'undefined' ? saboresPastelesData : []).find(x=> prepClave(x.nombre) === prepClave(sabor));
+  const pan = String(f && f.pan || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  if(/^cc_/.test(String(sabor || '')) || pan === 'cheesecake') return 'cheesecake';
+  if(pan === 'chocolate') return 'chocolate';
+  if(pan === 'vainilla') return 'vainilla';
+  if(pan === 'zanahoria') return 'zanahoria';
+  return null;   // bi-chocolate (chocolate y vainilla), tres leches, mostachón… → por confirmar
+}
+// Devuelve { pan: 'vainilla'|'chocolate'|'zanahoria'|'cheesecake', tamPan, nPanes } o null si no hay regla
+function panesDe(sabor, tam){
+  tam = prepTamNorm(tam);
+  const tipo = tipoPanDe(sabor);
+  if(tipo === 'cheesecake'){
+    if(tam === 'cheesecake_mini' || tam === 'mini') return { pan: 'cheesecake', tamPan: 'mini', nPanes: 1 };
+    if(tam === 'cheesecake' || tam === 'chico') return { pan: 'cheesecake', tamPan: 'chico', nPanes: 1 };
+    return null;
+  }
+  if(!tipo || !PREP_TAM_BASE.includes(tam)) return null;
+  const n = tipo === 'chocolate' ? 2 : (tam === 'mini' ? 2 : 3);
+  return { pan: tipo, tamPan: tam, nPanes: n };
+}
+function cajaDe(tam){
+  tam = prepTamNorm(tam);
+  return ({ mini: 'mini', cheesecake_mini: 'mini', chico: 'chica', cheesecake: 'chica', mediano: 'mediana', grande: 'grande' })[tam] || null;
+}
+// "1 Datil, 6 Zanahoria" → [[1,'Datil'],[6,'Zanahoria']]
+function panquesDe(txt){
+  const out = []; String(txt || '').replace(/(\d+)\s*x?\s+([^,;]+)/gi, (_, n, s)=>{ out.push([Number(n), s.trim()]); return ''; });
+  return out.length ? out : (String(txt || '').trim() ? [[1, String(txt).trim()]] : []);
+}
+
 async function cargarPrep(){
   const cont = document.getElementById('prep-res');
   if(!prep.recetas) return;
@@ -84,6 +122,9 @@ async function cargarPrep(){
   const { data: peds, error } = await traerTodas(()=> sb.from('pedidos').select('id,folio,nombre_cliente,categoria,tamano_o_sabor,sabor,fecha_entrega,decorado')
     .eq('categoria', 'pastel').gte('fecha_entrega', ini.toISOString()).lt('fecha_entrega', fin.toISOString()));
   if(error){ cont.innerHTML = '<div class="msg err">No se pudieron leer los pedidos: ' + escHtml(error.message) + '</div>'; return; }
+  const rq = await sb.from('pedidos').select('sabor,fecha_entrega').eq('categoria', 'panque').gte('fecha_entrega', ini.toISOString()).lt('fecha_entrega', fin.toISOString());
+  const panques = {};
+  (rq.data || []).forEach(p=> panquesDe(p.sabor).forEach(([n, sab])=>{ const k = formatNombre(sab); panques[k] = (panques[k] || 0) + n; }));
   // Lista de pasteles: {sabor, tam, n, fuente}
   const lista = (peds || []).map(p=> ({ sabor: p.sabor, tam: String(p.tamano_o_sabor || ''), n: 1, fuente: 'pedido', decorado: !!p.decorado }));
   // Vitrina: lo que el pronóstico pide por día (máximo 7 días)
@@ -100,7 +141,7 @@ async function cargarPrep(){
   const tams = prep.tams;
   const filtrada = lista.filter(x=> (!tams || tams.has(x.tam)) && (!prep.sabor || prepClave(x.sabor) === prep.sabor));
   pintarFiltrosPrep(lista);
-  pintarPrep(filtrada, { desde, hasta, nPed: (peds || []).length, diasVitrina });
+  pintarPrep(filtrada, { desde, hasta, nPed: (peds || []).length, diasVitrina, panques: (!prep.tams && !prep.sabor) ? panques : {} });
 }
 
 function pintarFiltrosPrep(lista){
@@ -112,6 +153,7 @@ function pintarFiltrosPrep(lista){
   const sel = document.getElementById('prep-sabor');
   sel.innerHTML = '<option value="">Todos los sabores</option>' + sabores.map(([k, s])=> `<option value="${k}" ${prep.sabor === k ? 'selected' : ''}>${escHtml(nombreSaborPrep(s))}</option>`).join('');
 }
+const tamTxtR = t => ({ mini: 'mini', chico: 'chico', mediano: 'mediano', grande: 'grande', cheesecake: 'cheesecake chico', cheesecake_mini: 'cheesecake mini', extra_grande: 'extra grande' }[t] || formatNombre(t).toLowerCase());
 const etiquetaTamCorta = t => t === 'cheesecake' ? 'Cheesecake chico' : formatNombre(t);
 const nombreSaborPrep = s => formatNombre(String(s || '').replace(/^cc_/, 'cheesecake_'));
 function toggleTamPrep(t){
@@ -134,7 +176,8 @@ function prepCant(v, u){
 function pintarPrep(lista, info){
   const cont = document.getElementById('prep-res');
   const total = lista.reduce((a, x)=> a + x.n, 0);
-  if(!total){ cont.innerHTML = '<div class="hint">No hay pasteles con estos filtros.</div>'; return; }
+  const nPanq = Object.values(info.panques || {}).reduce((a, b)=> a + b, 0);
+  if(!total && !nPanq){ cont.innerHTML = '<div class="hint">No hay pasteles con estos filtros.</div>'; return; }
   const add = (m, k, v)=> m[k] = (m[k] || 0) + v;
   const porSabor = {}, panes = {}, mezclas = {}, cubiertas = {}, deco = {}, coronas = {}, empaques = {}, otros = {}, crudos = {}, sinReceta = {};
   const unidadDe = {};
@@ -174,6 +217,39 @@ function pintarPrep(lista, info){
     });
   });
   const orden = m=> Object.entries(m).sort((a, b)=> b[1] - a[1]);
+
+  // Panes y cajas por regla
+  const PAN_NOM = { vainilla: 'Vainilla', chocolate: 'Chocolate', zanahoria: 'Zanahoria', cheesecake: 'Cheesecake' };
+  const PAN_ORD = ['vainilla', 'chocolate', 'zanahoria', 'cheesecake'], TAM_ORD = ['mini', 'chico', 'mediano', 'grande'];
+  const panesR = {}, cajasR = {}, sinRegla = {}, sinCaja = {};
+  lista.forEach(x=>{
+    const k = nombreSaborPrep(x.sabor), tamN = prepTamNorm(x.tam);
+    const pz = panesDe(x.sabor, tamN);
+    if(pz){
+      const key = pz.pan + '|' + pz.tamPan;
+      const e = panesR[key] = panesR[key] || { pan: pz.pan, tam: pz.tamPan, porPastel: pz.nPanes, panes: 0, pasteles: 0, sab: {} };
+      e.panes += pz.nPanes * x.n; e.pasteles += x.n; e.sab[k] = (e.sab[k] || 0) + x.n;
+    } else add(sinRegla, `${k} · ${tamTxtR(tamN)}`, x.n);
+    const cj = cajaDe(tamN);
+    if(cj){ const e = cajasR[cj] = cajasR[cj] || { n: 0, det: {} }; e.n += x.n; const d = tamTxtR(tamN); e.det[d] = (e.det[d] || 0) + x.n; }
+    else add(sinCaja, `${k} · ${tamTxtR(tamN)}`, x.n);
+  });
+  const panesOrden = Object.values(panesR).sort((a, b)=> PAN_ORD.indexOf(a.pan) - PAN_ORD.indexOf(b.pan) || TAM_ORD.indexOf(a.tam) - TAM_ORD.indexOf(b.tam));
+  const totalPanesR = panesOrden.filter(e=> e.pan !== 'cheesecake').reduce((a, e)=> a + e.panes, 0);
+  const plu = (n, t)=> n + ' ' + (n === 1 ? t : (/[aeiou]$/.test(t) ? t + 's' : t + 'es'));
+  const panesHtml = panesOrden.map(e=>{
+    const esCc = e.pan === 'cheesecake';
+    const nombre = esCc ? `Cheesecake ${e.tam}` : `Pan de ${PAN_NOM[e.pan].toLowerCase()} ${e.tam}`;
+    const sub = esCc ? Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s.replace(/^Cheesecake /i, ''))}`).join(', ')
+      : `${plu(e.pasteles, 'pastel')} × ${e.porPastel} panes: ` + Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s)}`).join(', ');
+    return `<div class="prep-fila prep-fila-g" style="display:block;"><div style="display:flex; justify-content:space-between; gap:10px;"><span>${escHtml(nombre)}</span><b>${e.panes}</b></div><div style="font-size:14px; color:var(--cocoa-soft);">${sub}</div></div>`;
+  }).join('');
+  const CAJA_ORD = ['mini', 'chica', 'mediana', 'grande'];
+  const nPanqTot = Object.values(info.panques || {}).reduce((a, b)=> a + b, 0);
+  const cajasHtml = CAJA_ORD.filter(c=> cajasR[c]).map(c=> `<div class="prep-fila prep-fila-g" style="display:block;"><div style="display:flex; justify-content:space-between; gap:10px;"><span>Caja y base ${c}</span><b>${cajasR[c].n}</b></div><div style="font-size:14px; color:var(--cocoa-soft);">${Object.entries(cajasR[c].det).map(([t, n])=> `${n} ${escHtml(t)}`).join(', ')}</div></div>`).join('')
+    + (nPanqTot ? `<div class="prep-fila prep-fila-g"><span>Caja de panqué</span><b>${nPanqTot}</b></div>` : '');
+  const panquesHtml = Object.entries(info.panques || {}).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `<div class="prep-fila prep-fila-g"><span>Panqué de ${escHtml(s.toLowerCase())}</span><b>${n}</b></div>`).join('');
+  const lineasSin = (m, pregunta)=> Object.keys(m).length ? `<div class="prep-card prep-aviso"><div class="prep-tit">${pregunta}</div>${orden(m).map(([n, v])=> `<div class="prep-fila"><span>${escHtml(n)}</span><b>${v}</b></div>`).join('')}</div>` : '';
   const filas = (m, pref, uDef)=> orden(m).map(([n, v])=> `<div class="prep-fila"><span>${escHtml(n)}</span><b>${prepCant(v, unidadDe[pref + '|' + n] || uDef)}</b></div>`).join('');
   const tarjeta = (titulo, cuerpo, nota)=> cuerpo ? `<div class="prep-card"><div class="prep-tit">${titulo}</div>${nota ? `<div class="hint" style="margin:0 0 6px;">${nota}</div>` : ''}${cuerpo}</div>` : '';
   const nPed = lista.filter(x=> x.fuente === 'pedido').reduce((a, x)=> a + x.n, 0), nVit = total - nPed;
@@ -203,24 +279,25 @@ function pintarPrep(lista, info){
       <div class="prep-big-der"><div class="prep-big-num">${tot}</div><div class="prep-big-sub">${tot === 1 ? 'pastel' : 'pasteles'}${kg ? '<br>' + prepCant(kg, 'g') : ''}</div></div></summary>
       <div class="prep-big-det">${sabores}</div></details>` };
   }).sort((a, b)=> b.tot - a.tot).map(x=> x.html).join('');
-  const panesLinea = orden(panes).map(([n, v])=> `<div class="prep-fila prep-fila-g"><span>${escHtml((x=> x.charAt(0).toUpperCase() + x.slice(1))(n.replace(/^Pan de /, '')))}</span><b>${Math.round(v)}</b></div>`).join('');
-  const cajasLinea = ['chica', 'mediana', 'grande'].map(m=>{ const c = Object.entries(empaques).filter(([n])=> new RegExp('^caja ' + m, 'i').test(n)).reduce((a, [, v])=> a + v, 0); return c ? `<div class="prep-fila prep-fila-g"><span>Cajas y bases ${m}s</span><b>${Math.round(c)}</b></div>` : ''; }).join('');
   cont.innerHTML = `
     <div class="prep-total">${escHtml(rangoTxt.charAt(0).toUpperCase() + rangoTxt.slice(1))}: <b>${plural(total, 'pastel')}</b>${nVit ? ` <span class="hint" style="margin:0;">(${nVit} de vitrina)</span>` : ''}</div>
     <div class="prep-sec">Betún <span class="hint" style="margin:0; font-weight:400;">(toca uno para ver los sabores)</span></div>
     ${filasBetun}
-    ${panesLinea ? `<div class="prep-sec">Panes a hornear</div><div class="prep-card">${panesLinea}</div>` : ''}
-    ${cajasLinea ? `<div class="prep-sec">Cajas y bases</div><div class="prep-card">${cajasLinea}</div>` : ''}
-    ${sinN ? `<div class="hint" style="margin:10px 0 0;">${sinN} ${sinN === 1 ? 'pastel no tiene' : 'pasteles no tienen'} receta: no se cuentan en kilos, panes ni cajas (ver detalle).</div>` : ''}
+    ${panesHtml ? `<div class="prep-sec">Panes a hornear <span class="hint" style="margin:0; font-weight:400;">(${plu(totalPanesR, 'pan')})</span></div><div class="prep-card">${panesHtml}</div>` : ''}
+    ${panquesHtml ? `<div class="prep-sec">Panqués</div><div class="prep-card">${panquesHtml}</div>` : ''}
+    ${cajasHtml ? `<div class="prep-sec">Cajas y bases</div><div class="prep-card">${cajasHtml}</div>` : ''}
+    ${lineasSin(sinRegla, 'Panes por confirmar (todavía no sé cuántos panes llevan)')}
+    ${lineasSin(sinCaja, 'Cajas por confirmar (todavía no sé qué caja llevan)')}
+    ${sinN ? `<div class="hint" style="margin:10px 0 0;">${sinN} ${sinN === 1 ? 'pastel no tiene' : 'pasteles no tienen'} receta: no se cuentan en los kilos de betún (ver detalle).</div>` : ''}
     <details style="margin-top:18px;"><summary style="cursor:pointer; font-weight:700; font-size:16px;">Ver todo el detalle</summary><div style="margin-top:12px;">
     <div class="prep-resumen">
       <div><small>Pasteles</small><b>${total}</b><span>${nPed} de pedidos${nVit ? ' · ' + nVit + ' de vitrina' : ''}</span></div>
-      <div><small>Panes</small><b>${Math.round(totalPanes)}</b><span>a hornear</span></div>
+      <div><small>Panes</small><b>${totalPanesR}</b><span>a hornear</span></div>
       <div><small>Betunes y rellenos</small><b>${prepCant(kgCubiertas, 'g')}</b><span>en total</span></div>
-      <div><small>Cajas / bases</small><b>${Math.round(cajasN)} / ${Math.round(basesN)}</b><span>&nbsp;</span></div>
+      <div><small>Cajas y bases</small><b>${Object.values(cajasR).reduce((a, e)=> a + e.n, 0) + nPanqTot}</b><span>&nbsp;</span></div>
     </div>
     <div class="hint" style="margin:0 0 12px;">${escHtml(rangoTxt)}. ${info.diasVitrina ? `Vitrina: lo que pide el pronóstico (${info.diasVitrina} ${info.diasVitrina === 1 ? 'día' : 'días'}).` : ''}</div>
-    ${sinN ? `<div class="prep-card prep-aviso"><div class="prep-tit">Sin receta: no se cuentan (${sinN})</div><div class="hint" style="margin:0 0 6px;">Agrega su receta en Finanzas → Recetas para que se sumen aquí.</div>${orden(sinReceta).map(([n, v])=> `<div class="prep-fila"><span>${escHtml(n)}</span><b>${v}</b></div>`).join('')}</div>` : ''}
+    ${sinN ? `<div class="prep-card prep-aviso"><div class="prep-tit">Sin receta: no se cuentan (${sinN})</div><div class="hint" style="margin:0 0 6px;">Agrega su receta en Finanzas → Recetas para que sus betunes e insumos se sumen aquí. Panes y cajas sí se cuentan.</div>${orden(sinReceta).map(([n, v])=> `<div class="prep-fila"><span>${escHtml(n)}</span><b>${v}</b></div>`).join('')}</div>` : ''}
     <div class="prep-tit" style="margin:4px 0 8px;">Pasteles por betún</div>
     <div class="hint" style="margin:0 0 8px;">Los "bi" (bi-cajeta, bi-chocolate, bi-especial…) llevan mitad de un betún y mitad de otro: salen en los dos, marcados "(mitad)".</div>
     <div class="prep-grid" style="margin-bottom:14px;">
@@ -237,12 +314,12 @@ function pintarPrep(lista, info){
     <div class="prep-grid">
       ${tarjeta('Pasteles por sabor', Object.entries(porSabor).sort((a, b)=> Object.values(b[1]).reduce((x, y)=> x + y, 0) - Object.values(a[1]).reduce((x, y)=> x + y, 0))
         .map(([s, t])=> `<div class="prep-fila"><span>${escHtml(s)}</span><b>${PREP_TAMS.concat(Object.keys(t).filter(z=> !PREP_TAMS.includes(z))).filter(z=> t[z]).map(z=> t[z] + ' ' + etiquetaTamCorta(z).toLowerCase()).join(' · ')}</b></div>`).join(''))}
-      ${tarjeta('Panes a hornear', filas(panes, 'p', 'pza'))}
+      ${tarjeta('Panes a hornear', panesHtml)}
       ${tarjeta('Betunes, rellenos y merengue', filas(cubiertas, 'b', 'g'))}
       ${tarjeta('Mezcla de pan', filas(mezclas, 'm', 'g'), 'Masa que hay que preparar para esos panes.')}
       ${tarjeta('Coronas', filas(coronas, 'co', 'pza'))}
       ${tarjeta('Decoración', filas(deco, 'd', 'g') + filas(otros, 'o', 'g'))}
-      ${tarjeta('Cajas y bases', filas(empaques, 'e', 'pza'))}
+      ${tarjeta('Cajas y bases', cajasHtml)}
     </div>
     <details class="prep-card" style="margin-top:12px;"><summary class="prep-tit" style="cursor:pointer;">Insumos en total (lista de compra)</summary>
       <div class="hint" style="margin:6px 0;">Todo desglosado hasta los ingredientes, según las recetas.</div>

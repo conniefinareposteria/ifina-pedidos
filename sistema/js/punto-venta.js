@@ -193,13 +193,30 @@ function filaPedidoPOS(p, conFecha){
     <div>${escHtml(detallePedidoPOS(p))}<small><b style="color:var(--cocoa);">${p.entrega === 'domicilio' ? 'Domicilio' : p.entrega === 'casa' ? 'Recoger en casa' : 'Recoge en local'}</b>${sub ? ' · ' + escHtml(sub) : ''}</small></div>
     <div class="m">${fmtDinero(tot)}<small>Total · pagó ${fmtDinero(pagadoDe(p))}</small></div>
     <div class="m" style="font-weight:700; color:${falta > 0 && !p.entregado ? 'var(--rojo)' : 'var(--sage)'};">${falta > 0 && !p.entregado ? fmtDinero(falta) + '<small>Falta</small>' : '✓ Pagado<small>Falta $0</small>'}</div>
-    <div style="justify-self:end; display:flex; flex-direction:column; align-items:flex-end; gap:6px;">${est}${puedeEditar ? '<a href="#" class="link-accion pos-editar" style="margin:0; font-size:13px;">Editar</a>' : ''}</div>`;
+    <div style="justify-self:end; display:flex; flex-direction:column; align-items:flex-end; gap:6px;">${est}${!p.entregado && esLocalP ? waRecogerPOS(p) : ''}${puedeEditar ? '<a href="#" class="link-accion pos-editar" style="margin:0; font-size:13px;">Editar</a>' : ''}</div>`;
   if(!p.entregado) row.onclick = ()=> alternarPedidoEnVenta(p);
+  const bw = row.querySelector('.pos-wa');
+  if(bw) bw.onclick = (ev)=> ev.stopPropagation();
   const be = row.querySelector('.pos-editar');
   if(be) be.onclick = (ev)=>{ ev.preventDefault(); ev.stopPropagation(); editarPedidoPOS(p); };
   return row;
 }
 const POS_EDITAR_ACTIVO = true;
+// WhatsApp para recordarle al cliente que su pedido ya está en el local. La hora de cierre es la de HOY:
+// 6:30 pm normal, domingo 4:00 pm y el 24 de diciembre 3:45 pm.
+function horaCierreHoy(){
+  const d = new Date();
+  if(d.getMonth() === 11 && d.getDate() === 24) return '3:45 pm';
+  if(d.getDay() === 0) return '4:00 pm';
+  return '6:30 pm';
+}
+function waRecogerPOS(p){
+  const tel = typeof telWhats === 'function' ? telWhats(p.telefono) : '';
+  if(!tel) return '';
+  const nombre = String(p.nombre_cliente || '').trim().split(/\s+/)[0] || '';
+  const texto = `Hola${nombre ? ' ' + nombre : ''}, te hablo para recordarte que tu pedido ya está aquí en el local para que lo vengas a recoger. Hoy cerramos a las ${horaCierreHoy()}.`;
+  return `<a class="lp-wa pos-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener" style="margin:0; font-size:13px; padding:6px 10px;">Enviar WhatsApp</a>`;
+}
 // ---- Resumen del día en el punto de venta: cada ticket con hora, lo que se llevó y lo que se pagó
 // "Esta semana": de lunes a hoy (el lunes solo el lunes; cada lunes empieza de cero). Solo para consultar: editar, solo los de hoy.
 // También se puede escoger un día de esta semana (como el calendario de pedidos).

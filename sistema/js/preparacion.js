@@ -4,7 +4,7 @@
 // Las cantidades salen de las RECETAS de Finanzas (fin_recetas / fin_receta_partes). Si un pastel no tiene receta, se avisa
 // (no se inventa).
 let prep = { rango: 'manana', desde: '', hasta: '', tams: null, sabor: '', vitrina: false, recetas: null, partes: null, insumos: null };
-const PREP_TAMS = ['mini', 'chico', 'mediano', 'grande', 'extra_grande_50', 'extra_grande_60', 'plancha_50', 'plancha_60', 'tres_leches_grande', 'cheesecake_mini', 'cheesecake'];
+const PREP_TAMS = ['mini', 'chico', 'mediano', 'grande', 'extra_grande', 'extra_grande_50', 'extra_grande_60', 'plancha_50', 'plancha_60', 'tres_leches_grande', 'cheesecake_mini', 'cheesecake'];
 
 async function abrirPreparacion(){
   activarVistaDirectora('tab-preparacion', 'view-preparacion');
@@ -37,6 +37,10 @@ function rangoPrep(r){
 // ---- Nombres: sabor del pedido (bi_cajeta, cc_frutos_rojos, "Bi-cajeta") ↔ nombre de la receta ("Bi-Cajeta", "Cheesecake Frutos Rojos")
 const prepClave = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/^cc_/, '').replace(/^cheesecakes?\s+/, '').replace(/[^a-z0-9]/g, '');
+// Clave que distingue el pastel de limón ("limon") del cheesecake de limón ("cc_limon"): sin el prefijo serían el mismo.
+const prepEsCc = s => /^(cc_|cheesecakes?\s)/i.test(String(s || '').trim());
+const prepClaveSabor = s => (prepEsCc(s) ? 'cc:' : '') + prepClave(s);
+const fichaPrep = sabor => (typeof saboresPastelesData !== 'undefined' ? saboresPastelesData : []).find(x=> prepClaveSabor(x.nombre) === prepClaveSabor(sabor));
 const prepEsCheese = t => /^cheesecake/.test(String(t || ''));
 function recetaDePastel(sabor, tam){
   const k = prepClave(sabor);
@@ -67,7 +71,7 @@ function familiaBetun(txt){
   return mejor;
 }
 function betunesDe(sabor){
-  const f = (typeof saboresPastelesData !== 'undefined' ? saboresPastelesData : []).find(x=> prepClave(x.nombre) === prepClave(sabor));
+  const f = fichaPrep(sabor);
   if(!f) return [];
   const arriba = familiaBetun(f.betun), abajo = familiaBetun(f.betun_abajo);
   if(arriba && abajo && abajo !== arriba) return [[arriba, 0.5], [abajo, 0.5]];
@@ -76,31 +80,29 @@ function betunesDe(sabor){
 
 
 // ---- Panes y cajas por REGLA (no dependen de que exista receta) ----
-// Vainilla y zanahoria: 3 panes por pastel, el mini 2. Chocolate: 2 panes en todos los tamaños (son panes más gruesos, hechos aparte).
+// Mini: 2 panes en todos los sabores. Chocolate: 2 panes en todos los tamaños. Vainilla y zanahoria: 3 panes de chico a extra grande.
+// Cheesecake (mini y chico): 1 pan de cheesecake. Tres leches: se hace aparte, 1 por pedido. Ninguno de los dos se suma a los panes a hornear.
 // Cajas: mini y cheesecake mini → mini; chico y cheesecake chico → chica; mediano → mediana; grande → grande. Panqué → caja de panqué.
-const PREP_TAM_BASE = ['mini', 'chico', 'mediano', 'grande'];
+const PREP_TAM_PAN = ['mini', 'chico', 'mediano', 'grande', 'extra_grande', 'extra_grande_50', 'extra_grande_60'];
+const PREP_PAN_APARTE = ['cheesecake', 'tresleches'];
 const prepTamNorm = t => String(t || '').trim().toLowerCase();
 function tipoPanDe(sabor){
-  const f = (typeof saboresPastelesData !== 'undefined' ? saboresPastelesData : []).find(x=> prepClave(x.nombre) === prepClave(sabor));
+  const f = fichaPrep(sabor);
   const pan = String(f && f.pan || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-  if(/^cc_/.test(String(sabor || '')) || pan === 'cheesecake') return 'cheesecake';
-  if(pan === 'chocolate') return 'chocolate';
-  if(pan === 'vainilla') return 'vainilla';
-  if(pan === 'zanahoria') return 'zanahoria';
-  return null;   // bi-chocolate (chocolate y vainilla), tres leches, mostachón… → por confirmar
+  return ['vainilla', 'chocolate', 'zanahoria', 'cheesecake'].includes(pan) ? pan : null;   // bi-chocolate (chocolate y vainilla), mostachón… → por confirmar
 }
-// Devuelve { pan: 'vainilla'|'chocolate'|'zanahoria'|'cheesecake', tamPan, nPanes } o null si no hay regla
+// Devuelve { pan, tamPan, nPanes } o null si no hay regla (sale en "Panes por confirmar")
 function panesDe(sabor, tam){
   tam = prepTamNorm(tam);
+  if(/^tres_?leches/.test(tam) || prepClave(sabor) === 'tresleches') return { pan: 'tresleches', tamPan: tam, nPanes: 1 };
   const tipo = tipoPanDe(sabor);
   if(tipo === 'cheesecake'){
     if(tam === 'cheesecake_mini' || tam === 'mini') return { pan: 'cheesecake', tamPan: 'mini', nPanes: 1 };
     if(tam === 'cheesecake' || tam === 'chico') return { pan: 'cheesecake', tamPan: 'chico', nPanes: 1 };
     return null;
   }
-  if(!tipo || !PREP_TAM_BASE.includes(tam)) return null;
-  const n = tipo === 'chocolate' ? 2 : (tam === 'mini' ? 2 : 3);
-  return { pan: tipo, tamPan: tam, nPanes: n };
+  if(!tipo || !PREP_TAM_PAN.includes(tam)) return null;
+  return { pan: tipo, tamPan: tam, nPanes: tam === 'mini' || tipo === 'chocolate' ? 2 : 3 };
 }
 function cajaDe(tam){
   tam = prepTamNorm(tam);
@@ -126,7 +128,7 @@ async function cargarPrep(){
   const panques = {};
   (rq.data || []).forEach(p=> panquesDe(p.sabor).forEach(([n, sab])=>{ const k = formatNombre(sab); panques[k] = (panques[k] || 0) + n; }));
   // Lista de pasteles: {sabor, tam, n, fuente}
-  const lista = (peds || []).map(p=> ({ sabor: p.sabor, tam: String(p.tamano_o_sabor || ''), n: 1, fuente: 'pedido', decorado: !!p.decorado }));
+  const lista = (peds || []).map(p=> ({ sabor: p.sabor, tam: prepTamNorm(p.tamano_o_sabor), n: 1, fuente: 'pedido', decorado: !!p.decorado }));
   // Vitrina: lo que el pronóstico pide por día (máximo 7 días)
   let diasVitrina = 0;
   if(prep.vitrina && typeof calcularPronostico === 'function'){
@@ -139,7 +141,7 @@ async function cargarPrep(){
   }
   // Filtros
   const tams = prep.tams;
-  const filtrada = lista.filter(x=> (!tams || tams.has(x.tam)) && (!prep.sabor || prepClave(x.sabor) === prep.sabor));
+  const filtrada = lista.filter(x=> (!tams || tams.has(x.tam)) && (!prep.sabor || prepClaveSabor(x.sabor) === prep.sabor));
   pintarFiltrosPrep(lista);
   pintarPrep(filtrada, { desde, hasta, nPed: (peds || []).length, diasVitrina, panques: (!prep.tams && !prep.sabor) ? panques : {} });
 }
@@ -149,7 +151,7 @@ function pintarFiltrosPrep(lista){
   document.getElementById('prep-tams').innerHTML = tamsPresentes.length
     ? tamsPresentes.map(t=> `<button type="button" class="${!prep.tams || prep.tams.has(t) ? 'sel' : ''}" onclick="toggleTamPrep('${t}')">${escHtml(etiquetaTamCorta(t))}</button>`).join('')
     : '<span class="hint" style="margin:0;">Sin pasteles en estas fechas.</span>';
-  const sabores = [...new Map(lista.map(x=> [prepClave(x.sabor), x.sabor])).entries()].sort((a, b)=> nombreSaborPrep(a[1]).localeCompare(nombreSaborPrep(b[1])));
+  const sabores = [...new Map(lista.map(x=> [prepClaveSabor(x.sabor), x.sabor])).entries()].sort((a, b)=> nombreSaborPrep(a[1]).localeCompare(nombreSaborPrep(b[1])));
   const sel = document.getElementById('prep-sabor');
   sel.innerHTML = '<option value="">Todos los sabores</option>' + sabores.map(([k, s])=> `<option value="${k}" ${prep.sabor === k ? 'selected' : ''}>${escHtml(nombreSaborPrep(s))}</option>`).join('');
 }
@@ -219,8 +221,8 @@ function pintarPrep(lista, info){
   const orden = m=> Object.entries(m).sort((a, b)=> b[1] - a[1]);
 
   // Panes y cajas por regla
-  const PAN_NOM = { vainilla: 'Vainilla', chocolate: 'Chocolate', zanahoria: 'Zanahoria', cheesecake: 'Cheesecake' };
-  const PAN_ORD = ['vainilla', 'chocolate', 'zanahoria', 'cheesecake'], TAM_ORD = ['mini', 'chico', 'mediano', 'grande'];
+  const PAN_NOM = { vainilla: 'Vainilla', chocolate: 'Chocolate', zanahoria: 'Zanahoria', cheesecake: 'Cheesecake', tresleches: 'Tres leches' };
+  const PAN_ORD = ['vainilla', 'chocolate', 'zanahoria', 'cheesecake', 'tresleches'], TAM_ORD = PREP_TAM_PAN;
   const panesR = {}, cajasR = {}, sinRegla = {}, sinCaja = {};
   lista.forEach(x=>{
     const k = nombreSaborPrep(x.sabor), tamN = prepTamNorm(x.tam);
@@ -235,12 +237,12 @@ function pintarPrep(lista, info){
     else add(sinCaja, `${k} · ${tamTxtR(tamN)}`, x.n);
   });
   const panesOrden = Object.values(panesR).sort((a, b)=> PAN_ORD.indexOf(a.pan) - PAN_ORD.indexOf(b.pan) || TAM_ORD.indexOf(a.tam) - TAM_ORD.indexOf(b.tam));
-  const totalPanesR = panesOrden.filter(e=> e.pan !== 'cheesecake').reduce((a, e)=> a + e.panes, 0);
+  const totalPanesR = panesOrden.filter(e=> !PREP_PAN_APARTE.includes(e.pan)).reduce((a, e)=> a + e.panes, 0);
   const plu = (n, t)=> n + ' ' + (n === 1 ? t : (/[aeiou]$/.test(t) ? t + 's' : t + 'es'));
   const panesHtml = panesOrden.map(e=>{
-    const esCc = e.pan === 'cheesecake';
-    const nombre = esCc ? `Cheesecake ${e.tam}` : `Pan de ${PAN_NOM[e.pan].toLowerCase()} ${e.tam}`;
-    const sub = esCc ? Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s.replace(/^Cheesecake /i, ''))}`).join(', ')
+    const aparte = PREP_PAN_APARTE.includes(e.pan);
+    const nombre = e.pan === 'tresleches' ? 'Tres leches (aparte)' : aparte ? `Cheesecake ${e.tam} (aparte)` : `Pan de ${PAN_NOM[e.pan].toLowerCase()} ${tamTxtR(e.tam)}`;
+    const sub = aparte ? Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s.replace(/^Cheesecake /i, ''))}`).join(', ')
       : `${plu(e.pasteles, 'pastel')} × ${e.porPastel} panes: ` + Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s)}`).join(', ');
     return `<div class="prep-fila prep-fila-g" style="display:block;"><div style="display:flex; justify-content:space-between; gap:10px;"><span>${escHtml(nombre)}</span><b>${e.panes}</b></div><div style="font-size:14px; color:var(--cocoa-soft);">${sub}</div></div>`;
   }).join('');

@@ -193,8 +193,10 @@ function filaPedidoPOS(p, conFecha){
     <div>${escHtml(detallePedidoPOS(p))}<small><b style="color:var(--cocoa);">${p.entrega === 'domicilio' ? 'Domicilio' : p.entrega === 'casa' ? 'Recoger en casa' : 'Recoge en local'}</b>${sub ? ' · ' + escHtml(sub) : ''}</small></div>
     <div class="m">${fmtDinero(tot)}<small>Total · pagó ${fmtDinero(pagadoDe(p))}</small></div>
     <div class="m" style="font-weight:700; color:${falta > 0 && !p.entregado ? 'var(--rojo)' : 'var(--sage)'};">${falta > 0 && !p.entregado ? fmtDinero(falta) + '<small>Falta</small>' : '✓ Pagado<small>Falta $0</small>'}</div>
-    <div style="justify-self:end; display:flex; flex-direction:column; align-items:flex-end; gap:6px;">${est}${!p.entregado && esLocalP ? waRecogerPOS(p) : ''}${puedeEditar ? '<a href="#" class="link-accion pos-editar" style="margin:0; font-size:13px;">Editar</a>' : ''}</div>`;
+    <div style="justify-self:end; display:flex; flex-direction:column; align-items:flex-end; gap:6px;">${est}${!p.entregado && esLocalP ? waRecogerPOS(p) : ''}${puedePasarManana(p) ? '<button type="button" class="btn-secundario pos-manana" style="margin:0; font-size:13px; padding:6px 10px;">Pasar a mañana</button>' : ''}${puedeEditar ? '<a href="#" class="link-accion pos-editar" style="margin:0; font-size:13px;">Editar</a>' : ''}</div>`;
   if(!p.entregado) row.onclick = ()=> alternarPedidoEnVenta(p);
+  const bm = row.querySelector('.pos-manana');
+  if(bm) bm.onclick = (ev)=>{ ev.stopPropagation(); pasarMananaPOS(p); };
   const bw = row.querySelector('.pos-wa');
   if(bw) bw.onclick = (ev)=> ev.stopPropagation();
   const be = row.querySelector('.pos-editar');
@@ -209,6 +211,24 @@ function horaCierreHoy(){
   if(d.getMonth() === 11 && d.getDate() === 24) return '3:45 pm';
   if(d.getDay() === 0) return '4:00 pm';
   return '6:30 pm';
+}
+// Temporal (23 dic 2026): pasar a mañana 24 los pedidos de hoy que no vinieron a recoger. Solo se ve ese día.
+const POS_PASAR_MANANA_DIAS = ['2026-12-23'];
+function puedePasarManana(p){
+  if(!POS_PASAR_MANANA_DIAS.includes(fechaHoyStr()) || p.entregado || !esEntregaLocal(p) || !p.fecha_entrega) return false;
+  return fechaStrDesdeDate(new Date(p.fecha_entrega)) === fechaHoyStr();
+}
+async function pasarMananaPOS(p){
+  const otros = p.grupo ? ' (con los demás productos de su pedido)' : '';
+  if(!confirm(`¿Pasar el pedido de ${p.nombre_cliente || 'este cliente'} a mañana${otros}?\n\nVa a salir en la lista de pedidos de mañana. Si su hora era después de las 3:00 pm, queda a las 3:00 pm.`)) return;
+  const { error } = await sb.rpc('pos_pasar_a_manana', { p_id: p.id });
+  const m = document.getElementById('pos-msg');
+  if(error){ m.className = 'msg err'; m.textContent = 'No se pudo pasar a mañana: ' + error.message; return; }
+  posVenta = posVenta.filter(x=> !(x.tipo === 'pedido' && (x.pedido_id === p.id || (p.grupo && x.grupo === p.grupo))));
+  pintarVenta();
+  m.className = 'msg ok'; m.textContent = `${p.nombre_cliente || 'El pedido'} pasó a mañana.`;
+  await cargarDatosPOS();
+  if(posBusqueda) buscarPedidosPOS();
 }
 function waRecogerPOS(p){
   const tel = typeof telWhats === 'function' ? telWhats(p.telefono) : '';

@@ -11,7 +11,7 @@ const PERMISOS = {
   colaborador: { nombre:'Colaborador', pestanas:['nuevo','lista','productos','pos'],                           entrar: ()=> irInicio(),
                  acciones:['pedidos_imprimir'] },   // Pedidos: solo ver e imprimir (no edita ni ve totales de dinero del día)
   produccion:  { nombre:'Producción',  pestanas:['lista','porhacer'],                                         entrar: ()=> abrirPorHacer(),
-                 acciones:[] },
+                 acciones:['pedidos_imprimir'] },   // Pedidos: ver e imprimir (no edita ni ve totales del día)
   // Envíos (repartidor): sus envíos del día y las compras que le manda la directora. No ve ventas ni nada del negocio.
   repartidor:  { nombre:'Envíos',      pestanas:['domicilios','compras'],                                               entrar: ()=> abrirDomicilios(),
                  acciones:[] },

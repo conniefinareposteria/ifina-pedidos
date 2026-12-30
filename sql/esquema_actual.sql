@@ -3191,3 +3191,7 @@ on conflict (nombre) do update set precio = excluded.precio;
 -- ===== 080 Roscas: zanahoria -> naranja =====
 -- 080: las roscas son de naranja y vainilla (no zanahoria)
 update roscas set nombre = 'naranja' where nombre = 'zanahoria';
+
+-- ===== 081 Topper Happy New Year =====
+-- 081: topper Happy New Year en Velas y toppers del punto de venta
+insert into velas (nombre, precio, orden) select 'Topper Happy New Year', 150, 10 where not exists (select 1 from velas where nombre = 'Topper Happy New Year');

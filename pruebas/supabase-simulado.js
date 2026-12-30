@@ -15,7 +15,7 @@
     sabores_cupcakes: [{nombre:'limon'},{nombre:'pistache'},{nombre:'chocolate'},{nombre:'coco'}],
     individuales: [{nombre:'cupcake',precio:45},{nombre:'cuchareable_coco',precio:80},{nombre:'galletas_limon',precio:80},{nombre:'carlota_limon',precio:80}],
     panques: [{nombre:'panque_platano',precio:120},{nombre:'panque_naranja',precio:120}],
-    roscas: [{nombre:'vainilla',precio:650},{nombre:'zanahoria',precio:650}],
+    roscas: [{nombre:'vainilla',precio:650},{nombre:'naranja',precio:650}],
     fotos_catalogo: [
       {id:1,tabla:'sabores_pasteles',producto:'white_velvet',orden:0,ruta:'sabores_pasteles/whitevelvet/a.jpg',url:'https://fotos.prueba/a.jpg',ruta_original:'sabores_pasteles/whitevelvet/a-original.jpg'},
       {id:2,tabla:'sabores_pasteles',producto:'white_velvet',orden:1,ruta:'sabores_pasteles/whitevelvet/b.jpg',url:'https://fotos.prueba/b.jpg',ruta_original:'sabores_pasteles/whitevelvet/b-original.jpg'}],

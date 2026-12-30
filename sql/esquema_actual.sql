@@ -3187,3 +3187,7 @@ drop policy if exists "catalogo lectura roscas" on roscas;
 create policy "catalogo lectura roscas" on roscas for select to authenticated using (true);
 insert into roscas (nombre, precio) values ('vainilla', 650), ('zanahoria', 650)
 on conflict (nombre) do update set precio = excluded.precio;
+
+-- ===== 080 Roscas: zanahoria -> naranja =====
+-- 080: las roscas son de naranja y vainilla (no zanahoria)
+update roscas set nombre = 'naranja' where nombre = 'zanahoria';

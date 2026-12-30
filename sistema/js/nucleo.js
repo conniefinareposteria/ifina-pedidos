@@ -13,6 +13,7 @@ let saboresCupcakesData = [];
 let individualesData = [];
 let coronasData = [];
 let panquesData = [];
+let roscasData = [];   // Roscas de Reyes (sql/079)
 let PANQUE_PRODUCTOS = []; // se llena desde la tabla "panques" de Supabase
 let velasData = [];
 let VELA_PRODUCTOS = [];   // velas y toppers: tabla "velas" de Supabase (el nombre ya viene como se ve)

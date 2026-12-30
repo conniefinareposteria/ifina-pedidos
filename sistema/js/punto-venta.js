@@ -153,7 +153,7 @@ function pintarCatalogoPOS(){
   }
 }
 function detallePedidoPOS(p){
-  const producto = {pastel:'Pastel', cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués'}[p.categoria] || p.categoria || '';
+  const producto = {pastel:'Pastel', cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', rosca:'Roscas'}[p.categoria] || p.categoria || '';
   const det = p.categoria === 'pastel' ? [formatNombre(p.tamano_o_sabor), formatNombre(p.sabor)].filter(Boolean).join(' · ') : (p.sabor || '');
   return producto + (det ? ' · ' + det : '');
 }

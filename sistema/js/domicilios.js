@@ -173,7 +173,7 @@ async function verFotosCompraEnvios(id){
 
 function tarjetaDomicilio(d){
   const hora = new Date(d.fecha_entrega).toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
-  const prod = d.categoria === 'pastel' ? `Pastel ${formatNombre(d.tamano_o_sabor).toLowerCase()} ${formatNombre(d.sabor)}` : ({ cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués' }[d.categoria] || formatNombre(d.categoria || '')) + (d.sabor ? ': ' + d.sabor : '');
+  const prod = d.categoria === 'pastel' ? `Pastel ${formatNombre(d.tamano_o_sabor).toLowerCase()} ${formatNombre(d.sabor)}` : ({ cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', rosca:'Roscas' }[d.categoria] || formatNombre(d.categoria || '')) + (d.sabor ? ': ' + d.sabor : '');
   const num = t => { const x = String(t || '').replace(/\D/g, ''); return x.length === 10 ? '52' + x : x; };
   // WhatsApp con el saludo ya escrito (solo el nombre de pila); lo demás lo escribe el repartidor
   const msgWa = nombre => `Hola ${String(nombre || '').trim().split(/\s+/)[0] || ''}, te hablo de Connie Repostería para hacer entrega de tu pedido${d.folio ? ' con folio ' + folioPed(d.folio) : ''}: ${prod}.`;

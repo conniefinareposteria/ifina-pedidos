@@ -59,14 +59,14 @@ function resProductos(ventas, pedidos){
   const llave = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const bonito = n => String(n || '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/(^|\s)(\S)/g, (m, a, b)=> a + b.toUpperCase()).replace(/\b(Mini|Chico|Mediano|Grande|Plancha)\b/g, w=> w.toLowerCase()).replace(/^pastel/i, 'Pastel');
   const add = (n, c, q, v, f) => { const k = llave(n); const x = (P[k] = P[k] || { n: bonito(n), c, u:0, v:0, dias:{} }); x.u += q; x.v += v; x.dias[f] = (x.dias[f] || 0) + v; };
-  const catLocal = { cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', vela:'Velas y toppers', pastel:'Pasteles', decoracion:'Decoración navideña' };
+  const catLocal = { cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', rosca:'Roscas', vela:'Velas y toppers', pastel:'Pasteles', decoracion:'Decoración navideña' };
   ventas.forEach(v=> (v.items || []).forEach(i=>{
     if(i.tipo !== 'local' || i.merma || i.cortesia) return;
     const q = Number(i.cantidad) || 0;
     add(i.nombre || i.clave, catLocal[i.categoria] || formatNombre(i.categoria || 'Otros'), q, (Number(i.precio) || 0) * q, v.fecha);
   }));
   pedidos.forEach(p=>{
-    const c = { pastel:'Pasteles', cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués' }[p.categoria] || 'Otros';
+    const c = { pastel:'Pasteles', cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', rosca:'Roscas' }[p.categoria] || 'Otros';
     const n = p.categoria === 'pastel' ? `Pastel ${formatNombre(p.tamano_o_sabor).toLowerCase()} ${formatNombre(p.sabor)}` : `${c} (pedido)${p.sabor ? ': ' + p.sabor : ''}`;
     add(n, c, 1, Math.max(0, (Number(p.precio) || 0) - (Number(p.descuento_entrega) || 0)), fechaStrDesdeDate(new Date(p.fecha_entrega)));
   });

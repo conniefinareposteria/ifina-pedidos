@@ -9,7 +9,8 @@ let productosPedido = [];   // productos ya agregados al pedido (cada uno se gua
 let carritos = {
   'cart-cupcake': { items: [], qtys: {} },
   'cart-individual': { items: [], qtys: {} },
-  'cart-panque': { items: [], qtys: {} }
+  'cart-panque': { items: [], qtys: {} },
+  'cart-rosca': { items: [], qtys: {} }
 };
 function renderCarrito(containerId){
   const carrito = carritos[containerId];
@@ -203,6 +204,7 @@ function limpiarCamposCategoria(){
   carritos['cart-cupcake'].qtys = {};
   carritos['cart-individual'].qtys = {};
   carritos['cart-panque'].qtys = {};
+  carritos['cart-rosca'].qtys = {};
   document.getElementById('precio').value = '';
   reiniciarCorona();
 }
@@ -536,6 +538,7 @@ document.querySelectorAll('#categoria-chips .chip').forEach(chip=>{
     document.getElementById('detalle-cupcake').style.display = categoriaActual==='cupcake' ? 'block':'none';
     document.getElementById('detalle-individual').style.display = categoriaActual==='individual' ? 'block':'none';
     document.getElementById('detalle-panque').style.display = categoriaActual==='panque' ? 'block':'none';
+    document.getElementById('detalle-rosca').style.display = categoriaActual==='rosca' ? 'block':'none';
     document.getElementById('precio-wrap').style.display = 'block';
     document.getElementById('precio-label').textContent = productosPedido.length ? 'Precio de este producto' : 'Total';
     actualizarBotonAgregar();
@@ -546,6 +549,8 @@ document.querySelectorAll('#categoria-chips .chip').forEach(chip=>{
       renderCarrito('cart-individual');
     } else if(categoriaActual==='panque'){
       renderCarrito('cart-panque');
+    } else if(categoriaActual==='rosca'){
+      renderCarrito('cart-rosca');
     }
   });
 });
@@ -790,10 +795,12 @@ function limpiarFormularioPedido(){
   document.getElementById('detalle-cupcake').style.display='none';
   document.getElementById('detalle-individual').style.display='none';
   document.getElementById('detalle-panque').style.display='none';
+  document.getElementById('detalle-rosca').style.display='none';
   document.getElementById('precio-wrap').style.display='none';
   carritos['cart-cupcake'].qtys = {};
   carritos['cart-individual'].qtys = {};
   carritos['cart-panque'].qtys = {};
+  carritos['cart-rosca'].qtys = {};
   entregaActual = null;
   metodoPagoActual = null;
   pagoDadoActual = null;
@@ -868,8 +875,8 @@ function leerProductoActual(){
       if(!document.getElementById('decorado-desc').value.trim()) return { err: 'Escribe la descripción del decorado.' };
       if(!(Number(document.getElementById('precio').value) > 0)) return { err: 'Es pastel decorado: escribe el precio total antes de guardar.' };
     }
-  } else if(categoriaActual === 'cupcake' || categoriaActual === 'individual' || categoriaActual === 'panque'){
-    const containerId = {cupcake:'cart-cupcake', individual:'cart-individual', panque:'cart-panque'}[categoriaActual];
+  } else if(categoriaActual === 'cupcake' || categoriaActual === 'individual' || categoriaActual === 'panque' || categoriaActual === 'rosca'){
+    const containerId = {cupcake:'cart-cupcake', individual:'cart-individual', panque:'cart-panque', rosca:'cart-rosca'}[categoriaActual];
     const carrito = carritos[containerId];
     const seleccionados = carrito.items.filter(item => (carrito.qtys[item.nombre]||0) > 0);
     if(seleccionados.length === 0) return { err: 'Agrega al menos una cantidad mayor a 0.' };
@@ -893,7 +900,7 @@ function agregarOtroProducto(){
   categoriaActual = null;
   document.querySelectorAll('#categoria-chips .chip').forEach(c=> c.classList.remove('selected'));
   limpiarCamposCategoria();
-  ['detalle-pastel','detalle-cupcake','detalle-individual','detalle-panque','precio-wrap'].forEach(id=> document.getElementById(id).style.display = 'none');
+  ['detalle-pastel','detalle-cupcake','detalle-individual','detalle-panque','detalle-rosca','precio-wrap'].forEach(id=> document.getElementById(id).style.display = 'none');
   pintarProductosPedido();
   actualizarBotonAgregar();
   document.getElementById('categoria-chips').scrollIntoView({ behavior:'smooth', block:'center' });
@@ -908,7 +915,7 @@ function textoProducto(x){
     const cor = x.corona_tipo === 'incluida' ? 'corona incluida' : x.corona_tipo === 'ambar' ? 'corona ámbar' : x.corona_tipo === 'color' ? 'corona de color' + (x.corona_color ? ' (' + x.corona_color + ')' : '') : '';
     return ['Pastel ' + formatNombre(x.tamano_o_sabor), formatNombre(x.sabor), cor, x.deco_navidena ? 'decoración navideña' : '', x.decorado ? 'decorado' : '', x.nota_producto || ''].filter(Boolean).join(' · ');
   }
-  return ({cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués'}[x.categoria] || x.categoria) + ': ' + x.sabor + (x.nota_producto ? ' · ' + x.nota_producto : '');
+  return ({cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', rosca:'Roscas'}[x.categoria] || x.categoria) + ': ' + x.sabor + (x.nota_producto ? ' · ' + x.nota_producto : '');
 }
 function pintarProductosPedido(){
   const wrap = document.getElementById('productos-agregados-wrap');
@@ -940,7 +947,7 @@ function nuevoIdGrupo(){
 let notaProductoForm = '';   // comentario del cliente para el producto que está en pantalla (base blanca, relleno…)
 function ponerProductoSolicitudEnFormulario(prod){
   notaProductoForm = prod.nota_producto || '';
-  const cat = ['pastel','cupcake','individual','panque'].includes(prod.categoria) ? prod.categoria : 'pastel';
+  const cat = ['pastel','cupcake','individual','panque','rosca'].includes(prod.categoria) ? prod.categoria : 'pastel';
   elegirChip(`#categoria-chips .chip[data-cat="${cat}"]`);
   let precioCatalogo = null;
   if(cat === 'pastel'){
@@ -956,7 +963,7 @@ function ponerProductoSolicitudEnFormulario(prod){
     if(typeof actualizarNavidenaUI === 'function') actualizarNavidenaUI();
     precioCatalogo = Number(document.getElementById('precio').value) || null;
   } else {
-    const id = {cupcake:'cart-cupcake', individual:'cart-individual', panque:'cart-panque'}[cat];
+    const id = {cupcake:'cart-cupcake', individual:'cart-individual', panque:'cart-panque', rosca:'cart-rosca'}[cat];
     const carrito = carritos[id];
     const noEncontrados = [];
     String(prod.sabor || '').split(',').map(x=> x.trim()).filter(Boolean).forEach(parte=>{
@@ -1006,7 +1013,7 @@ async function editarPedidoEnFormulario(p){
   seleccionarCliente(cliente);
 
   const avisos = [];
-  const cat = ['pastel','cupcake','individual','panque'].includes(p.categoria) ? p.categoria : 'pastel';
+  const cat = ['pastel','cupcake','individual','panque','rosca'].includes(p.categoria) ? p.categoria : 'pastel';
   elegirChip(`#categoria-chips .chip[data-cat="${cat}"]`);
   let precioCatalogo = null;
   if(cat === 'pastel'){
@@ -1031,7 +1038,7 @@ async function editarPedidoEnFormulario(p){
     actualizarCoronaUI();
     if(!p.decorado) precioCatalogo = Number(document.getElementById('precio').value) || null;
   } else {
-    const id = {cupcake:'cart-cupcake', individual:'cart-individual', panque:'cart-panque'}[cat];
+    const id = {cupcake:'cart-cupcake', individual:'cart-individual', panque:'cart-panque', rosca:'cart-rosca'}[cat];
     const carrito = carritos[id];
     const noEncontrados = [];
     String(p.sabor || '').split(',').map(x=> x.trim()).filter(Boolean).forEach(parte=>{

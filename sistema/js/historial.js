@@ -256,7 +256,7 @@ async function abrirDetalleDia(fecha){
     pagosDe(p).forEach(x=>{ const m = Number(x.monto) || 0; if(fechaLocalDe(x.fecha) < fecha) antes += m; else ese += m; });
     ese += Number(p.pago_entrega) || 0;
     const falta = Math.max(0, venta - antes - ese);
-    const prod = p.categoria === 'pastel' ? `Pastel ${formatNombre(p.tamano_o_sabor).toLowerCase()} ${formatNombre(p.sabor)}` : ({ cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués' }[p.categoria] || formatNombre(p.categoria)) + (p.sabor ? ': ' + p.sabor : '');
+    const prod = p.categoria === 'pastel' ? `Pastel ${formatNombre(p.tamano_o_sabor).toLowerCase()} ${formatNombre(p.sabor)}` : ({ cupcake:'Cupcakes', individual:'Cuchareables', panque:'Panqués', rosca:'Roscas' }[p.categoria] || formatNombre(p.categoria)) + (p.sabor ? ': ' + p.sabor : '');
     return { html: `<tr><td class="hz-izq">${escHtml(p.nombre_cliente || '')}<div class="hz-mini">${escHtml(prod)}${domicilioDe(p) > 0 ? ' · incluye domicilio ' + fmtDinero(domicilioDe(p)) : ''}</div></td><td>${fmtDinero(venta)}</td><td>${fmtDinero(antes)}</td><td>${fmtDinero(ese)}</td><td>${falta > 0 ? `<b>${fmtDinero(falta)}</b>` : '—'}</td></tr>`, venta, antes, ese, falta };
   });
   const sum = k => filasPed.reduce((a, x)=> a + x[k], 0);

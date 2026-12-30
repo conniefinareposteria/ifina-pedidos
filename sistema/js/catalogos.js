@@ -30,6 +30,9 @@ async function cargarCatalogos(){
     coronasData = cor.data || [];
     panquesData = pan.data || [];
     PANQUE_PRODUCTOS = panquesData.map(r=>formatNombre(r.nombre));
+    // Roscas (sql/079): si la tabla está vacía o no existe, el botón Rosca no aparece
+    try { const rr = await sb.from('roscas').select('*').order('nombre'); roscasData = (rr && !rr.error && rr.data) || []; } catch(e){ roscasData = []; }
+    const chipRosca = document.querySelector('#categoria-chips .chip[data-cat="rosca"]'); if(chipRosca) chipRosca.style.display = roscasData.length ? '' : 'none';
     if(pan.error) mostrarDebug('No se pudo cargar el catálogo de panqués: ' + pan.error.message);
 
     if(cor.error) mostrarDebug('No se pudo cargar el catálogo de coronas: ' + cor.error.message);
@@ -72,6 +75,7 @@ async function cargarCatalogos(){
   carritos['cart-cupcake'].items = saboresCupcakesData.slice().sort((a,b)=> ordenCup(a.nombre) - ordenCup(b.nombre) || (a.nombre||'').localeCompare(b.nombre||'')).map(r=>({nombre:r.nombre, precio:cupcakePrecio}));
   carritos['cart-individual'].items = individualesData.filter(r=>r.nombre!=='cupcake').map(r=>({nombre:r.nombre, precio:r.precio}));
   carritos['cart-panque'].items = panquesData.map(r=>({nombre:r.nombre, precio:r.precio}));
+  carritos['cart-rosca'].items = roscasData.map(r=>({nombre:r.nombre, precio:r.precio}));
 }
 function precioCorona(tipo, tamano){
   const c = coronasData.find(r => (r.tipo||'').toLowerCase() === tipo && (r.tamano||'').toLowerCase() === tamano);

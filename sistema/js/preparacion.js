@@ -101,6 +101,9 @@ function panesDe(sabor, tam){
     if(tam === 'cheesecake' || tam === 'chico') return { pan: 'cheesecake', tamPan: 'chico', nPanes: 1 };
     return null;
   }
+  // Bi-chocolate (pan "de chocolate y vainilla"): mini = 1 vainilla + 1 chocolate; de chico en adelante = 2 vainilla + 1 chocolate
+  if(!tipo && /chocolate y vainilla|vainilla y chocolate/.test(String((fichaPrep(sabor) || {}).pan || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()) && PREP_TAM_PAN.includes(tam))
+    return [{ pan: 'vainilla', tamPan: tam, nPanes: tam === 'mini' ? 1 : 2 }, { pan: 'chocolate_bi', tamPan: tam, nPanes: 1 }];
   if(!tipo || !PREP_TAM_PAN.includes(tam)) return null;
   return { pan: tipo, tamPan: tam, nPanes: tam === 'mini' || tipo === 'chocolate' ? 2 : 3 };
 }
@@ -222,16 +225,17 @@ function pintarPrep(lista, info){
 
   // Panes y cajas por regla
   const PAN_NOM = { vainilla: 'Vainilla', chocolate: 'Chocolate', zanahoria: 'Zanahoria', cheesecake: 'Cheesecake', tresleches: 'Tres leches' };
-  const PAN_ORD = ['vainilla', 'chocolate', 'zanahoria', 'cheesecake', 'tresleches'], TAM_ORD = PREP_TAM_PAN;
+  const PAN_ORD = ['vainilla', 'chocolate', 'chocolate_bi', 'zanahoria', 'cheesecake', 'tresleches'], TAM_ORD = PREP_TAM_PAN;
   const panesR = {}, cajasR = {}, sinRegla = {}, sinCaja = {};
   lista.forEach(x=>{
     const k = nombreSaborPrep(x.sabor), tamN = prepTamNorm(x.tam);
-    const pz = panesDe(x.sabor, tamN);
-    if(pz){
+    const pzR = panesDe(x.sabor, tamN);
+    if(pzR) (Array.isArray(pzR) ? pzR : [pzR]).forEach(pz=>{
       const key = pz.pan + '|' + pz.tamPan;
-      const e = panesR[key] = panesR[key] || { pan: pz.pan, tam: pz.tamPan, porPastel: pz.nPanes, panes: 0, pasteles: 0, sab: {} };
-      e.panes += pz.nPanes * x.n; e.pasteles += x.n; e.sab[k] = (e.sab[k] || 0) + x.n;
-    } else add(sinRegla, `${k} · ${tamTxtR(tamN)}`, x.n);
+      const e = panesR[key] = panesR[key] || { pan: pz.pan, tam: pz.tamPan, porPastel: {}, panes: 0, pasteles: 0, sab: {} };
+      e.panes += pz.nPanes * x.n; e.pasteles += x.n; e.sab[k] = (e.sab[k] || 0) + x.n; e.porPastel[pz.nPanes] = (e.porPastel[pz.nPanes] || 0) + x.n;
+    });
+    else add(sinRegla, `${k} · ${tamTxtR(tamN)}`, x.n);
     const cj = cajaDe(tamN);
     if(cj){ const e = cajasR[cj] = cajasR[cj] || { n: 0, det: {} }; e.n += x.n; const d = tamTxtR(tamN); e.det[d] = (e.det[d] || 0) + x.n; }
     else add(sinCaja, `${k} · ${tamTxtR(tamN)}`, x.n);
@@ -241,9 +245,9 @@ function pintarPrep(lista, info){
   const plu = (n, t)=> n + ' ' + (n === 1 ? t : (/[aeiou]$/.test(t) ? t + 's' : t + 'es'));
   const panesHtml = panesOrden.map(e=>{
     const aparte = PREP_PAN_APARTE.includes(e.pan);
-    const nombre = e.pan === 'tresleches' ? 'Tres leches (aparte)' : aparte ? `Cheesecake ${e.tam} (aparte)` : `Pan de ${PAN_NOM[e.pan].toLowerCase()} ${tamTxtR(e.tam)}`;
+    const nombre = e.pan === 'tresleches' ? 'Tres leches (aparte)' : aparte ? `Cheesecake ${e.tam} (aparte)` : e.pan === 'chocolate_bi' ? `Pan de chocolate ${tamTxtR(e.tam)} para bi-chocolate` : `Pan de ${PAN_NOM[e.pan].toLowerCase()} ${tamTxtR(e.tam)}`;
     const sub = aparte ? Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s.replace(/^Cheesecake /i, ''))}`).join(', ')
-      : `${plu(e.pasteles, 'pastel')} × ${e.porPastel} panes: ` + Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s)}`).join(', ');
+      : Object.entries(e.porPastel).map(([np, n])=> `${plu(n, 'pastel')} × ${np} ${Number(np) === 1 ? 'pan' : 'panes'}`).join(' + ') + ': ' + Object.entries(e.sab).sort((a, b)=> b[1] - a[1]).map(([s, n])=> `${n} ${escHtml(s)}`).join(', ');
     return `<div class="prep-fila prep-fila-g" style="display:block;"><div style="display:flex; justify-content:space-between; gap:10px;"><span>${escHtml(nombre)}</span><b>${e.panes}</b></div><div style="font-size:14px; color:var(--cocoa-soft);">${sub}</div></div>`;
   }).join('');
   const CAJA_ORD = ['mini', 'chica', 'mediana', 'grande'];

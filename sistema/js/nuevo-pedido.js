@@ -649,6 +649,14 @@ document.getElementById('form-pedido').addEventListener('submit', async (e)=>{
     return;
   }
 
+  // En iPhone la rueda de la fecha arranca en el mes actual: si solo se mueve el día, queda en un mes que ya pasó.
+  if(!pedidoEnEdicion && fecha < fechaHoyStr()){
+    msg.className = 'msg err';
+    msg.textContent = `La fecha de entrega quedó en ${fechaEnPalabras(fecha)}, que ya pasó. Revisa el mes y el año.`;
+    document.getElementById('fecha_entrega').scrollIntoView({ behavior:'smooth', block:'center' });
+    return;
+  }
+
   let hora = document.getElementById('hora_entrega').value;
   if(!hora) hora = '11:00';
   const fecha_entrega = new Date(`${fecha}T${hora}:00`).toISOString();
@@ -789,6 +797,7 @@ function limpiarFormularioPedido(){
   notaProductoForm = '';
   compNP.reset(); compNP.mostrar(false);
   document.getElementById('form-pedido').reset();
+  if(typeof pintarFechaPalabras === 'function') pintarFechaPalabras();
   categoriaActual = null;
   document.querySelectorAll('#form-pedido .chip').forEach(c=>c.classList.remove('selected'));
   document.getElementById('detalle-pastel').style.display='none';
@@ -1085,6 +1094,7 @@ async function editarPedidoEnFormulario(p){
   }
   const { f, h } = fechaLocalPartes(p.fecha_entrega);
   document.getElementById('fecha_entrega').value = f;
+  pintarFechaPalabras();
   document.getElementById('hora_entrega').value = h;
   document.getElementById('notas').value = p.notas || '';
 
@@ -1123,6 +1133,21 @@ async function borrarPedidoEnEdicion(){
 }
 
 // Al cambiar la fecha: del 22 al 24 de diciembre la decoración navideña se pone sola (y se cobra)
-document.getElementById('fecha_entrega').addEventListener('change', ()=>{ actualizarNavidenaUI(); recalcularPrecioPastel(); });
+// La fecha escogida, en palabras y con el año, debajo del campo: así se nota si quedó en otro mes
+function fechaEnPalabras(f){
+  if(!f) return '';
+  const t = new Date(f + 'T12:00:00').toLocaleDateString('es-MX', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function pintarFechaPalabras(){
+  const inp = document.getElementById('fecha_entrega');
+  let el = document.getElementById('fecha-palabras');
+  if(!el){ el = document.createElement('div'); el.id = 'fecha-palabras'; el.className = 'hint'; el.style.margin = '4px 0 0'; inp.insertAdjacentElement('afterend', el); }
+  const f = inp.value;
+  const pasada = f && !pedidoEnEdicion && f < fechaHoyStr();
+  el.innerHTML = f ? (pasada ? `<b style="color:var(--jam-deep,#9E3B2F);">${escHtml(fechaEnPalabras(f))}: ya pasó, revisa el mes y el año</b>` : escHtml(fechaEnPalabras(f))) : '';
+}
+document.getElementById('fecha_entrega').addEventListener('change', ()=>{ actualizarNavidenaUI(); recalcularPrecioPastel(); pintarFechaPalabras(); });
+document.getElementById('fecha_entrega').addEventListener('input', pintarFechaPalabras);
 
 document.getElementById('descuento-np').addEventListener('input', actualizarFaltaPago);

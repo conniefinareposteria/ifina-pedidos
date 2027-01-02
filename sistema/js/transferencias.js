@@ -270,7 +270,11 @@ ${URL_PAGO}${data.token}` });
   c.vincular = async ({ pedido_id = null, venta_id = null, folio = null } = {})=>{
     const r = c.registro;
     if(!r || !r.id || r.duplicada) return;
-    await sb.rpc('vincular_transferencia', { p_id: r.id, p_pedido_id: pedido_id, p_venta_id: venta_id, p_folio: folio });
+    const args = { p_id: r.id, p_pedido_id: pedido_id, p_venta_id: venta_id, p_folio: folio };
+    let { error } = await sb.rpc('vincular_transferencia', args);
+    if(error && !/ya se usó/i.test(error.message || '')) ({ error } = await sb.rpc('vincular_transferencia', args));   // un reintento (ej. se cortó el internet)
+    // Antes esto fallaba callado y el comprobante quedaba sin pedido. Ahora se avisa.
+    if(error) alert('El pago se guardó, pero el comprobante NO quedó ligado (' + (error.message || 'error') + ').\nAvísale a la directora para ligarlo en "Pendientes por verificar".');
   };
   pintar();
   return c;

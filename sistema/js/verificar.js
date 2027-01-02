@@ -70,7 +70,7 @@ async function cargarVerificar(soloConteo){
 
   // 2) Pagos por transferencia sin comprobante ligado
   const ligadoPedido = {}, ligadoVenta = {};
-  trans.filter(t=> t.estado !== 'otra_cuenta').forEach(t=>{
+  trans.filter(t=> t.estado !== 'otra_cuenta' && t.estado !== 'repetida').forEach(t=>{   // repetida = otro intento del mismo comprobante: no cuenta dos veces
     if(t.pedido_id){ const f = folioDePedido[t.pedido_id] || ('id' + t.pedido_id); ligadoPedido[f] = (ligadoPedido[f] || 0) + Number(t.monto || 0); }
     if(t.venta_id) ligadoVenta[t.venta_id] = (ligadoVenta[t.venta_id] || 0) + Number(t.monto || 0);
   });
